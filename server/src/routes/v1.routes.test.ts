@@ -6,9 +6,10 @@ import assert from 'node:assert/strict';
 import { startHarness, type Harness } from '../test/httpHarness';
 import {
   insertMatch, insertHeroSlot, insertAimStats, insertAimStatsHero,
-  insertBlindSet, insertBlindStage, insertBlindCredit, insertMatchDeath,
+  insertBlindSet, insertBlindStage, insertBlindCredit, insertMatchDeath, insertSoloMatch,
 } from '../test/dbFixtures';
-import { SCHEMA_VERSION } from './v1';
+import v1Router, { SCHEMA_VERSION } from './v1';
+import { savePick } from '../lib/heroTilePicks';
 import { createLabClient, SchemaVersionError, ExportHttpError, majorOf } from '../lab/client';
 import { setCurveParams } from '../lib/curveParams';
 
@@ -159,6 +160,80 @@ describe('GET /api/v1/export/curve', () => {
   });
 });
 
+// A Summary page as the scoreboard reader stores it. `marker` is page text that must never leave.
+function addSummary(matchId: number, heroes: { hero: string; percent: number }[], marker = 'x') {
+  const raw = { is_scoreboard: false, page_type: 'summary', rows: [], personal: { hero: '', tiles: [] },
+    summary: { map: 'Nepal', result: 'victory', score_us: 2, score_them: 0, game_mode: marker, date_text: marker, game_length: '10:00',
+      heroes: heroes.map(x => ({ play_time: '05:00', ...x })), elims: 1, assists: 0, deaths: 0 } };
+  h.db.prepare(`INSERT INTO match_scoreboards (match_id, file_path, file_mtime, status, page_type, raw_json) VALUES (?, ?, ?, 'matched', 'summary', ?)`)
+    .run(matchId, `/x/summary-${matchId}.png`, '2026-10-10T16:00:00.000Z', JSON.stringify(raw));
+}
+
+describe('GET /api/v1/export/hero-shares', () => {
+  const solo = (win: 0 | 1) => insertSoloMatch(h.db, { date: '2026-10-10', hero: 'Ashe', role: 'DPS', win, queue_mode: 'comp_role', map: 'Nepal' });
+
+  test('gives each hero the same credit as /api/stats/hero-detail', async () => {
+    const plain = solo(1);
+    // Hand-entered switch: Pharah played 1 of 10 minutes, under one third.
+    const switched = solo(0);
+    insertHeroSlot(h.db, { match_id: switched, slot: 2, hero: 'Pharah', role: 'DPS' });
+    insertAimStats(h.db, { match_id: switched } as any);
+    insertAimStatsHero(h.db, { match_id: switched, hero: 'Ashe', duration_min: 9 } as any);
+    insertAimStatsHero(h.db, { match_id: switched, hero: 'Pharah', duration_min: 1 } as any);
+    // Summary match: its shares replace the one-third rule, so 3% still counts.
+    const summary = solo(1);
+    addSummary(summary, [{ hero: 'PHARAH', percent: 97 }, { hero: 'ASHE', percent: 3 }]);
+
+    const r = await h.get('/api/v1/export/hero-shares');
+    assert.equal(r.status, 200);
+    assert.equal(r.body.schema_version, SCHEMA_VERSION);
+    assert.deepEqual(Object.keys(r.body.rows[0]).sort(), ['hero', 'match_id', 'share']);
+    const of = (id: number) => r.body.rows.filter((x: any) => x.match_id === id).map((x: any) => [x.hero, Math.round(x.share * 100) / 100]);
+    assert.deepEqual(of(plain), [['Ashe', 1]]);
+    assert.deepEqual(of(switched), [['Ashe', 1]]);
+    assert.deepEqual(of(summary), [['Ashe', 0.03], ['Pharah', 0.97]]);
+
+    const wins = new Map<number, number>([[plain, 1], [switched, 0], [summary, 1]]);
+    const tenth = (n: number) => Math.round(n * 10) / 10;
+    for (const hero of ['Ashe', 'Pharah']) {
+      const mine = r.body.rows.filter((x: any) => x.hero === hero);
+      const d = await h.get(`/api/stats/hero-detail/${hero}`);
+      assert.equal(tenth(mine.reduce((t: number, x: any) => t + x.share, 0)), d.body.overall.games, hero);
+      assert.equal(tenth(mine.reduce((t: number, x: any) => t + x.share * wins.get(x.match_id)!, 0)), d.body.overall.wins, hero);
+    }
+  });
+});
+
+describe('GET /api/v1/export/tile-picks', () => {
+  test('lists saved picks with their labels, without picked_at', async () => {
+    savePick(h.db, 'Reaper', 'extra', 'airtime percentage');
+    savePick(h.db, 'Reaper', 'crit', null);
+    const r = await h.get('/api/v1/export/tile-picks');
+    assert.equal(r.body.schema_version, SCHEMA_VERSION);
+    assert.deepEqual(r.body.picks, (await h.get('/api/scoreboards/tile-picks')).body.picks);
+    assert.equal(r.body.picks.length, 2);
+    assert.equal('picked_at' in r.body.picks[0], false);
+  });
+});
+
+describe('no OCR text in v1', () => {
+  test('no v1 response carries raw_json or Summary page text', async () => {
+    const [m] = seedMatches(1);
+    const marker = 'OCR-SENTINEL-7f3a';
+    addSummary(m, [{ hero: 'ANA', percent: 100 }, { hero: marker, percent: 1 }], marker);
+    // Every route the router serves, so a new export is covered without an edit here.
+    const paths = (v1Router as any).stack.filter((l: any) => l.route).map((l: any) => l.route.path as string);
+    assert.ok(paths.includes('/export/hero-shares') && paths.includes('/export/tile-picks'), paths.join(', '));
+    for (const p of paths) {
+      const r = await h.get(`/api/v1${p}`);
+      assert.equal(r.status, 200, p);
+      const text = JSON.stringify(r.body);
+      assert.equal(text.includes('raw_json'), false, p);
+      assert.equal(text.includes(marker), false, p);
+    }
+  });
+});
+
 describe('GET /api/v1/manifest', () => {
   test('lists enabled fields with type and category, plus hero and map lists', async () => {
     const r = await h.get('/api/v1/manifest');
@@ -211,6 +286,13 @@ describe('lab client', () => {
     const c = clientFor();
     assert.equal((await c.manifest()).schema_version, SCHEMA_VERSION);
     assert.equal((await c.experiments()).schema_version, SCHEMA_VERSION);
+  });
+
+  test('heroShares() and tilePicks() read the new exports', async () => {
+    const [m] = seedMatches(1);
+    const c = clientFor();
+    assert.deepEqual((await c.heroShares()).rows, [{ match_id: m, hero: 'Ana', share: 1 }]);
+    assert.deepEqual((await c.tilePicks()).picks, []);
   });
 
   test('refuses an unknown major schema_version', async () => {

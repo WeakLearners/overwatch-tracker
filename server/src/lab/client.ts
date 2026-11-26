@@ -84,6 +84,8 @@ export function createLabClient(opts: LabClientOptions) {
     aim: (a: { since?: number; limit?: number } = {}) => all<any>('/export/aim', { ...a }),
     curve: () => get<{ schema_version: string; curve: Record<string, any> | null }>('/export/curve'),
     scoreboards: () => get<{ schema_version: string; boards: any[]; rows: any[]; hero_stats: any[]; ranks: any[] }>('/export/scoreboards'),
+    heroShares: () => get<{ schema_version: string; rows: { match_id: number; hero: string; share: number }[] }>('/export/hero-shares'),
+    tilePicks: () => get<{ schema_version: string; picks: { hero: string; slot: 'overall' | 'crit' | 'extra'; tile_label: string | null; label: string | null }[] }>('/export/tile-picks'),
     experiments: () => get<{ schema_version: string; sets: any[]; stages: any[]; credits: any[] }>('/export/experiments'),
   };
 }

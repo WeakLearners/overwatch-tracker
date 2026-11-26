@@ -15,6 +15,8 @@ import { getDb } from '../db/schema';
 import { buildConfigPayload } from './config';
 import { HEROES_BY_ROLE } from '../lib/heroes';
 import { MAPS_BY_NAME } from '../lib/maps';
+import { ensureHeroCredit } from '../lib/heroShares';
+import { listPicks } from '../lib/heroTilePicks';
 
 export const SCHEMA_VERSION = '1.0.0';
 
@@ -166,6 +168,25 @@ router.get('/export/scoreboards', (_req: Request, res: Response) => {
      WHERE s.status = 'matched' AND s.match_id IS NOT NULL ORDER BY k.scoreboard_id`,
   ).all() as Record<string, any>[];
   res.json({ schema_version: SCHEMA_VERSION, boards, rows, hero_stats: heroStats, ranks });
+});
+
+// Play-time shares for the lab hero verdicts (2026-11-26, Stage 2 step D1). Additive to
+// the 1.0.0 contract. The rows come from matches_by_hero_credit, the view that
+// /api/stats/hero-detail reads, so both give a hero the same credit. Only the numbers
+// leave: never raw_json or other page text. Not paged: about one row per match.
+router.get('/export/hero-shares', (_req: Request, res: Response) => {
+  const db = getDb();
+  ensureHeroCredit(db);
+  const rows = db.prepare(
+    `SELECT id AS match_id, hero, share FROM matches_by_hero_credit ORDER BY id, hero`,
+  ).all() as Record<string, any>[];
+  res.json({ schema_version: SCHEMA_VERSION, rows });
+});
+
+// Saved tile picks (table hero_tile_picks), in the shape of GET /api/scoreboards/tile-picks,
+// so the lab can name each hero's accuracy slots. picked_at is audit only and stays here.
+router.get('/export/tile-picks', (_req: Request, res: Response) => {
+  res.json({ schema_version: SCHEMA_VERSION, picks: listPicks(getDb()) });
 });
 
 // Rawaccel curve row (curve_params stays tracker-owned; the lab reads it here).

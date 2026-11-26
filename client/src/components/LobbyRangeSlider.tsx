@@ -337,7 +337,7 @@ export default function LobbyRangeSlider({ matchLoggedSignal, playerRank, low, h
         {tierRuns.map(run => (
           <div
             key={run.tier}
-            className="text-[9px] uppercase tracking-wider font-bold text-center truncate rounded-sm"
+            className="text-[10px] uppercase tracking-wider font-bold text-center truncate rounded-sm"
             style={{
               gridColumn: `${run.start + 1} / span ${run.span}`,
               color: RANK_TIER_COLOR[run.tier],
