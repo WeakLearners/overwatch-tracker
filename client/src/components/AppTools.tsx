@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { NOTCH, ACCENT_SEL } from './SegmentedPills';
+import { themeFromAddress, type Theme } from '../lib/hostLinks';
 
 // Inspector / settings / theme — the three app tools. On the Dashboard they
 // sit in the section nav strip (Sean, 2026-09-26); on every other page they
@@ -9,11 +10,26 @@ import { NOTCH, ACCENT_SEL } from './SegmentedPills';
 
 const ThemeContext = createContext<{ dark: boolean; toggle: () => void }>({ dark: false, toggle: () => {} });
 
+// Theme on first load. A link from the lab carries ?theme=dark or ?theme=light. It is read once,
+// saved as this origin's theme and removed from the address bar. With no value the stored theme wins.
+function initialTheme(): Theme {
+  let stored: string | null = null;
+  try { stored = localStorage.getItem('ow-theme'); } catch { /* storage blocked */ }
+  const { theme, cleanUrl } = themeFromAddress(window.location.href, stored);
+  if (cleanUrl) {
+    // Save before the address changes: StrictMode calls this twice, and the second call has no link.
+    try { localStorage.setItem('ow-theme', theme); } catch { /* storage blocked */ }
+    // history.state stays, because the router keeps its position there.
+    window.history.replaceState(window.history.state, '', cleanUrl);
+  }
+  return theme;
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [dark, setDark] = useState(() => localStorage.getItem('ow-theme') === 'dark');
+  const [dark, setDark] = useState(() => initialTheme() === 'dark');
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark);
-    localStorage.setItem('ow-theme', dark ? 'dark' : 'light');
+    try { localStorage.setItem('ow-theme', dark ? 'dark' : 'light'); } catch { /* storage blocked: still works this visit */ }
   }, [dark]);
   return <ThemeContext.Provider value={{ dark, toggle: () => setDark(d => !d) }}>{children}</ThemeContext.Provider>;
 }
