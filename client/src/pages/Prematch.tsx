@@ -1341,6 +1341,31 @@ export default function Prematch() {
                       // before (2026-09-28). A hero with no games at all still
                       // hides them rather than reading 0%.
                       const showNums = h.games > 0;
+                      // 3 roles + sens study on (lg+): a role column is 244 px, too narrow for
+                      // name + sens tag + numbers on one line. Line 1 = arrow + name, line 2 =
+                      // sens tag left, win rate + games right, at the same 54.5 px row height
+                      // (OW-0019 addendum 2026-12-06).
+                      const twoLine = sensStudyOn && playRoles.length === 3;
+                      const sensEl = sensTag && (
+                        <span
+                          ref={litSens?.ref}
+                          style={litSens?.style}
+                          className={litSens ? litSens.cls : sensTag.settled ? 'text-emerald-700 dark:text-emerald-400' : undefined}
+                          title={armSens != null
+                            ? 'home sens (baseline)'
+                            : sensTag.settled
+                            ? 'Best sens this hero’s own testing landed on'
+                            : 'Sens this test is running at'}
+                          data-inspect-id="prematch-hero-picker-sens-tag"
+                        >
+                          {twoLine ? `@ ${sensTag.value}` : ` @ ${sensTag.value}`}
+                        </span>
+                      );
+                      const nudge = twoLine ? '' : 'translate-y-[2px] ';
+                      const wrEl = <span ref={litWr?.ref} style={litWr?.style} className={`shrink-0 w-12 ${nudge}text-right text-[13px] hero-name ${showNums ? '' : 'invisible'} ${litWr ? litWr.cls : h.win_rate >= 60 ? 'text-emerald-600' : h.win_rate >= 50 ? 'text-ow-blue' : h.win_rate >= 40 ? 'text-yellow-400' : 'text-red-600'}`}>{h.win_rate}%</span>;
+                      const gamesEl = <span ref={litGames?.ref} style={litGames?.style} className={`shrink-0 ${nudge}text-[13px] hero-name w-11 text-right ${showNums ? '' : 'invisible'} ${litGames ? litGames.cls : 'text-[var(--faint)]'}`}>{h.games}g</span>;
+                      const nameText = isDfHero ? withDfBadge(withHeroCount(h.hero, heroCounts), dfMap, h.hero) : withHeroCount(h.hero, heroCounts);
+                      const nameCls = `min-w-0 truncate whitespace-nowrap translate-y-[2px] text-[13px] hero-name transition-colors ${litName ? litName.cls : isClicked ? 'lit-text lit-strong' : 'text-[var(--muted)]'}`;
                       return (
                       // role="button" rather than a real <button> because the
                       // row now nests its own "start next phase" button, and a
@@ -1379,8 +1404,8 @@ export default function Prematch() {
                           // 1px padding makes up the width gap with the 2px
                           // selected border, so selecting doesn't shift the row.
                           isClicked
-                            ? 'border-2 pl-[18px] pr-3 py-3.5 is-selected mode-fill'
-                            : 'hero-pane pl-[19px] pr-[13px] py-[15px] hover-sel'
+                            ? `border-2 pl-[18px] pr-3 is-selected mode-fill ${twoLine ? 'py-3.5 lg:py-1.5' : 'py-3.5'}`
+                            : `hero-pane pl-[19px] pr-[13px] hover-sel ${twoLine ? 'py-[15px] lg:py-[7px]' : 'py-[15px]'}`
                         }`}
                       >
                         <HeroPortraitBg hero={h.hero} opacity={0.22} position="50% 43%" inspectId="prematch-hero-picker-portrait-bg" />
@@ -1431,28 +1456,23 @@ export default function Prematch() {
                           </span>
                         )}
                         <span ref={litArrow?.ref} style={litArrow?.style} className={`text-[15px] font-bold ${showNums ? '' : 'invisible'} ${litArrow ? litArrow.cls : h.win_rate >= 50 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500'}`}>{h.win_rate >= 50 ? '↑' : '↓'}</span>
-                        <span
-                          ref={litName?.ref}
-                          style={litName?.style}
-                          className={`flex-1 min-w-0 truncate whitespace-nowrap translate-y-[2px] text-[13px] hero-name transition-colors ${litName ? litName.cls : isClicked ? 'lit-text lit-strong' : 'text-[var(--muted)]'}`}
-                        >
-                          {isDfHero ? withDfBadge(withHeroCount(h.hero, heroCounts), dfMap, h.hero) : withHeroCount(h.hero, heroCounts)}
-                          {sensTag && (
-                            <span
-                              ref={litSens?.ref}
-                              style={litSens?.style}
-                              className={litSens ? litSens.cls : sensTag.settled ? 'text-emerald-700 dark:text-emerald-400' : undefined}
-                              title={armSens != null
-                                ? 'home sens (baseline)'
-                                : sensTag.settled
-                                ? 'Best sens this hero’s own testing landed on'
-                                : 'Sens this test is running at'}
-                              data-inspect-id="prematch-hero-picker-sens-tag"
-                            >
-                              {` @ ${sensTag.value}`}
+                        {twoLine ? (
+                          <div className="flex-1 min-w-0 flex flex-col" data-inspect-id="prematch-hero-picker-row-lines">
+                            <span ref={litName?.ref} style={litName?.style} title={h.hero} className={`${nameCls} leading-[18px]`}>
+                              {nameText}
                             </span>
-                          )}
-                        </span>
+                            <div className="flex items-baseline gap-3 leading-[18px]" data-inspect-id="prematch-hero-picker-row-stats">
+                              <span className="flex-1 min-w-0 truncate whitespace-nowrap text-[13px] hero-name">{sensEl}</span>
+                              {wrEl}
+                              {gamesEl}
+                            </div>
+                          </div>
+                        ) : (
+                          <span ref={litName?.ref} style={litName?.style} title={h.hero} className={`flex-1 ${nameCls}`}>
+                            {nameText}
+                            {sensEl}
+                          </span>
+                        )}
                         {!isDfHero && (testGaugeFor(h.hero) != null || chunkFor(h.hero)) ? (() => {
                           // The gauge IS the lit bottom edge (2026-09-27): the
                           // mode tile's 3px edge + upward underglow, drawn only
@@ -1514,8 +1534,8 @@ export default function Prematch() {
                             change the column's width — "0%" and "100%" occupy
                             the same box, so the row's layout doesn't slide
                             from row to row. */}
-                        <span ref={litWr?.ref} style={litWr?.style} className={`shrink-0 w-12 translate-y-[2px] text-right text-[13px] hero-name ${showNums ? '' : 'invisible'} ${litWr ? litWr.cls : h.win_rate >= 60 ? 'text-emerald-600' : h.win_rate >= 50 ? 'text-ow-blue' : h.win_rate >= 40 ? 'text-yellow-400' : 'text-red-600'}`}>{h.win_rate}%</span>
-                        <span ref={litGames?.ref} style={litGames?.style} className={`shrink-0 translate-y-[2px] text-[13px] hero-name w-11 text-right ${showNums ? '' : 'invisible'} ${litGames ? litGames.cls : 'text-[var(--faint)]'}`}>{h.games}g</span>
+                        {!twoLine && wrEl}
+                        {!twoLine && gamesEl}
                       </div>
                       );
                     })}

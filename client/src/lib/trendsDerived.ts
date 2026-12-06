@@ -351,11 +351,11 @@ export function computeTrendsDerived(trends: TrendPoint[] | null) {
   // carries a rank, and Open only once Open has data (the legend filters both on steps).
   const RANK_ROLES = ['DPS', 'Support', 'Tank', 'Open'] as const;
 
-  // Eight hues spread evenly around the wheel, one per account x role, at
-  // matched lightness and chroma. Deliberately NOT from the tier palette:
-  // Sean, 2026-09-26, rejected that palette twice here because it is mostly
-  // golds, browns and teals, so lines read alike. Each account's two roles
-  // sit roughly opposite each other on the wheel so they never look related.
+  // Four hues per account panel, at least 65 degrees apart within the panel, at
+  // matched chroma. Deliberately NOT from the tier palette: Sean, 2026-09-26,
+  // rejected that palette twice here because it is mostly golds, browns and
+  // teals, so lines read alike. Role colours are not used either (Tank blue is
+  // near the DPS hue).
   const hue = (h: number, l = 0.72) => `oklch(${l} 0.19 ${h})`;
   const RANK_SERIES_COLOR: Record<Account, Record<RankRole, string>> = {
     Pinx: { DPS: hue(255),  Support: hue(100, 0.86), Open: hue(170, 0.8), Tank: hue(30, 0.7) }, // blue / yellow

@@ -1027,6 +1027,26 @@
           }
         },
         {
+          "id": "prematch-hero-picker-row-lines",
+          "label": "Hero row text lines (3 roles + sens study)",
+          "kind": "container",
+          "description": "Wrapper after the arrow, rendered only with 3 roles and the sens study on (lg+). Holds line 1 (hero name) and line 2 (row-stats). Not positioned, so the row stays the offsetParent of the lit text.",
+          "locate": {
+            "path": "client/src/pages/Prematch.tsx",
+            "grep": "grep -n -F -- 'data-inspect-id=\"prematch-hero-picker-row-lines\"' client/src/pages/Prematch.tsx"
+          }
+        },
+        {
+          "id": "prematch-hero-picker-row-stats",
+          "label": "Hero row line 2: sens tag, win rate, games",
+          "kind": "container",
+          "description": "Second line of the two-line hero row: sens tag on the left, win rate and games right-aligned in their fixed boxes.",
+          "locate": {
+            "path": "client/src/pages/Prematch.tsx",
+            "grep": "grep -n -F -- 'data-inspect-id=\"prematch-hero-picker-row-stats\"' client/src/pages/Prematch.tsx"
+          }
+        },
+        {
           "id": "prematch-identity-strip",
           "label": "Identity strip — account + role",
           "kind": "container",
