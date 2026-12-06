@@ -457,6 +457,8 @@ interface TestPickCombo { map: string; hero: string; games: number; win_rate: nu
 // candidate combo across the active hero pool has zero games logged).
 router.get('/test-pick', withReplica((req: Request, res: Response, db) => {
   const roleParam = req.query.role as string | undefined;
+  // The sens study tests DPS and Support heroes only. A chosen Tank role (OW-0019) has no test pick, which is not an error.
+  if (roleParam === 'Tank') { res.json({ role: 'Tank', available: false, reason: 'no_phase_heroes', picks: [] }); return; }
   if (!roleParam || !ADVISOR_ROLES.includes(roleParam as AdvisorRole)) {
     res.status(400).json({ error: `role must be one of ${ADVISOR_ROLES.join(', ')}` });
     return;

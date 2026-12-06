@@ -19,6 +19,10 @@ import {
   HEROES, MAPS, ROLE_COLORS, TYPE_COLORS,
   QUEUE_MODES, QUEUE_MODE_COLORS, MODE_COMPACT, QueueMode, TrendPoint,
 } from '../types';
+import { useFieldConfig } from '../contexts/FieldConfigContext';
+
+// Mode toggle columns by tile count (OW-0019). Four go 2 x 2, never 3 + 1. Full static strings for the JIT compiler.
+const MODE_TOGGLE_COLS: Record<number, string> = { 1: 'grid-cols-1', 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-2' };
 import { format, parseISO } from 'date-fns';
 import ScoreInputs, { scoreOrNull } from './ScoreInputs';
 
@@ -63,6 +67,9 @@ interface MatchHero {
 }
 
 function DrawerForm({ match }: { match: TrendPoint }) {
+  // The chosen modes, plus this match's own mode when it is not chosen: a past match always shows its own value.
+  const { playModes } = useFieldConfig();
+  const shownModes = QUEUE_MODES.filter(m => playModes.includes(m.value) || m.value === match.queue_mode);
   const { closeEdit } = useMatchEditDrawer();
   const [form, setForm] = useState<EditState>({
     date: match.date,
@@ -281,8 +288,8 @@ function DrawerForm({ match }: { match: TrendPoint }) {
       {/* Mode */}
       <div>
         <label data-inspect-id="matchEditDrawer-mode-toggle" className="block text-xs text-[var(--muted)] mb-1.5">Mode</label>
-        <div className="grid grid-cols-3 gap-2">
-          {QUEUE_MODES.map(m => {
+        <div className={`grid gap-2 ${MODE_TOGGLE_COLS[shownModes.length] ?? 'grid-cols-2'}`}>
+          {shownModes.map(m => {
             const active = form.queue_mode === m.value;
             const c = QUEUE_MODE_COLORS[m.value];
             return (

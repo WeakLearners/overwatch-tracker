@@ -1,5 +1,5 @@
 import { createContext, useContext, useCallback, useState, useEffect, ReactNode } from 'react';
-import type { QueueMode } from '../types';
+import type { QueueMode, PlayRole } from '../types';
 
 // Field registry Phase 1 (see projects/overwatch-analysis/modular-tracking-
 // roadmap.md in the vault). This context never imports the server's
@@ -35,7 +35,7 @@ export type FieldControl =
 // the filter-settings screen that will is a later phase.
 export interface FieldAppliesTo {
   modes?: QueueMode[];
-  roles?: ('Tank' | 'DPS' | 'Support')[];
+  roles?: PlayRole[];
 }
 
 export interface FieldMeta {
@@ -66,6 +66,9 @@ interface ConfigPayload {
   presets?: PresetMeta[];
   enabledCategories: string[];
   disabledFields?: string[];
+  // OW-0019: the modes and roles the player plays, in fixed display order. Pages show only these; history keeps every match.
+  playModes?: QueueMode[];
+  playRoles?: PlayRole[];
   lockedCategories: LockedCategory[];
   categories: CategoryMeta[];
   fields: FieldMeta[];
@@ -77,6 +80,11 @@ interface FieldConfigCtx {
   categories: CategoryMeta[];
   fields: FieldMeta[];
   enabledCategories: string[];
+  // OW-0019: chosen modes and roles (fixed order). Before the config loads they read as the app owner's defaults.
+  playModes: QueueMode[];
+  playRoles: PlayRole[];
+  // Saves one list. The box moves at once and moves back, with the server's message thrown, if the PUT fails.
+  setPlayChoice: (kind: 'modes' | 'roles', values: string[]) => Promise<void>;
   lockedCategories: LockedCategory[];
   // True while the owner has no saved setup: the first-run preset screen shows.
   needsPreset: boolean;
@@ -96,6 +104,8 @@ interface FieldConfigCtx {
   refetch: () => Promise<void>;
 }
 
+export const DEFAULT_PLAY_MODES: QueueMode[] = ['qp_role', 'comp_role', 'comp_open'];
+export const DEFAULT_PLAY_ROLES: PlayRole[] = ['DPS', 'Support'];
 const EMPTY: ConfigPayload = { enabledCategories: ['core'], lockedCategories: [], categories: [], fields: [] };
 
 const FieldConfigContext = createContext<FieldConfigCtx>({
@@ -104,6 +114,9 @@ const FieldConfigContext = createContext<FieldConfigCtx>({
   categories: [],
   fields: [],
   enabledCategories: ['core'],
+  playModes: DEFAULT_PLAY_MODES,
+  playRoles: DEFAULT_PLAY_ROLES,
+  setPlayChoice: async () => {},
   lockedCategories: [],
   needsPreset: false,
   presets: [],
@@ -162,6 +175,25 @@ export function FieldConfigProvider({ children }: { children: ReactNode }) {
     setConfig(body);
   }, [config.enabledCategories, config.disabledFields]);
 
+  const setPlayChoice = useCallback(async (kind: 'modes' | 'roles', values: string[]) => {
+    const prev = config;
+    const key = kind === 'modes' ? 'playModes' : 'playRoles';
+    setConfig({ ...config, [key]: values } as ConfigPayload);
+    try {
+      const res = await fetch('/api/config', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ enabledCategories: config.enabledCategories.filter(c => c !== 'core'), [key]: values }),
+      });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
+      setConfig(body);
+    } catch (e) {
+      setConfig(prev);
+      throw e;
+    }
+  }, [config]);
+
   const choosePreset = useCallback(async (id: string) => {
     const res = await fetch('/api/config/preset', {
       method: 'POST',
@@ -179,6 +211,9 @@ export function FieldConfigProvider({ children }: { children: ReactNode }) {
     categories: config.categories,
     fields: config.fields,
     enabledCategories: config.enabledCategories,
+    playModes: config.playModes ?? DEFAULT_PLAY_MODES,
+    playRoles: config.playRoles ?? DEFAULT_PLAY_ROLES,
+    setPlayChoice,
     lockedCategories: config.lockedCategories,
     needsPreset: config.needsPreset ?? false,
     presets: config.presets ?? [],

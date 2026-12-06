@@ -5,6 +5,7 @@ import AnimatedNumber from '../AnimatedNumber';
 import ModeWatermark from '../ModeWatermark';
 import { useHeroDrawer } from '../../contexts/HeroDrawerContext';
 import { useMatch } from '../../contexts/MatchContext';
+import { useFieldConfig } from '../../contexts/FieldConfigContext';
 
 type ModeMeta = typeof QUEUE_MODES[number];
 type LastLog = { mode: QueueMode; win: boolean; seq: number } | null;
@@ -137,16 +138,27 @@ function ModeTile({ meta, m, selected, onSelect, openHero, lastLog }: {
 // ModeTile would be a bigger behavior-risk change than this pass's scope
 // (per-tile flash/selection state) — a candidate for a future pass, not
 // invented here.
+// Tile grid by the number of chosen modes (OW-0019). Full static class strings, because the JIT compiler needs them.
+// Four tiles go 2 x 2 from sm to lg, then four across. Never 3 + 1.
+const TILE_GRID: Record<number, string> = {
+  2: 'grid grid-cols-1 sm:grid-cols-2 gap-3',
+  3: 'grid grid-cols-1 sm:grid-cols-3 gap-3',
+  4: 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3',
+};
+
 const ModeComparisonCard = memo(function ModeComparisonCard({ data }: { data: ModeComparison[] }) {
   const { openHero } = useHeroDrawer();
+  const { playModes } = useFieldConfig();
   const { queueMode, setQueueMode, lastLog } = useMatch();
   const byMode = Object.fromEntries(data.map(m => [m.queue_mode, m]));
+  // One mode has nothing to choose: the card is not mounted (Dashboard also hides its nav link).
+  if (playModes.length < 2) return null;
 
   return (
     <div className="card" data-inspect-id="dash-mode-card">
       <h2 className="text-sm card-title mb-4">Mode</h2>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        {QUEUE_MODES.map(meta => (
+      <div className={TILE_GRID[playModes.length] ?? TILE_GRID[4]}>
+        {QUEUE_MODES.filter(meta => playModes.includes(meta.value)).map(meta => (
           <ModeTile
             key={meta.value}
             meta={meta}

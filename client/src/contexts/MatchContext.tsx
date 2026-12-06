@@ -146,6 +146,8 @@ interface MatchContextValue {
   // scope the hero dropdowns to heroes being tested in that role.
   testRole: PlayRole;
   setTestRole: (r: PlayRole) => void;
+  /** OW-0019: the modes and roles the player chose (from Settings). A pick or an automatic follow outside them is ignored. */
+  setAllowedPlay: (modes: readonly QueueMode[], roles: readonly PlayRole[]) => void;
   // Competitive rank, on the 1-45 division ladder (see RANK_TIERS in types).
   // Entered in Pre-Match before the match starts, read by Log Match on submit.
   // Same shape as sens: the input and the consumer are in different sections.
@@ -403,7 +405,15 @@ export function MatchProvider({ children }: { children: ReactNode }) {
     });
   }, [ladder]);
 
+  const allowedModes = useRef<readonly QueueMode[] | null>(null);
+  const allowedRoles = useRef<readonly PlayRole[] | null>(null);
+  const setAllowedPlay = useCallback((modes: readonly QueueMode[], roles: readonly PlayRole[]) => {
+    allowedModes.current = modes;
+    allowedRoles.current = roles;
+  }, []);
+
   const setTestRole = useCallback((r: PlayRole) => {
+    if (allowedRoles.current && !allowedRoles.current.includes(r)) return; // a role the player did not choose: the selector does not move
     setTestRoleState(prev => {
       if (prev === r) return prev;
       if (isOpenQueue(queueMode)) return r; // Open has one slot, no role to swap
@@ -419,6 +429,7 @@ export function MatchProvider({ children }: { children: ReactNode }) {
   // one move, like account and role do: Open's slot and the role slots are
   // separate, each keeps what it was left at.
   const setQueueMode = useCallback((q: QueueMode) => {
+    if (allowedModes.current && !allowedModes.current.includes(q)) return;
     setQueueModeState(prev => {
       if (prev === q) return prev;
       const next = ladderFor(q, testRole);
@@ -505,7 +516,7 @@ export function MatchProvider({ children }: { children: ReactNode }) {
     queueMode, setQueueMode,
     map, setMap,
     sens, setSens,
-    testRole, setTestRole,
+    testRole, setTestRole, setAllowedPlay,
     mapType,
     account, setAccount,
     playerRank, setPlayerRank, rankAtLastLog, commitRankAtLastLog, applyRankFix, refreshRanks,
@@ -517,7 +528,7 @@ export function MatchProvider({ children }: { children: ReactNode }) {
     lastLog,
     notifyMatchLogged,
   }), [
-    queueMode, setQueueMode, map, setMap, sens, setSens, testRole, setTestRole, mapType,
+    queueMode, setQueueMode, map, setMap, sens, setSens, testRole, setTestRole, setAllowedPlay, mapType,
     account, setAccount, playerRank, setPlayerRank, rankAtLastLog, commitRankAtLastLog, applyRankFix, refreshRanks,
     ladder, placement, setPlacement, lobbyLow, lobbyHigh, setLobbyRangeValues, applyLobbySpread, nudgeLobby, clearLobbyRange,
     pendingHeroes, pickedHeroes, mapCandidates, matchLoggedSignal, lastLog, notifyMatchLogged,
