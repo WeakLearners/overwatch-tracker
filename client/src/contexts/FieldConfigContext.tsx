@@ -1,4 +1,5 @@
 import { createContext, useContext, useCallback, useState, useEffect, ReactNode } from 'react';
+import type { QueueMode } from '../types';
 
 // Field registry Phase 1 (see projects/overwatch-analysis/modular-tracking-
 // roadmap.md in the vault). This context never imports the server's
@@ -33,7 +34,7 @@ export type FieldControl =
 // this client type just needs to carry the shape; nothing reads it yet —
 // the filter-settings screen that will is a later phase.
 export interface FieldAppliesTo {
-  modes?: ('qp_role' | 'comp_role' | 'comp_open')[];
+  modes?: QueueMode[];
   roles?: ('Tank' | 'DPS' | 'Support')[];
 }
 

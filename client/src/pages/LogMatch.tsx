@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { checkSensChange } from '../components/SensChangeModal';
-import { activeMapNames, HEROES, MAPS, ROLE_COLORS, ROLE_PILL_CLASS, ROLE_PILL_CLASS_DARK, TYPE_COLORS, QueueMode, QUEUE_MODES, QUEUE_MODE_COLORS, QUEUE_MODE_SEL_RGB, MODE_WASH_CLASS, MODE_COMPACT, OLDEST_DASH_FADE_STYLE, isAccount, rankLabel, clampRank } from '../types';
+import { isQP as isQPMode, isOpenQueue, activeMapNames, HEROES, MAPS, ROLE_COLORS, ROLE_PILL_CLASS, ROLE_PILL_CLASS_DARK, TYPE_COLORS, QueueMode, QUEUE_MODES, QUEUE_MODE_COLORS, QUEUE_MODE_SEL_RGB, MODE_WASH_CLASS, MODE_COMPACT, OLDEST_DASH_FADE_STYLE, isAccount, rankLabel, clampRank } from '../types';
 import { useMatch } from '../contexts/MatchContext';
 import { useDeathBuffer } from '../contexts/DeathBufferContext';
 import { revalidateRec, shownAdvisorPick } from '../contexts/AdvisorContext';
@@ -143,7 +143,7 @@ function TodayMatchEditForm({ match, heroCounts, mapCounts, onDone }: {
     : (match.player_rank ?? rankStart) > rankStart ? 'promoted'
     : (match.player_rank ?? rankStart) < rankStart ? 'demoted' : 'none';
   const [rankOutcome, setRankOutcome] = useState<RankFixOutcome | null>(origOutcome);
-  const showRankFix = match.queue_mode !== 'qp_role' && (match.role === 'DPS' || match.role === 'Support');
+  const showRankFix = !isQPMode(match.queue_mode) && (match.role === 'DPS' || match.role === 'Support');
 
   useEffect(() => {
     let cancelled = false;
@@ -674,7 +674,7 @@ export default function LogMatch() {
   // sensForHero above, which now labels a tested hero's real sens in QP
   // too), so restricting the list there just gets in the way — every hero
   // is offered instead.
-  const isQP = queueMode === 'qp_role';
+  const isQP = isQPMode(queueMode);
   // Which outcome Sean picked for THIS match. Required before logging, the
   // same as hero and result: a match that moved the ladder and one that did
   // not are different facts, and leaving it unanswered writes "no change"
@@ -719,7 +719,7 @@ export default function LogMatch() {
   const focusHold = !!focusTrial && !isQP;
   const rosterHeroes = new Set((focusTrial?.roster ?? []).map(r => r.hero));
   // Roster heroes are offered even when no sens test covers them; the rest are off-roster.
-  const rosterList = focusHold ? HERO_LIST.filter(([h, r]) => rosterHeroes.has(h) && (r === testRole || queueMode === 'comp_open')) : [];
+  const rosterList = focusHold ? HERO_LIST.filter(([h, r]) => rosterHeroes.has(h) && (r === testRole || isOpenQueue(queueMode))) : [];
   const offRosterPicked = focusHold && !!form.hero && !crashedGame && !rosterHeroes.has(form.hero);
   const [offRosterOk, setOffRosterOk] = useState(false);
   useEffect(() => { setOffRosterOk(false); }, [form.hero]);

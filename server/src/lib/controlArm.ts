@@ -1,7 +1,7 @@
 import type { getDb } from '../db/schema';
 import { getSetting, setSetting } from './appSettings';
 import { LOCKED_DPI } from './blind';
-import { NOT_QP_SQL } from './queueMode';
+import { IS_COMP_SQL } from './queueMode';
 
 // Comp control arm (play-trial item 2, 2026-11-08). While it is on, a competitive
 // match is played at ONE game-wide home sens for every hero. It saves with
@@ -41,7 +41,7 @@ export function controlArmProgress(db: Db): { minutes: number; waiting: number }
   const row = db.prepare(`
     SELECT COALESCE(SUM((SELECT SUM(COALESCE(ah.duration_min, 0)) FROM aim_stats_heroes ah WHERE ah.match_id = m.id)), 0) AS minutes,
            COALESCE(SUM(CASE WHEN NOT EXISTS (SELECT 1 FROM aim_stats_heroes x WHERE x.match_id = m.id) AND COALESCE(m.aim_stats_skipped, 0) = 0 THEN 1 ELSE 0 END), 0) AS waiting
-    FROM matches m WHERE m.sens_kind = 'home' AND m.crashed = 0 AND ${NOT_QP_SQL}
+    FROM matches m WHERE m.sens_kind = 'home' AND m.crashed = 0 AND ${IS_COMP_SQL}
   `).get() as { minutes: number; waiting: number };
   return { minutes: Math.round(Number(row.minutes) * 10) / 10, waiting: Number(row.waiting) };
 }

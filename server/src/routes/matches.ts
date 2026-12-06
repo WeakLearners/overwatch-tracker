@@ -1,4 +1,5 @@
 import { governFor } from '../lib/heroFocus';
+import { COMP_SQL } from '../lib/queueMode';
 import { currentDisabled } from './config';
 import { Router, Request, Response } from 'express';
 import { getDb } from '../db/schema';
@@ -342,7 +343,7 @@ const EDITABLE = ['date', 'time', 'day_of_week', 'hour', 'hero', 'role', 'map', 
 // competitive match or its role has no selector slot (Tank).
 router.get('/newest-comp-role', (_req: Request, res: Response) => {
   const row = getDb().prepare(
-    `SELECT role FROM matches WHERE queue_mode IN ('comp_role', 'comp_open') ORDER BY date DESC, COALESCE(time, '') DESC, id DESC LIMIT 1`,
+    `SELECT role FROM matches WHERE ${COMP_SQL} ORDER BY date DESC, COALESCE(time, '') DESC, id DESC LIMIT 1`,
   ).get() as { role: string } | undefined;
   res.json({ role: row && (row.role === 'DPS' || row.role === 'Support') ? row.role : null });
 });
@@ -474,7 +475,7 @@ router.put('/:id/rank-outcome', (req: Request, res: Response) => {
       const later = db.prepare(`
         SELECT id, player_rank, player_rank_start FROM matches
         WHERE account IS :account AND (CASE WHEN queue_mode = 'comp_open' THEN 'Open' ELSE role END) = :role AND id != :id
-          AND queue_mode IN ('comp_role', 'comp_open')
+          AND ${COMP_SQL}
           AND (player_rank_start IS NOT NULL OR player_rank IS NOT NULL)
           AND (date, COALESCE(time, ''), id) > (:date, :time, :id)
         ORDER BY date, COALESCE(time, ''), id

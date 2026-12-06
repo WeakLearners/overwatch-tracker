@@ -16,7 +16,7 @@
 //      curve looks like; it never recommends narrowing or recentering on
 //      convention alone.
 import { fitQuadraticPeak, CurvePoint } from '../lib/aim';
-import { NOT_QP_SQL } from '../lib/queueMode';
+import { IS_COMP_SQL } from '../lib/queueMode';
 import { eraCounts, eraCountsText, spannedPatchNotes } from '../lib/patchEra';
 
 // A stage needs this many credited games before its mean accuracy is stable
@@ -48,7 +48,7 @@ export interface StagePoint {
 // match. LEFT JOIN on aim_stats_heroes deliberately: a match with no accuracy
 // row still counts toward the stage's game count (it really was played), it
 // just contributes nothing to the accuracy mean.
-// Excludes QP-credited rows (lib/blind.ts's isStudyQueueMode / NOT_QP_SQL) —
+// Excludes QP-credited rows (lib/blind.ts's isStudyQueueMode / IS_COMP_SQL) —
 // see the 469-row note on that function. This feeds readBracket, so a
 // historical set's bracket read never counts a QP-credited game as if it
 // were Competitive.
@@ -68,7 +68,7 @@ export function stagePointsFor(db: any, setId: number): StagePoint[] {
     JOIN matches m ON m.id = bc.match_id
     LEFT JOIN aim_stats_heroes ash
       ON ash.match_id = bc.match_id AND ash.hero = bc.hero
-    WHERE bc.blind_set_id = :setId AND bc.counts_result = 1 AND ${NOT_QP_SQL}
+    WHERE bc.blind_set_id = :setId AND bc.counts_result = 1 AND ${IS_COMP_SQL}
     ORDER BY bs.stage_index
   `).all({ setId }) as { stage_index: number; sens: number | null; dpi: number; date: string; acc: number | null; win: number }[];
   const byStage = new Map<number, typeof rows>();
@@ -97,7 +97,7 @@ export function stageSamplesFor(db: any, setId: number, stageIndex: number): num
       ON ash.match_id = bc.match_id AND ash.hero = bc.hero
     JOIN matches m ON m.id = bc.match_id
     WHERE bc.blind_set_id = :setId AND bc.stage_index = :si AND bc.counts_result = 1
-      AND ash.overall_acc IS NOT NULL AND ${NOT_QP_SQL}
+      AND ash.overall_acc IS NOT NULL AND ${IS_COMP_SQL}
   `).all({ setId, si: stageIndex }) as { acc: number }[]).map(r => r.acc);
 }
 

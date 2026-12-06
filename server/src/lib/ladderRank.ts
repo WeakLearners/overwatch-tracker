@@ -8,6 +8,7 @@
 // an older match, and it leaves the hand-set drum alone when the newest
 // match has no rank (placements, rank-less saves).
 import type { DatabaseSync } from 'node:sqlite';
+import { isComp, COMP_SQL } from './queueMode';
 
 /** SQL for a match's ladder slot. Matches share this with the rank-outcome walk. */
 export const LADDER_SLOT_SQL = `CASE WHEN queue_mode = 'comp_open' THEN 'Open' ELSE role END`;
@@ -18,10 +19,10 @@ export function syncLadderRank(db: DatabaseSync, matchId: number | bigint | stri
     SELECT id, COALESCE(account, '') AS account, ${LADDER_SLOT_SQL} AS slot, queue_mode, date, COALESCE(time, '') AS time, player_rank
     FROM matches WHERE id = ?
   `).get(Number(matchId)) as { id: number; account: string; slot: string; queue_mode: string | null; date: string; time: string; player_rank: number | null } | undefined;
-  if (!m || m.player_rank == null || !['comp_role', 'comp_open'].includes(m.queue_mode ?? '')) return false;
+  if (!m || m.player_rank == null || !isComp(m.queue_mode)) return false;
   const newer = db.prepare(`
     SELECT 1 FROM matches
-    WHERE queue_mode IN ('comp_role', 'comp_open') AND COALESCE(account, '') = :account AND ${LADDER_SLOT_SQL} = :slot
+    WHERE ${COMP_SQL} AND COALESCE(account, '') = :account AND ${LADDER_SLOT_SQL} = :slot
       AND (date, COALESCE(time, ''), id) > (:date, :time, :id)
     LIMIT 1
   `).get({ account: m.account, slot: m.slot, date: m.date, time: m.time, id: m.id });
@@ -37,7 +38,7 @@ export function ladderOf(db: DatabaseSync, matchId: number | bigint | string): {
   const m = db.prepare(`
     SELECT COALESCE(account, '') AS account, ${LADDER_SLOT_SQL} AS slot, queue_mode FROM matches WHERE id = ?
   `).get(Number(matchId)) as { account: string; slot: string; queue_mode: string | null } | undefined;
-  if (!m || !['comp_role', 'comp_open'].includes(m.queue_mode ?? '')) return null;
+  if (!m || !isComp(m.queue_mode)) return null;
   return { account: m.account, slot: m.slot };
 }
 
@@ -46,7 +47,7 @@ export function resyncLadderSlot(db: DatabaseSync, ladder: { account: string; sl
   if (!ladder) return false;
   const newest = db.prepare(`
     SELECT id FROM matches
-    WHERE queue_mode IN ('comp_role', 'comp_open') AND COALESCE(account, '') = :account AND ${LADDER_SLOT_SQL} = :slot
+    WHERE ${COMP_SQL} AND COALESCE(account, '') = :account AND ${LADDER_SLOT_SQL} = :slot
     ORDER BY date DESC, COALESCE(time, '') DESC, id DESC
     LIMIT 1
   `).get(ladder) as { id: number } | undefined;
@@ -67,7 +68,7 @@ export function resolveMatchRank(db: DatabaseSync, m: {
 }): { player_rank: number | null; player_rank_start: number | null; corrected: boolean } {
   const sent = { player_rank: m.player_rank ?? null, player_rank_start: m.player_rank_start ?? null, corrected: false };
   const qm = m.queue_mode ?? 'comp_role';
-  if (typeof m.rank_ladder !== 'string' || m.placement || !['comp_role', 'comp_open'].includes(qm) || !m.role) return sent;
+  if (typeof m.rank_ladder !== 'string' || m.placement || !isComp(qm) || !m.role) return sent;
   const slot = qm === 'comp_open' ? 'Open' : m.role;
   if (m.rank_ladder === slot) return sent;
   const cur = (db.prepare('SELECT rank FROM player_ranks WHERE account = ? AND role = ?').get(m.account ?? '', slot) as { rank: number | null } | undefined)?.rank ?? null;

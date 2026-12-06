@@ -2,6 +2,7 @@
 // candidate. It may join active testing only after CANDIDATE_MIN_QP Quick Play matches (Sean, 2026-11-08:
 // Quick Play only, 25). Counts come from `matches`; no new column. Nothing here starts a study.
 import type { DatabaseSync } from 'node:sqlite';
+import { QP_SQL } from './queueMode';
 
 export const CANDIDATE_MIN_QP = 25;
 
@@ -32,7 +33,7 @@ export function rosterHeroes(db: DatabaseSync): Set<string> {
 
 /** Quick Play matches logged on each hero (the match's first hero). */
 export function qpMatchCounts(db: DatabaseSync): Map<string, number> {
-  const rows = db.prepare(`SELECT hero, COUNT(*) n FROM matches WHERE queue_mode = 'qp_role' AND hero IS NOT NULL AND TRIM(hero) <> '' GROUP BY hero`).all() as { hero: string; n: number }[];
+  const rows = db.prepare(`SELECT hero, COUNT(*) n FROM matches WHERE ${QP_SQL} AND hero IS NOT NULL AND TRIM(hero) <> '' GROUP BY hero`).all() as { hero: string; n: number }[];
   return new Map(rows.map(r => [r.hero, Number(r.n)]));
 }
 

@@ -1,5 +1,5 @@
 // stagePointsFor/stageSamplesFor exclude QP-credited rows from analysis
-// (lib/blind.ts's isStudyQueueMode / NOT_QP_SQL) — Sean's 2026-09-23 decision
+// (lib/blind.ts's isStudyQueueMode / IS_COMP_SQL) — Sean's 2026-09-23 decision
 // that the 469 historical blind_credits rows written under the old
 // QP-Support exception never feed a study analysis surface again. The rows
 // themselves are never touched; this only checks what the read side reports.

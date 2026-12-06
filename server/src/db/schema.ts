@@ -87,7 +87,7 @@ function initSchema(db: DatabaseSync) {
     db.exec(`ALTER TABLE matches ADD COLUMN deaths TEXT`);
   }
 
-  // queue_mode: 'qp_role' | 'comp_role' | 'comp_open'.
+  // queue_mode: 'qp_role' | 'qp_open' | 'comp_role' | 'comp_open' (qp_open added OW-0019).
   // Backfill existing rows as 'comp_role' — that was the only mode played before this column existed.
   if (!cols.find(c => c.name === 'queue_mode')) {
     db.exec(`ALTER TABLE matches ADD COLUMN queue_mode TEXT`);
@@ -1025,6 +1025,9 @@ function initSchema(db: DatabaseSync) {
   // category (JSON array of field ids). Additive and nullable-by-default: a
   // row saved before this change reads '[]', which means every sub-item on.
   const ucCols = db.prepare(`PRAGMA table_info(user_config)`).all() as { name: string }[];
+  // OW-0019: the modes and roles the player chose (JSON arrays). NULL = no choice stored; routes/config.ts supplies the default.
+  if (!ucCols.find(c => c.name === 'play_modes')) db.exec(`ALTER TABLE user_config ADD COLUMN play_modes TEXT`);
+  if (!ucCols.find(c => c.name === 'play_roles')) db.exec(`ALTER TABLE user_config ADD COLUMN play_roles TEXT`);
   if (!ucCols.find(c => c.name === 'disabled_fields')) {
     db.exec(`ALTER TABLE user_config ADD COLUMN disabled_fields TEXT NOT NULL DEFAULT '[]'`);
   }

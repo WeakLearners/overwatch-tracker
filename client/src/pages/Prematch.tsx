@@ -6,7 +6,7 @@ import { holdingHabitLine, type HabitRowLite } from '../lib/habitsLine';
 import { useTodayMapCounts, withMapCount } from '../hooks/useMapCounts';
 import { useTodayHeroCounts, withHeroCount } from '../hooks/useHeroCounts';
 import { format } from 'date-fns';
-import { activeMapNames, MAPS, mapShort, heroShort, QUEUE_MODES, ROLE_COLORS, ROLE_SEL_RGB, ROLE_TEXT, ROLE_PILL_CLASS, TYPE_COLORS, HEROES, MODE_COMPACT, OLDEST_DASH_FADE_STYLE, MapVotingRow, QueueMode, Streaks, RANK_TIER_RGB, ACCOUNTS, rankLabel, rankShort, rankTier, rankDivision } from '../types';
+import { isQP as isQPMode, isOpenQueue, activeMapNames, MAPS, mapShort, heroShort, QUEUE_MODES, ROLE_COLORS, ROLE_SEL_RGB, ROLE_TEXT, ROLE_PILL_CLASS, TYPE_COLORS, HEROES, MODE_COMPACT, OLDEST_DASH_FADE_STYLE, MapVotingRow, QueueMode, Streaks, RANK_TIER_RGB, ACCOUNTS, rankLabel, rankShort, rankTier, rankDivision } from '../types';
 import AdvisorCard from '../components/AdvisorCard';
 import type { HeroFocusState } from '../components/dashboard/HeroFocusCard';
 import EmptyState from '../components/EmptyState';
@@ -175,7 +175,7 @@ export default function Prematch() {
   // Comp control arm: while on, comp is played at the one home sens. Every sens readout
   // below that would show a trial stage sens in comp shows this instead (QP keeps the trial sens).
   const { data: controlArm } = useApi<{ on: boolean; sens: number | null }>('/api/control-arm', [matchLoggedSignal]);
-  const armSens = controlArm?.on && controlArm.sens != null && queueMode !== 'qp_role' ? controlArm.sens : null;
+  const armSens = controlArm?.on && controlArm.sens != null && !isQPMode(queueMode) ? controlArm.sens : null;
   // Role timers: three clocks (Tank, DPS, Support), competitive minutes since each role's
   // last reset. matchLoggedSignal is a dep as well as useApi's revalidateAll(), so a logged match always refetches.
   const { data: roleTimers } = useApi<RoleTimersData>('/api/role-timer', [matchLoggedSignal]);
@@ -529,7 +529,7 @@ export default function Prematch() {
   // In Quickplay, "Select Your Hero" isn't feeding a DPI test, so the
   // in-testing filter doesn't apply — show the top 3 win-rate heroes per role
   // for this map instead, testing or not.
-  const isQP = queueMode === 'qp_role';
+  const isQP = isQPMode(queueMode);
 
   // For each role, list every hero with an active sens test — no top-N cap,
   // no collapsed overflow bucket. topOnMap only has rows for heroes with at
@@ -721,7 +721,7 @@ export default function Prematch() {
             no role queue, so the pick is hidden there, but the column keeps
             its space so nothing shifts between queue modes. */}
         <div className="col-span-2 min-w-0 flex items-stretch justify-center gap-2.5">
-          {queueMode !== 'comp_open' && (<>
+          {!isOpenQueue(queueMode) && (<>
           {onLine(<span className="text-[10px] uppercase tracking-wider text-[var(--faint-2)]" data-inspect-id="prematch-role-label">Role</span>)}
           {identityGroup(
             ROLE_PICKS,
@@ -1102,7 +1102,7 @@ export default function Prematch() {
                 <>Your Heroes on <button onClick={() => openMap(map)} className="text-ow-accent hover:text-ow-accent/80 transition-colors" data-inspect-id="prematch-your-heroes-map-link">{withMapCount(map, mapCounts)}</button></>
               ) : 'Your Best Heroes Overall'}
             </h2>
-            {focusTrial && queueMode !== 'qp_role' && (
+            {focusTrial && !isQPMode(queueMode) && (
               <span
                 className="text-[10px] uppercase tracking-wider text-ow-accent truncate"
                 title="Hero focus trial: the roster pick holds for the whole 60-minute block"

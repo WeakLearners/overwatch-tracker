@@ -1,5 +1,6 @@
 import type { getDb } from '../db/schema';
 import { BLOCK_MINUTES, deriveBlockState } from './blind';
+import { isQP } from './queueMode';
 
 // Hero focus trial (play-trial item 3, 2026-11-08). Sean's rule: the app chooses the
 // heroes and holds him to them, so he does not spread himself thin again.
@@ -211,7 +212,7 @@ export function endTrial(db: Db, reason: unknown): { error: string } | { ok: tru
 
 /** For POST /api/matches: how a comp match counts against the active trial, or null when none governs it. */
 export function governFor(db: Db, queueMode: string | undefined, hero: string, role: string) {
-  if ((queueMode ?? 'comp_role') === 'qp_role') return null;
+  if (isQP(queueMode ?? 'comp_role')) return null;
   const t = activeTrial(db);
   if (!t) return null;
   const onRoster = t.roster.some(r => r.hero === hero);

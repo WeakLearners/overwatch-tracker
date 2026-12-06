@@ -1,10 +1,10 @@
-import { TrendPoint, rankTier, RANK_TIERS, ACCOUNTS, Account, RANK_MIN, RANK_MAX } from '../types';
+import { isQP, TrendPoint, rankTier, RANK_TIERS, ACCOUNTS, Account, RANK_MIN, RANK_MAX } from '../types';
 
 export const RANK_H = 120;
 /** Height of one tier band in a rank panel. A panel is (tiers touched) x TIER_PX tall. */
 export const TIER_PX = 40;
 
-export type RankRole = 'DPS' | 'Support' | 'Open';
+export type RankRole = 'Tank' | 'DPS' | 'Support' | 'Open';
 export type RankStep = { x: number; y: number };
 export type RankSeries = { account: Account; role: RankRole; color: string; steps: RankStep[]; current: boolean };
 
@@ -102,9 +102,9 @@ export function computeTrendsDerived(trends: TrendPoint[] | null) {
     return days.map(date => {
       const games = byDay.get(date)!;
       // Both competitive queues (role and open) count toward the total; only
-      // qp_role is practice.
-      const comp = games.filter(g => g.queue_mode !== 'qp_role');
-      const qp = games.filter(g => g.queue_mode === 'qp_role');
+      // Quickplay (role or open) is practice.
+      const comp = games.filter(g => !isQP(g.queue_mode));
+      const qp = games.filter(g => isQP(g.queue_mode));
       // `win` arrives from the API as 0/1, not a boolean — compare to 1 rather
       // than leaning on truthiness, the same trap the old run-grouping hit.
       const compW = comp.filter(g => g.win === 1).length;
@@ -172,7 +172,7 @@ export function computeTrendsDerived(trends: TrendPoint[] | null) {
   // rather than this window. A ranked match is a coin that comes up heads 48.03%
   // of the time, so on average every game played costs about 0.04 of a point.
   // That is the pace line: not a target, just where an ordinary run drifts to.
-  const careerComp = (trends ?? []).filter(g => g.queue_mode !== 'qp_role');
+  const careerComp = (trends ?? []).filter(g => !isQP(g.queue_mode));
   const careerEdge = careerComp.length
     ? (2 * careerComp.filter(g => g.win === 1).length) / careerComp.length - 1
     : 0;
@@ -347,9 +347,9 @@ export function computeTrendsDerived(trends: TrendPoint[] | null) {
   // separate svg sharing slotX/slotW/CH_W (none of which depend on CH_H)
   // keeps the day columns lined up between the two without touching either.
   //
-  // Only DPS and Support are ranked ladders Sean tracks here; Tank is out of
-  // scope for this strip by the same brief that scoped the account pills.
-  const RANK_ROLES = ['DPS', 'Support', 'Open'] as const;
+  // DPS and Support are the ladders Sean tracks. Tank (OW-0019) draws a line only once a Tank match
+  // carries a rank, and Open only once Open has data (the legend filters both on steps).
+  const RANK_ROLES = ['DPS', 'Support', 'Tank', 'Open'] as const;
 
   // Eight hues spread evenly around the wheel, one per account x role, at
   // matched lightness and chroma. Deliberately NOT from the tier palette:
@@ -358,10 +358,10 @@ export function computeTrendsDerived(trends: TrendPoint[] | null) {
   // sit roughly opposite each other on the wheel so they never look related.
   const hue = (h: number, l = 0.72) => `oklch(${l} 0.19 ${h})`;
   const RANK_SERIES_COLOR: Record<Account, Record<RankRole, string>> = {
-    Pinx: { DPS: hue(255),  Support: hue(100, 0.86), Open: hue(170, 0.8) }, // blue / yellow
-    Jinx: { DPS: hue(340),  Support: hue(145, 0.78), Open: hue(230, 0.62) }, // magenta / green
-    Winx: { DPS: hue(60),   Support: hue(295), Open: hue(315, 0.62) },       // orange / violet
-    Linx: { DPS: hue(200, 0.78), Support: hue(25, 0.66), Open: hue(120, 0.62) }, // cyan / red
+    Pinx: { DPS: hue(255),  Support: hue(100, 0.86), Open: hue(170, 0.8), Tank: hue(30, 0.7) }, // blue / yellow
+    Jinx: { DPS: hue(340),  Support: hue(145, 0.78), Open: hue(230, 0.62), Tank: hue(80, 0.7) }, // magenta / green
+    Winx: { DPS: hue(60),   Support: hue(295), Open: hue(315, 0.62), Tank: hue(135, 0.62) },       // orange / violet
+    Linx: { DPS: hue(200, 0.78), Support: hue(25, 0.66), Open: hue(120, 0.62), Tank: hue(270, 0.6) }, // cyan / red
   };
 
 

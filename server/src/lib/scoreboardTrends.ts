@@ -2,7 +2,7 @@
 // scoreboard screenshot tables. Pure compute over the lab replica
 // (lab/replica.ts); it holds no Request/Response and never imports db/schema.
 //
-// Population: competitive matches (queue_mode != 'qp_role'), crashed matches
+// Population: competitive matches (competitive modes), crashed matches
 // skipped, ONE Teams board per match. Per-10 figures use the summed play_time
 // (seconds) from match_hero_stats and count only matches that have it. The
 // shares and the death bins need only the board, so they use every board.
@@ -72,7 +72,7 @@ function loadMatchBoards(db: DatabaseSync): MatchBoard[] {
   const boards = db.prepare(`
     SELECT s.id AS board_id, s.match_id, m.date, m.win, m.role
     FROM match_scoreboards s JOIN matches m ON m.id = s.match_id
-    WHERE COALESCE(m.queue_mode, 'comp_role') != 'qp_role' AND COALESCE(m.crashed, 0) = 0
+    WHERE COALESCE(m.queue_mode, 'comp_role') IN ('comp_role', 'comp_open') AND COALESCE(m.crashed, 0) = 0
       AND (s.page_type = 'teams' OR s.page_type IS NULL)
       AND EXISTS (SELECT 1 FROM scoreboard_rows r WHERE r.scoreboard_id = s.id AND r.team = 'us' AND r.is_self = 1)
     ORDER BY s.id DESC
@@ -122,7 +122,7 @@ function computeRank(db: DatabaseSync): RankTrend {
     FROM scoreboard_ranks k
     JOIN match_scoreboards s ON s.id = k.scoreboard_id
     JOIN matches m ON m.id = s.match_id
-    WHERE COALESCE(m.queue_mode, 'comp_role') != 'qp_role' AND COALESCE(m.crashed, 0) = 0
+    WHERE COALESCE(m.queue_mode, 'comp_role') IN ('comp_role', 'comp_open') AND COALESCE(m.crashed, 0) = 0
     ORDER BY s.id DESC
   `).all() as { board_id: number; match_id: number; date: string; time: string | null; account: string; slot: string; rank_int: number | null; delta_pct: number | null; result: string | null }[];
   const byMatch = new Map<number, (typeof raw)[number]>();

@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { makeFinding, FINDING_MIN_N } from '../lib/finding';
 import { getDb } from '../db/schema';
 import statsLab from './statsLab';
+import { ALL_QUEUE_MODES, COMP_SQL, QP_SQL } from '../lib/queueMode';
 import { seasonRange } from '../lib/seasons';
 import { ensureHeroCredit, CREDIT_COLS } from '../lib/heroShares';
 
@@ -175,10 +176,10 @@ router.get('/by-hour', (req: Request, res: Response) => {
       COUNT(*) as games,
       SUM(win) as wins,
       ROUND(AVG(win) * 100, 1) as win_rate,
-      COUNT(CASE WHEN queue_mode = 'qp_role' THEN 1 END) as qp_games,
-      ROUND(AVG(CASE WHEN queue_mode = 'qp_role' THEN win END) * 100, 1) as qp_win_rate,
-      COUNT(CASE WHEN queue_mode IN ('comp_role', 'comp_open') THEN 1 END) as comp_games,
-      ROUND(AVG(CASE WHEN queue_mode IN ('comp_role', 'comp_open') THEN win END) * 100, 1) as comp_win_rate
+      COUNT(CASE WHEN ${QP_SQL} THEN 1 END) as qp_games,
+      ROUND(AVG(CASE WHEN ${QP_SQL} THEN win END) * 100, 1) as qp_win_rate,
+      COUNT(CASE WHEN ${COMP_SQL} THEN 1 END) as comp_games,
+      ROUND(AVG(CASE WHEN ${COMP_SQL} THEN win END) * 100, 1) as comp_win_rate
     FROM matches ${whereWithHour}
     GROUP BY hour
     ORDER BY hour
@@ -481,7 +482,7 @@ router.get('/map-voting', (req: Request, res: Response) => {
   // Optional queue mode: filters historical_rate, blended_score and
   // total_games to that mode's rows. Absent = all modes, as before.
   const qm = req.query.queue_mode as string | undefined;
-  if (qm !== undefined && !['qp_role', 'comp_role', 'comp_open'].includes(qm)) {
+  if (qm !== undefined && !(ALL_QUEUE_MODES as readonly string[]).includes(qm)) {
     res.status(400).json({ error: 'invalid queue_mode' });
     return;
   }

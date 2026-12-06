@@ -4,7 +4,7 @@ import {
   generateStages, stagesFromDpis, stagesFromSens, LOCKED_DPI, abbaStageFor,
   chunkLabelFor, deriveBlockState, CHUNK_BLOCKS, STAGE_BLOCKS, type BlockState,
 } from '../lib/blind';
-import { isStudyQueueMode, NOT_QP_SQL } from '../lib/queueMode';
+import { isStudyQueueMode, IS_COMP_SQL } from '../lib/queueMode';
 import { cm360, eDPI } from '../lib/aim';
 import { computeNextTest, pickQueueRole, annotateHeroes, projectPhaseFinish, projectionBasis, type HeroTestProgress, type BlockInfo } from '../lib/nextTest';
 import { loadRoleTimerReplay } from './roleTimer';
@@ -600,7 +600,7 @@ router.get('/sets/:id', (req: Request, res: Response) => {
       SELECT mh.feel FROM blind_credits bc
       JOIN match_heroes mh ON mh.match_id = bc.match_id AND mh.hero = bc.hero
       JOIN matches m ON m.id = bc.match_id
-      WHERE bc.blind_set_id = :sid AND bc.stage_index = :si AND bc.counts_result = 1 AND ${NOT_QP_SQL}
+      WHERE bc.blind_set_id = :sid AND bc.stage_index = :si AND bc.counts_result = 1 AND ${IS_COMP_SQL}
     `).all({ sid: set.id, si: st.stage_index }) as { feel: number | null }[];
     // Feel is categorical since OW-0009 (2026-11-12): Floaty / Snappy / Jittery
     // counts replace the mean and variance. Old 0-100 rows are banded by feelBand.
@@ -621,7 +621,7 @@ router.get('/sets/:id', (req: Request, res: Response) => {
       JOIN matches m ON m.id = bc.match_id
       LEFT JOIN aim_stats_heroes ah ON ah.match_id = bc.match_id AND ah.hero = bc.hero
       LEFT JOIN aim_stats a ON a.match_id = bc.match_id
-      WHERE bc.blind_set_id = :sid AND bc.stage_index = :si AND bc.counts_result = 1 AND ${NOT_QP_SQL}
+      WHERE bc.blind_set_id = :sid AND bc.stage_index = :si AND bc.counts_result = 1 AND ${IS_COMP_SQL}
     `).all({ sid: set.id, si: st.stage_index }) as {
       win: number; date: string; overall_acc: number | null; elims: number | null; damage: number | null; duration_min: number | null;
     }[];
@@ -653,7 +653,7 @@ router.get('/sets/:id', (req: Request, res: Response) => {
         SUM(CASE WHEN (SELECT COUNT(*) FROM match_heroes mh2 WHERE mh2.match_id = bc.match_id) > 1 THEN 1 ELSE 0 END) AS switchedOut
       FROM blind_credits bc
       JOIN matches m ON m.id = bc.match_id
-      WHERE bc.blind_set_id = :sid AND bc.stage_index = :si AND bc.counts_result = 1 AND ${NOT_QP_SQL}
+      WHERE bc.blind_set_id = :sid AND bc.stage_index = :si AND bc.counts_result = 1 AND ${IS_COMP_SQL}
     `).get({ sid: set.id, si: st.stage_index }) as { total: number; switchedOut: number | null };
     const switchedOut = switchInfo.switchedOut ?? 0;
     const switchedOutRate = switchInfo.total > 0 ? Math.round((switchedOut / switchInfo.total) * 1000) / 10 : null;

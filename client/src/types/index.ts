@@ -1,9 +1,19 @@
 import type { CSSProperties } from 'react';
 
-export type QueueMode = 'qp_role' | 'comp_role' | 'comp_open';
+// OW-0019: four modes. Mirrors server/src/lib/queueMode.ts. Every "is this Quickplay?" test goes
+// through isQP/isComp: a bare `!== 'qp_role'` counts a Quickplay Open match as competitive.
+export type QueueMode = 'qp_role' | 'qp_open' | 'comp_role' | 'comp_open';
+export type PlayRole = 'Tank' | 'DPS' | 'Support';
+/** Player roles in the fixed display order. */
+export const ALL_ROLES: readonly PlayRole[] = ['Tank', 'DPS', 'Support'];
+export const isQP = (m: string | null | undefined): boolean => m === 'qp_role' || m === 'qp_open';
+export const isComp = (m: string | null | undefined): boolean => m === 'comp_role' || m === 'comp_open';
+/** Open queue: no role lock, so no role pick. */
+export const isOpenQueue = (m: string | null | undefined): boolean => m === 'qp_open' || m === 'comp_open';
 
 export const QUEUE_MODES: { value: QueueMode; label: string; short: string }[] = [
   { value: 'qp_role',   label: 'Quickplay Role',    short: 'Quickplay Role'    },
+  { value: 'qp_open',   label: 'Quickplay Open',    short: 'Quickplay Open'    },
   { value: 'comp_role', label: 'Competitive Role',  short: 'Competitive Role'  },
   { value: 'comp_open', label: 'Competitive Open',  short: 'Competitive Open'  },
 ];
@@ -17,8 +27,12 @@ export const QUEUE_MODES: { value: QueueMode; label: string; short: string }[] =
 //   selected: pill style · card: selected-card border+bg · accent: label text color
 const COMP_COLORS = { selected: 'border-red-400 bg-red-50 text-red-700 dark:border-red-400 dark:bg-red-500/15 dark:text-red-300', card: 'bg-red-50 dark:bg-red-500/25', tileDim: 'bg-red-500/5 dark:bg-red-500/10', accent: 'text-red-700 dark:text-red-300', glow: 'shadow-[0_10px_30px_-12px_rgba(239,68,68,0.45)]', bright: 'rgba(252,165,165,0.9)' };
 
+const QP_COLORS = { selected: 'border-sky-400 bg-sky-50 text-sky-700 dark:border-sky-400 dark:bg-sky-500/15 dark:text-sky-300', card: 'bg-sky-50 dark:bg-sky-500/25', tileDim: 'bg-sky-500/5 dark:bg-sky-500/10', accent: 'text-sky-700 dark:text-sky-300', glow: 'shadow-[0_10px_30px_-12px_rgba(56,189,248,0.45)]', bright: 'rgba(125,211,252,0.9)' };
+
 export const QUEUE_MODE_COLORS: Record<QueueMode, { selected: string; card: string; tileDim: string; accent: string; glow: string; bright: string }> = {
-  qp_role:   { selected: 'border-sky-400 bg-sky-50 text-sky-700 dark:border-sky-400 dark:bg-sky-500/15 dark:text-sky-300', card: 'bg-sky-50 dark:bg-sky-500/25', tileDim: 'bg-sky-500/5 dark:bg-sky-500/10', accent: 'text-sky-700 dark:text-sky-300', glow: 'shadow-[0_10px_30px_-12px_rgba(56,189,248,0.45)]', bright: 'rgba(125,211,252,0.9)' },
+  qp_role:   QP_COLORS,
+  // Same sky as qp_role, accent one shade deeper: the rule comp_open follows (all Quickplay is blue).
+  qp_open:   { ...QP_COLORS, accent: 'text-sky-800 dark:text-sky-400' },
   comp_role: COMP_COLORS,
   // Same red as comp_role, one shade deeper on the text/watermark so the two
   // Competitive tiles are still distinguishable at a glance.
@@ -32,12 +46,13 @@ export const QUEUE_MODE_COLORS: Record<QueueMode, { selected: string; card: stri
 // class — the bottom-lit treatment is the same everywhere, only the hue moves.
 export const QUEUE_MODE_SEL_RGB: Record<QueueMode, string> = {
   qp_role:   '56 189 248',  // sky-400
+  qp_open:   '56 189 248',  // sky-400, same as qp_role
   comp_role: '248 113 113', // red-400
   comp_open: '248 113 113', // red-400, same as comp_role
 };
 
 // Short tag shown as the big italic mode watermark (the "background lettering").
-export const MODE_TAG: Record<QueueMode, string> = { qp_role: 'QP', comp_role: 'V5', comp_open: 'V6' };
+export const MODE_TAG: Record<QueueMode, string> = { qp_role: 'QP', qp_open: 'QO', comp_role: 'V5', comp_open: 'V6' };
 
 // Subtle per-mode background wash for match-card rows (Today's Matches,
 // Awaiting Stats, Logged Today) — see .mode-wash-* in index.css. Distinct
@@ -45,6 +60,7 @@ export const MODE_TAG: Record<QueueMode, string> = { qp_role: 'QP', comp_role: '
 // buttons/tiles where a stronger, non-gradient fill reads better.
 export const MODE_WASH_CLASS: Record<QueueMode, string> = {
   qp_role: 'mode-wash-qp_role',
+  qp_open: 'mode-wash-qp_open',
   comp_role: 'mode-wash-comp_role',
   comp_open: 'mode-wash-comp_open',
 };
@@ -54,6 +70,7 @@ export const MODE_WASH_CLASS: Record<QueueMode, string> = {
 // Today), so a queue mode reads the same way wherever it's spelled out.
 export const MODE_COMPACT: Record<string, { top: string; bot: string }> = {
   qp_role:   { top: 'Quickplay',   bot: 'Role' },
+  qp_open:   { top: 'Quickplay',   bot: 'Open' },
   comp_role: { top: 'Competitive', bot: 'Role' },
   comp_open: { top: 'Competitive', bot: 'Open' },
 };
@@ -84,16 +101,19 @@ export const MODE_TAG_CLS: Record<ModeWatermarkVariant, Record<QueueMode, string
   // original light readout weight (pre font-black bump).
   strip: {
     qp_role:   'text-[4.9368rem] translate-x-[-0.06em] translate-y-[0em]',
+    qp_open:   'text-[4.9368rem] translate-x-[-0.06em] translate-y-[0em]',
     comp_role: 'text-[4.9368rem] translate-x-[-0.06em] translate-y-[0.057em]',
     comp_open: 'text-[4.9368rem] translate-x-[-0.06em] translate-y-[0.057em]',
   },
   selector: {
     qp_role:   'text-[5rem] translate-x-[-0.125em] translate-y-[0.057em] font-black',
+    qp_open:   'text-[5rem] translate-x-[-0.125em] translate-y-[0.057em] font-black',
     comp_role: 'text-[5rem] translate-x-[-0.125em] translate-y-[0.057em] font-black',
     comp_open: 'text-[5rem] translate-x-[-0.125em] translate-y-[0.057em] font-black',
   },
   tile: {
     qp_role:   'text-[4.5rem] translate-x-[-0.075em] translate-y-[-0.35em] font-black',
+    qp_open:   'text-[4.5rem] translate-x-[-0.075em] translate-y-[-0.35em] font-black',
     comp_role: 'text-[4.5rem] translate-x-[-0.075em] translate-y-[-0.35em] font-black',
     comp_open: 'text-[4.5rem] translate-x-[-0.075em] translate-y-[-0.35em] font-black',
   },

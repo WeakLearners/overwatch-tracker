@@ -17,7 +17,7 @@ import { useDfHeroes, withDfBadge } from '../hooks/useDfHeroes';
 import LeaverSliver from './LeaverSliver';
 import {
   HEROES, MAPS, ROLE_COLORS, TYPE_COLORS,
-  QUEUE_MODES, QUEUE_MODE_COLORS, QueueMode, TrendPoint,
+  QUEUE_MODES, QUEUE_MODE_COLORS, MODE_COMPACT, QueueMode, TrendPoint,
 } from '../types';
 import { format, parseISO } from 'date-fns';
 import ScoreInputs, { scoreOrNull } from './ScoreInputs';
@@ -41,13 +41,6 @@ interface FullMatchRow {
 
 const HERO_LIST = Object.entries(HEROES).sort((a, b) => a[0].localeCompare(b[0]));
 const MAP_LIST = Object.keys(MAPS).sort();
-
-// Two-line labels for the mode toggle, matching the Log Match form.
-const MODE_COMPACT: Record<string, { top: string; bot: string }> = {
-  qp_role:   { top: 'Quickplay',   bot: 'Role' },
-  comp_role: { top: 'Competitive', bot: 'Role' },
-  comp_open: { top: 'Competitive', bot: 'Open' },
-};
 
 interface EditState {
   date: string;

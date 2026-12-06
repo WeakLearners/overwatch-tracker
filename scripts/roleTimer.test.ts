@@ -36,6 +36,10 @@ const cases: [string, () => boolean][] = [
     const t = computeRoleTimers(mk([{ d: 'd1', role: 'DPS', q: 'qp_role', h: [['DPS', 50]] }, { d: 'd2', role: 'DPS', q: 'qp_role', h: null }]), 20);
     return t.roles.every(r => r.totalMin === 0 && r.matches === 0);
   }],
+  ['Quickplay Open ignored (OW-0019)', () => {
+    const t = computeRoleTimers(mk([{ d: 'd1', role: 'DPS', q: 'qp_open', h: [['DPS', 50]] }]), 20);
+    return t.roles.every(r => r.totalMin === 0 && r.matches === 0);
+  }],
   ['open queue counts (comp_open)', () => {
     const t = computeRoleTimers(mk([{ d: 'd1', role: 'DPS', q: 'comp_open', h: [['DPS', 12]] }]), 20);
     return get(t, 'DPS').totalMin === 12;

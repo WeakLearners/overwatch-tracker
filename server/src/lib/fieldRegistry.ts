@@ -13,6 +13,7 @@
 // so there's no shared-package or path-alias problem to solve for one field.
 // See server/src/routes/config.ts.
 
+import { ALL_QUEUE_MODES, type QueueMode } from './queueMode';
 export type CategoryId =
   | 'core'
   | 'combat'
@@ -134,7 +135,9 @@ export function presetById(id: string): PresetEntry | undefined {
 // to one of these three strings) — this file can't import that client type
 // (Phase 1's server-only decision, see the top of this file), so the same
 // three literals are declared here instead of shared.
-export type QueueMode = 'qp_role' | 'comp_role' | 'comp_open';
+// OW-0019: the mode list is one shared constant (lib/queueMode.ts), not a copy here.
+export type { QueueMode };
+export const QUEUE_MODE_OPTIONS = [...ALL_QUEUE_MODES];
 export type Role = 'Tank' | 'DPS' | 'Support';
 
 export interface FieldEntry {
@@ -258,7 +261,7 @@ export const FIELD_REGISTRY: FieldEntry[] = [
     id: 'queue_mode',
     label: 'Queue mode (the "recording as" line)',
     category: 'core',
-    control: { kind: 'select', options: ['qp_role', 'comp_role', 'comp_open'] },
+    control: { kind: 'select', options: [...ALL_QUEUE_MODES] },
     writesTo: { table: 'matches', columns: ['queue_mode'] },
     feedsCards: [],
     defaultOn: true,
