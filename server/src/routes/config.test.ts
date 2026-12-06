@@ -110,25 +110,25 @@ describe('POST /api/config/preset — first-run presets', () => {
     assert.deepEqual(r.body.presets.map((p: any) => p.id), ['casual', 'improver', 'scientist']);
   });
 
-  test('casual turns on core and rank only: 4 registry fields', async () => {
+  test('casual turns on core and rank only: 7 registry fields', async () => {
     const r = await h.post('/api/config/preset', { preset: 'casual' });
     assert.equal(r.status, 200);
     assert.deepEqual(sorted(r.body.enabledCategories), ['core', 'rank']);
     assert.equal(r.body.needsPreset, false);
-    assert.equal(r.body.fields.filter((f: any) => f.enabled).length, 4);
+    assert.equal(r.body.fields.filter((f: any) => f.enabled).length, 7);
   });
 
-  test('improver adds subjective and combat: 10 registry fields, feel off', async () => {
+  test('improver adds subjective and combat: 13 registry fields, feel off', async () => {
     const r = await h.post('/api/config/preset', { preset: 'improver' });
     assert.deepEqual(sorted(r.body.enabledCategories), ['combat', 'core', 'rank', 'subjective']);
-    assert.equal(r.body.fields.filter((f: any) => f.enabled).length, 10);
+    assert.equal(r.body.fields.filter((f: any) => f.enabled).length, 13);
     assert.equal(r.body.fields.find((f: any) => f.id === 'feel').enabled, false);
   });
 
-  test('scientist is every category: 11 registry fields', async () => {
+  test('scientist is every category: 14 registry fields', async () => {
     const r = await h.post('/api/config/preset', { preset: 'scientist' });
     assert.deepEqual(sorted(r.body.enabledCategories), ['combat', 'core', 'mouse-settings', 'rank', 'sens-study', 'subjective']);
-    assert.equal(r.body.fields.filter((f: any) => f.enabled).length, 11);
+    assert.equal(r.body.fields.filter((f: any) => f.enabled).length, 14);
   });
 
   test('a user who already has a saved row is refused and keeps their setup', async () => {
@@ -169,11 +169,41 @@ describe('sub-items under a category (OW-0014)', () => {
     }
   });
 
-  test('sub-items are the fields of combat, subjective and rank only', async () => {
+  test('sub-items are the fields of core, combat, subjective and rank only', async () => {
     const r = await h.get('/api/config');
     const subs = r.body.fields.filter((f: any) => f.subItem).map((f: any) => f.id).sort();
-    assert.deepEqual(subs, ['aim_stats', 'deaths', 'lobby_range', 'match_quality', 'notes', 'player_rank', 'result_driver', 'team_rating']);
-    for (const id of ['feel', 'leaver', 'leaver_side']) assert.equal(field(r, id).subItem, false, id);
+    assert.deepEqual(subs, ['aim_stats', 'deaths', 'hero', 'leaver', 'leaver_side', 'lobby_range', 'map', 'match_quality', 'notes', 'player_rank', 'queue_mode', 'result_driver', 'team_rating']);
+    assert.equal(field(r, 'feel').subItem, false, 'sens-study has no sub-items');
+  });
+
+  // OW-0015: Core is always on, but each field the user picks on the log form has its own switch.
+  test('core stays on and its choice fields switch off one at a time', async () => {
+    const cats = ['combat', 'mouse-settings', 'sens-study', 'subjective', 'rank'];
+    const put = await h.put('/api/config', { enabledCategories: cats, disabledFields: ['hero', 'leaver_side'] });
+    assert.equal(put.status, 200, JSON.stringify(put.body));
+    assert.ok(put.body.enabledCategories.includes('core'));
+    assert.deepEqual([...put.body.disabledFields].sort(), ['hero', 'leaver_side']);
+    assert.equal(field(put, 'hero').enabled, false);
+    assert.equal(field(put, 'leaver_side').enabled, false);
+    assert.equal(field(put, 'map').enabled, true);
+    assert.equal(field(put, 'queue_mode').enabled, true);
+    const back = await h.put('/api/config', { enabledCategories: cats, disabledFields: [] });
+    assert.equal(field(back, 'hero').enabled, true);
+  });
+
+  test('the core category itself cannot be switched off, and win/loss and date have no switch', async () => {
+    const r = await h.put('/api/config', { enabledCategories: [] });
+    assert.ok(r.body.enabledCategories.includes('core'));
+    const ids = (await h.get('/api/config')).body.fields.map((f: any) => f.id);
+    for (const id of ['win', 'date']) assert.ok(!ids.includes(id), id);
+  });
+
+  test('a switched-off hero or map never blocks a save: the match API does not read the switches', async () => {
+    await h.put('/api/config', { enabledCategories: ['rank'], disabledFields: ['hero', 'map', 'queue_mode', 'leaver', 'leaver_side'] });
+    const r = await h.post('/api/matches', { date: '2026-12-06', hour: 12, hero: 'Ashe', role: 'DPS', map: 'Ilios', game_type: 'comp', win: true, queue_mode: 'comp_role', account: 'Pinx' });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    const row = h.db.prepare('SELECT hero, map, queue_mode, leaver FROM matches WHERE id = ?').get(r.body.id);
+    assert.deepEqual({ ...row }, { hero: 'Ashe', map: 'Ilios', queue_mode: 'comp_role', leaver: 0 });
   });
 
   test('switching off Aim stats keeps Match deaths on, and the choice persists', async () => {
