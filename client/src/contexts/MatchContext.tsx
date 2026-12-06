@@ -473,6 +473,19 @@ export function MatchProvider({ children }: { children: ReactNode }) {
     if (info) setLastLog(prev => ({ mode: info.mode, win: info.win, seq: (prev?.seq ?? 0) + 1 }));
   }, []);
 
+  // OW-0017: the role selector always follows the role of the newest competitive match. It runs on load and
+  // after every logged match, so the cards that read the queue role (Your Heroes, Select Your Hero, Home sens)
+  // switch to the role just played. A hand-picked role holds until the next logged match.
+  const followRole = useRef(setTestRole);
+  followRole.current = setTestRole;
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/matches/newest-comp-role').then(r => r.ok ? r.json() : null).then((d: { role: string | null } | null) => {
+      if (!cancelled && (d?.role === 'DPS' || d?.role === 'Support')) followRole.current(d.role);
+    }).catch(() => { /* offline: the saved role stays */ });
+    return () => { cancelled = true; };
+  }, [matchLoggedSignal]);
+
   const mapType = map ? MAPS[map] : '';
   const lobbyLow = lobbyRange?.low ?? null;
   const lobbyHigh = lobbyRange?.high ?? null;

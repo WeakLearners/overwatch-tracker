@@ -337,6 +337,16 @@ const EDITABLE = ['date', 'time', 'day_of_week', 'hour', 'hero', 'role', 'map', 
 // (?maps=A,B,C) so a full set of voting picks costs one request, not three.
 // Rows come back oldest-first to match the by-id route's shape. Registered
 // before /:id, or /:id would catch it as a match id.
+// The role of the newest competitive match (role queue or open queue). Prematch's role selector follows it,
+// so the cards that read the queue role show the role Sean played last (OW-0017). Null when there is no
+// competitive match or its role has no selector slot (Tank).
+router.get('/newest-comp-role', (_req: Request, res: Response) => {
+  const row = getDb().prepare(
+    `SELECT role FROM matches WHERE queue_mode IN ('comp_role', 'comp_open') ORDER BY date DESC, COALESCE(time, '') DESC, id DESC LIMIT 1`,
+  ).get() as { role: string } | undefined;
+  res.json({ role: row && (row.role === 'DPS' || row.role === 'Support') ? row.role : null });
+});
+
 router.get('/map-history', (req: Request, res: Response) => {
   const db = getDb();
   const maps = String(req.query.maps ?? '').split(',').map(s => s.trim()).filter(Boolean).slice(0, 10);
