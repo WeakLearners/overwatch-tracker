@@ -1129,6 +1129,8 @@ export default function LogMatch() {
           // itself rather than leaving the chart to infer one by comparing
           // against whichever earlier row it can find.
           player_rank_start: isQP || isPlacement ? null : pageRank ? pageRank.start : rankAtLastLog,
+          // Which ladder those two ranks belong to. The server takes the rank from the hero's own ladder when this differs.
+          ...(isQP || isPlacement || pageRank ? {} : { rank_ladder: ladder }),
           lobby_low: isQP || isPlacement ? null : lobbyLow,
           lobby_high: isQP || isPlacement ? null : lobbyHigh,
           placement: isPlacement,
@@ -1162,7 +1164,11 @@ export default function LogMatch() {
       // After a placement game the ladder has no known rank yet, so the next
       // match must not start from last season's.
       // A rank-page match left the drum alone, so playerRank is not its end rank: leave rankAtLastLog as is.
-      if (!isQP && !rankFromPage) commitRankAtLastLog(isPlacement ? null : playerRank);
+      // Selector left on another ladder than the logged hero's (comp role queue): the server recorded the hero's own ladder.
+      // The selector ladder did not play, so hand its drum back to where it stood and leave its last-log rank alone.
+      const wrongLadder = !isQP && !isPlacement && !rankFromPage && queueMode === 'comp_role' && !!heroRole && heroRole !== ladder;
+      if (wrongLadder) { if (rankAtLastLog != null && playerRank !== rankAtLastLog) setPlayerRank(rankAtLastLog); }
+      else if (!isQP && !rankFromPage) commitRankAtLastLog(isPlacement ? null : playerRank);
       // The server wrote player_ranks (syncLadderRank), also when the rank came from the rank page. Re-read it so the
       // drum shows the DB value, and start the next match from it.
       if (!isQP && !isPlacement) void refreshRanks().then(m => { const v = m?.[`${account}|${ladder}`]; if (rankFromPage && v != null) commitRankAtLastLog(v); });

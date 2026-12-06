@@ -52,3 +52,26 @@ export function resyncLadderSlot(db: DatabaseSync, ladder: { account: string; sl
   `).get(ladder) as { id: number } | undefined;
   return newest ? syncLadderRank(db, newest.id) : false;
 }
+
+/**
+ * The rank a new match records, taken from the ladder the match was really played on.
+ * The log form sends the rank of the ladder its selector showed (`rank_ladder`). When the hero logged
+ * belongs to another ladder (selector left on Support, hero is DPS), those numbers are the wrong ladder's.
+ * Then the start rank is the stored current rank of (account, the hero's role), and the end rank is that
+ * plus the move Sean entered on the form (end - start), clamped to 1-45. A ladder with no stored rank
+ * records no rank. Without `rank_ladder`, or on a matching ladder, the sent values pass through unchanged.
+ */
+export function resolveMatchRank(db: DatabaseSync, m: {
+  queue_mode?: string | null; role?: string | null; account?: string | null; placement?: unknown;
+  rank_ladder?: unknown; player_rank?: number | null; player_rank_start?: number | null;
+}): { player_rank: number | null; player_rank_start: number | null; corrected: boolean } {
+  const sent = { player_rank: m.player_rank ?? null, player_rank_start: m.player_rank_start ?? null, corrected: false };
+  const qm = m.queue_mode ?? 'comp_role';
+  if (typeof m.rank_ladder !== 'string' || m.placement || !['comp_role', 'comp_open'].includes(qm) || !m.role) return sent;
+  const slot = qm === 'comp_open' ? 'Open' : m.role;
+  if (m.rank_ladder === slot) return sent;
+  const cur = (db.prepare('SELECT rank FROM player_ranks WHERE account = ? AND role = ?').get(m.account ?? '', slot) as { rank: number | null } | undefined)?.rank ?? null;
+  if (cur == null) return { player_rank: null, player_rank_start: null, corrected: true };
+  const move = sent.player_rank != null && sent.player_rank_start != null ? sent.player_rank - sent.player_rank_start : 0;
+  return { player_rank: Math.min(45, Math.max(1, cur + move)), player_rank_start: cur, corrected: true };
+}

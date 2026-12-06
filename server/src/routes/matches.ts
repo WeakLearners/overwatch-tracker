@@ -6,7 +6,7 @@ import { getCurveParams } from '../lib/curveParams';
 import { getExperimentHooks } from '../lib/experimentHooks';
 import { saveAimStatsRows, validateAimStats, type AimStatsPayload } from '../lib/aimStatsWrite';
 import { CRASHED_HERO, CRASHED_EDITABLE } from '../lib/crashed';
-import { syncLadderRank, ladderOf, resyncLadderSlot } from '../lib/ladderRank';
+import { syncLadderRank, ladderOf, resyncLadderSlot, resolveMatchRank } from '../lib/ladderRank';
 import { groupMapMismatch, linkGroup, settleFailedPages, shortBoardConflicts } from '../lib/scoreboardPages';
 import { organizeGroup } from '../lib/scoreboardOrganize';
 import { scoreboardDir } from '../lib/scoreboardWatcher';
@@ -80,7 +80,7 @@ function rejectBadRequest(res: Response, error: string) {
 
 router.post('/', (req: Request, res: Response) => {
   const db = getDb();
-  const { date, time, day_of_week, hour, hero, role, map, game_type, win, queue_mode, sens, feel, team_rating, notes, heroes, curve_enabled, match_deaths, match_quality, result_driver, leaver, leaver_side, player_rank, player_rank_start, lobby_low, lobby_high, placement, account, aim_stats, crashed, score_us, score_them, scoreboard_group_id, advisor_hero, off_roster } = req.body;
+  const { date, time, day_of_week, hour, hero, role, map, game_type, win, queue_mode, sens, feel, team_rating, notes, heroes, curve_enabled, match_deaths, match_quality, result_driver, leaver, leaver_side, player_rank, player_rank_start, lobby_low, lobby_high, placement, account, rank_ladder, aim_stats, crashed, score_us, score_them, scoreboard_group_id, advisor_hero, off_roster } = req.body;
   if (!validScore(score_us) || !validScore(score_them)) { rejectBadRequest(res, 'Score must be blank or a whole number from 0 to 10'); return; }
   if (crashed === true || crashed === 1) { logCrashedMatch(db, req.body, res); return; }
 
@@ -94,6 +94,10 @@ router.post('/', (req: Request, res: Response) => {
     rejectBadRequest(res, 'Missing required fields');
     return;
   }
+
+  // One source of truth for rank: the ladder is the account + the logged hero's role, never the form's selector.
+  const ranked = resolveMatchRank(db, { queue_mode, role, account, placement, rank_ladder, player_rank, player_rank_start });
+  if (ranked.corrected) console.warn(`[matches] rank taken from ${account ?? ''}|${role} (form selector showed ${rank_ladder}): start ${ranked.player_rank_start}, end ${ranked.player_rank}`);
 
   // Hero focus trial hold. While a trial is active, a competitive match must start on a roster
   // hero. An off-roster starting hero is refused unless the client sent the explicit confirm
@@ -217,7 +221,7 @@ router.post('/', (req: Request, res: Response) => {
     const result = db.prepare(`
       INSERT INTO matches (date, time, day_of_week, hour, hero, role, map, game_type, win, deaths, queue_mode, sens, dpi, blind_trial, blind_set_id, stage_index, feel, team_rating, notes, curve_enabled, curve_growth_rate, curve_midpoint, curve_motivity, curve_lut, match_quality, result_driver, leaver, leaver_side, player_rank, player_rank_start, lobby_low, lobby_high, placement, account, score_us, score_them, advisor_hero, sens_kind, off_roster)
       VALUES (:date, :time, :day_of_week, :hour, :hero, :role, :map, :game_type, :win, :deaths, :queue_mode, :sens, :dpi, :blind_trial, :blind_set_id, :stage_index, :feel, :team_rating, :notes, :curve_enabled, :curve_growth_rate, :curve_midpoint, :curve_motivity, :curve_lut, :match_quality, :result_driver, :leaver, :leaver_side, :player_rank, :player_rank_start, :lobby_low, :lobby_high, :placement, :account, :score_us, :score_them, :advisor_hero, :sens_kind, :off_roster)
-    `).run({ date, time: time ?? null, day_of_week: day_of_week ?? null, hour: hour ?? null, hero, role, map, game_type, win: win ? 1 : 0, deaths: deathsJson, queue_mode: queue_mode ?? 'comp_role', sens: finalSens, dpi: finalDpi, blind_trial: isStudy, blind_set_id: setId, stage_index: stageIdx, feel: feel ?? null, team_rating: team_rating ?? null, notes: notes?.trim() || null, curve_enabled: finalCurveEnabled ? 1 : 0, curve_growth_rate: null, curve_midpoint: null, curve_motivity: null, curve_lut: curveLutJson, match_quality: match_quality ?? null, result_driver: result_driver ?? null, leaver: leaver ? 1 : 0, leaver_side: finalLeaverSide, player_rank: player_rank ?? null, player_rank_start: player_rank_start ?? null, lobby_low: lobby_low ?? null, lobby_high: lobby_high ?? null, placement: placement ? 1 : null, account: account ?? null, score_us: score_us ?? null, score_them: score_them ?? null, advisor_hero: advisorHeroFinal, sens_kind: sensKind, off_roster: offRosterVal });
+    `).run({ date, time: time ?? null, day_of_week: day_of_week ?? null, hour: hour ?? null, hero, role, map, game_type, win: win ? 1 : 0, deaths: deathsJson, queue_mode: queue_mode ?? 'comp_role', sens: finalSens, dpi: finalDpi, blind_trial: isStudy, blind_set_id: setId, stage_index: stageIdx, feel: feel ?? null, team_rating: team_rating ?? null, notes: notes?.trim() || null, curve_enabled: finalCurveEnabled ? 1 : 0, curve_growth_rate: null, curve_midpoint: null, curve_motivity: null, curve_lut: curveLutJson, match_quality: match_quality ?? null, result_driver: result_driver ?? null, leaver: leaver ? 1 : 0, leaver_side: finalLeaverSide, player_rank: ranked.player_rank, player_rank_start: ranked.player_rank_start, lobby_low: lobby_low ?? null, lobby_high: lobby_high ?? null, placement: placement ? 1 : null, account: account ?? null, score_us: score_us ?? null, score_them: score_them ?? null, advisor_hero: advisorHeroFinal, sens_kind: sensKind, off_roster: offRosterVal });
 
     matchId = result.lastInsertRowid as number;
 
