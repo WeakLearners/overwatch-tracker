@@ -457,6 +457,11 @@ export function isFileNotReady(err: unknown): boolean {
     || /Unknown system error -11|timed out after/.test(e?.message ?? '');
 }
 
+/** A limit from the Claude plan or the API (usage limit, rate limit). The read did not fail: the file stays open for a later try. */
+export function isPlanLimit(err: unknown): boolean {
+  return /hit your limit|usage limit|rate.?limit|limit (?:reached|will reset|resets)/i.test((err as { message?: string })?.message ?? '');
+}
+
 export const callVision: VisionFn = async (filePath) => {
   if (!process.env.ANTHROPIC_API_KEY) throw new Error('ANTHROPIC_API_KEY not set');
   const img = await prepareImage(filePath);
@@ -594,6 +599,11 @@ export async function processFile(
     if (isFileNotReady(err)) {
       // Drive is still streaming the file. Not a vision failure: no attempt counted, nothing stored.
       console.warn(`[scoreboard] ${path.basename(filePath)}: file not ready (${(err as Error).message}); retry next poll`);
+      return null;
+    }
+    if (isPlanLimit(err)) {
+      // A plan limit is not a failed read: no attempt counted, nothing stored. The watcher backs the file off and tries later.
+      console.warn(`[scoreboard] ${path.basename(filePath)}: plan limit (${(err as Error).message}); file stays open for a later try`);
       return null;
     }
     const n = (attempts.get(filePath) ?? 0) + 1;

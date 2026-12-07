@@ -6,7 +6,7 @@ import os from 'os';
 import path from 'path';
 import { getDb, closeDb } from '../db/schema';
 import {
-  decideMatch, MATCH_WINDOW_MIN, processFile, rematchRecent, validateParsed, isShortBoard, callVision, resolveSelf, recomputeScoreboards, reresolveSelfErrors, storeScoreboard, systemPrompt, SCHEMA, TEAMS_PROMPT,
+  decideMatch, MATCH_WINDOW_MIN, isPlanLimit, processFile, rematchRecent, validateParsed, isShortBoard, callVision, resolveSelf, recomputeScoreboards, reresolveSelfErrors, storeScoreboard, systemPrompt, SCHEMA, TEAMS_PROMPT,
   type MatchCandidate, type ParsedRow, type ParsedScoreboard, type SelfRow,
 } from './scoreboard';
 import { pollOnce } from './scoreboardWatcher';
@@ -280,6 +280,21 @@ describe('processFile + rematch on a temp DB', () => {
     assert.equal(await processFile(db, '/x/d.png', MTIME, boom), null);
     assert.equal(await processFile(db, '/x/d.png', MTIME, boom), null);
     assert.equal(await processFile(db, '/x/d.png', MTIME, boom), 'error');
+  });
+  test('a plan limit never counts as a vision attempt and stores nothing', async () => {
+    const limit = async () => { throw new Error("claude CLI exited 1: You've hit your limit"); };
+    for (let i = 0; i < 5; i++) assert.equal(await processFile(db, '/x/e.png', MTIME, limit), null);
+    assert.equal((db.prepare(`SELECT count(*) n FROM match_scoreboards`).get() as any).n, 0);
+    const boom = async () => { throw new Error('api down'); };
+    assert.equal(await processFile(db, '/x/e.png', MTIME, boom), null);
+    assert.equal(await processFile(db, '/x/e.png', MTIME, boom), null);
+    assert.equal(await processFile(db, '/x/e.png', MTIME, boom), 'error');
+  });
+  test('isPlanLimit matches limit messages and not other failures', () => {
+    for (const m of ["claude CLI exited 1: You've hit your limit", 'claude CLI error: usage limit reached', 'rate limited', '429 rate_limit_error'])
+      assert.equal(isPlanLimit(new Error(m)), true, m);
+    for (const m of ['api down', 'claude CLI exited 1: Invalid API key', 'claude CLI timed out after 90s', 'claude CLI result is not valid JSON: {}'])
+      assert.equal(isPlanLimit(new Error(m)), false, m);
   });
   test('pollOnce on an unreachable folder returns an error and never throws', async () => {
     const r = await pollOnce(db, '/nonexistent/Other computers/x', async () => board(6), 50);
