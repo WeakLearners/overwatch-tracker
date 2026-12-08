@@ -195,7 +195,7 @@ export function leftInCurrentChunk(unitsCreditedBefore: number, chunkSize: numbe
   return chunkSize - (unitsCreditedBefore % chunkSize);
 }
 
-// Queue-mode study eligibility (isStudyQueueMode, NOT_QP_SQL) lives in
+// Queue-mode study eligibility (isStudyQueueMode, IS_COMP_SQL) lives in
 // lib/queueMode.ts, a neutral module the lab readers can import. Re-exported
 // here so study-side callers keep one import.
-export { isStudyQueueMode, NOT_QP_SQL } from './queueMode';
+export { isStudyQueueMode, IS_COMP_SQL } from './queueMode';

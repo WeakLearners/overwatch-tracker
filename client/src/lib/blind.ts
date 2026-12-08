@@ -8,8 +8,10 @@
 // instead of re-deriving a role/queue check so the displayed sens can never
 // again imply a QP match is being credited when the server has already
 // stopped crediting it.
+import { isComp } from '../types';
+
 export function isStudyQueueMode(queueMode: string | null | undefined): boolean {
-  return (queueMode ?? 'comp_role') !== 'qp_role';
+  return isComp(queueMode ?? 'comp_role');
 }
 
 // "Change sens" pop-up decision (moved from Prematch to the match save,

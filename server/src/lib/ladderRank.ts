@@ -8,6 +8,7 @@
 // an older match, and it leaves the hand-set drum alone when the newest
 // match has no rank (placements, rank-less saves).
 import type { DatabaseSync } from 'node:sqlite';
+import { isComp, COMP_SQL } from './queueMode';
 
 /** SQL for a match's ladder slot. Matches share this with the rank-outcome walk. */
 export const LADDER_SLOT_SQL = `CASE WHEN queue_mode = 'comp_open' THEN 'Open' ELSE role END`;
@@ -18,10 +19,10 @@ export function syncLadderRank(db: DatabaseSync, matchId: number | bigint | stri
     SELECT id, COALESCE(account, '') AS account, ${LADDER_SLOT_SQL} AS slot, queue_mode, date, COALESCE(time, '') AS time, player_rank
     FROM matches WHERE id = ?
   `).get(Number(matchId)) as { id: number; account: string; slot: string; queue_mode: string | null; date: string; time: string; player_rank: number | null } | undefined;
-  if (!m || m.player_rank == null || !['comp_role', 'comp_open'].includes(m.queue_mode ?? '')) return false;
+  if (!m || m.player_rank == null || !isComp(m.queue_mode)) return false;
   const newer = db.prepare(`
     SELECT 1 FROM matches
-    WHERE queue_mode IN ('comp_role', 'comp_open') AND COALESCE(account, '') = :account AND ${LADDER_SLOT_SQL} = :slot
+    WHERE ${COMP_SQL} AND COALESCE(account, '') = :account AND ${LADDER_SLOT_SQL} = :slot
       AND (date, COALESCE(time, ''), id) > (:date, :time, :id)
     LIMIT 1
   `).get({ account: m.account, slot: m.slot, date: m.date, time: m.time, id: m.id });
@@ -37,7 +38,7 @@ export function ladderOf(db: DatabaseSync, matchId: number | bigint | string): {
   const m = db.prepare(`
     SELECT COALESCE(account, '') AS account, ${LADDER_SLOT_SQL} AS slot, queue_mode FROM matches WHERE id = ?
   `).get(Number(matchId)) as { account: string; slot: string; queue_mode: string | null } | undefined;
-  if (!m || !['comp_role', 'comp_open'].includes(m.queue_mode ?? '')) return null;
+  if (!m || !isComp(m.queue_mode)) return null;
   return { account: m.account, slot: m.slot };
 }
 
@@ -46,9 +47,32 @@ export function resyncLadderSlot(db: DatabaseSync, ladder: { account: string; sl
   if (!ladder) return false;
   const newest = db.prepare(`
     SELECT id FROM matches
-    WHERE queue_mode IN ('comp_role', 'comp_open') AND COALESCE(account, '') = :account AND ${LADDER_SLOT_SQL} = :slot
+    WHERE ${COMP_SQL} AND COALESCE(account, '') = :account AND ${LADDER_SLOT_SQL} = :slot
     ORDER BY date DESC, COALESCE(time, '') DESC, id DESC
     LIMIT 1
   `).get(ladder) as { id: number } | undefined;
   return newest ? syncLadderRank(db, newest.id) : false;
+}
+
+/**
+ * The rank a new match records, taken from the ladder the match was really played on.
+ * The log form sends the rank of the ladder its selector showed (`rank_ladder`). When the hero logged
+ * belongs to another ladder (selector left on Support, hero is DPS), those numbers are the wrong ladder's.
+ * Then the start rank is the stored current rank of (account, the hero's role), and the end rank is that
+ * plus the move Sean entered on the form (end - start), clamped to 1-45. A ladder with no stored rank
+ * records no rank. Without `rank_ladder`, or on a matching ladder, the sent values pass through unchanged.
+ */
+export function resolveMatchRank(db: DatabaseSync, m: {
+  queue_mode?: string | null; role?: string | null; account?: string | null; placement?: unknown;
+  rank_ladder?: unknown; player_rank?: number | null; player_rank_start?: number | null;
+}): { player_rank: number | null; player_rank_start: number | null; corrected: boolean } {
+  const sent = { player_rank: m.player_rank ?? null, player_rank_start: m.player_rank_start ?? null, corrected: false };
+  const qm = m.queue_mode ?? 'comp_role';
+  if (typeof m.rank_ladder !== 'string' || m.placement || !isComp(qm) || !m.role) return sent;
+  const slot = qm === 'comp_open' ? 'Open' : m.role;
+  if (m.rank_ladder === slot) return sent;
+  const cur = (db.prepare('SELECT rank FROM player_ranks WHERE account = ? AND role = ?').get(m.account ?? '', slot) as { rank: number | null } | undefined)?.rank ?? null;
+  if (cur == null) return { player_rank: null, player_rank_start: null, corrected: true };
+  const move = sent.player_rank != null && sent.player_rank_start != null ? sent.player_rank - sent.player_rank_start : 0;
+  return { player_rank: Math.min(45, Math.max(1, cur + move)), player_rank_start: cur, corrected: true };
 }

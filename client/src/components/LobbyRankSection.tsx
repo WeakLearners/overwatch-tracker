@@ -3,7 +3,7 @@ import LobbyRangeSlider from './LobbyRangeSlider';
 import RankBadge from './RankBadge';
 import { useMatch } from '../contexts/MatchContext';
 import { useFieldConfig } from '../contexts/FieldConfigContext';
-import { DEFAULT_LOBBY_SPREAD, clampRank, rankFromParts } from '../types';
+import { DEFAULT_LOBBY_SPREAD, clampRank, rankFromParts, isQP } from '../types';
 
 // The band's remembered width. Its position persists too, in MatchContext.
 const TRAY_WIDTH_KEY = 'ow-lobby-tray-width';
@@ -75,7 +75,7 @@ export default function LobbyRankSection({ className = '' }: { className?: strin
     clearLobbyRange();
   };
 
-  if (queueMode === 'qp_role') return null;
+  if (isQP(queueMode)) return null;
 
   return (
     <div className={className} data-inspect-id="lobby-rank-section">

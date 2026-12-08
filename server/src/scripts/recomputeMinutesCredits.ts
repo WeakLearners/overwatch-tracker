@@ -65,7 +65,7 @@ function setStates(db: Db, ids: number[]): Map<number, SetState> {
       stageBlocks[st.stage_index] = blockStateOfStage(db, id, st.stage_index).closedBlocks;
       const wl = db.prepare(`
         SELECT SUM(m.win) w, COUNT(*) n FROM blind_credits bc JOIN matches m ON m.id = bc.match_id
-        WHERE bc.blind_set_id = :id AND bc.stage_index = :si AND bc.counts_result = 1 AND COALESCE(m.queue_mode,'comp_role') != 'qp_role'
+        WHERE bc.blind_set_id = :id AND bc.stage_index = :si AND bc.counts_result = 1 AND COALESCE(m.queue_mode,'comp_role') IN ('comp_role','comp_open')
       `).get({ id, si: st.stage_index }) as { w: number | null; n: number };
       stageWL[st.stage_index] = `${wl.w ?? 0}-${wl.n - (wl.w ?? 0)}`;
     }
@@ -102,7 +102,7 @@ function main() {
   // to recompute.
   const ids = (db.prepare(`
     SELECT m.id FROM matches m
-    WHERE ${where} AND COALESCE(m.queue_mode,'comp_role') != 'qp_role'
+    WHERE ${where} AND COALESCE(m.queue_mode,'comp_role') IN ('comp_role','comp_open')
       AND (EXISTS (SELECT 1 FROM blind_credits bc WHERE bc.match_id = m.id)
         OR EXISTS (SELECT 1 FROM aim_stats_heroes a WHERE a.match_id = m.id))
     ORDER BY m.created_at, m.id

@@ -6,6 +6,7 @@ import SensLog from './pages/SensLog';
 import SensAnalysis from './pages/SensAnalysis';
 import Settings from './pages/Settings';
 import { FieldConfigProvider } from './contexts/FieldConfigContext';
+import PlayChoiceSync from './components/PlayChoiceSync';
 import { MapDrawerProvider } from './contexts/MapDrawerContext';
 import MapDrawer from './components/MapDrawer';
 import { HeroDrawerProvider } from './contexts/HeroDrawerContext';
@@ -59,6 +60,7 @@ export default function App() {
     <MatchEditDrawerProvider>
     <FieldConfigProvider>
     <Router>
+      <PlayChoiceSync />
       <DevWatermark />
       <SensChangeModal />
       <DemoBanner />

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useApi, revalidateAll } from '../../hooks/useApi';
 import { useMatch } from '../../contexts/MatchContext';
+import { useFieldConfig } from '../../contexts/FieldConfigContext';
 import { refreshRec } from '../../contexts/AdvisorContext';
 
 export interface FocusRosterEntry { role: string; hero: string; rank: number; basis: 'rank' | 'fill'; n: number; winRate: number | null; shrunkWr: number | null }
@@ -17,6 +18,8 @@ export interface HeroFocusState {
 }
 
 const ROLE_ORDER = ['Tank', 'DPS', 'Support'] as const;
+// One roster column per chosen role (OW-0019). Full static class strings, because the JIT compiler needs them.
+const ROSTER_COLS: Record<number, string> = { 1: 'sm:grid-cols-1', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3' };
 const pct = (x: number | null) => (x == null ? '-' : `${(x * 100).toFixed(1)}%`);
 
 // Hero focus trial (Dashboard). The server picks 2 heroes per role at start and locks them for
@@ -24,6 +27,7 @@ const pct = (x: number | null) => (x == null ? '-' : `${(x * 100).toFixed(1)}%`)
 // reason). It cannot edit the roster. Rules and compute: server/src/lib/heroFocus.ts.
 export default function HeroFocusCard() {
   const { matchLoggedSignal } = useMatch();
+  const { playRoles } = useFieldConfig();
   const { data, refetch } = useApi<HeroFocusState>('/api/hero-focus', [matchLoggedSignal]);
   const [ending, setEnding] = useState(false);
   const [reason, setReason] = useState('');
@@ -43,6 +47,7 @@ export default function HeroFocusCard() {
   }
 
   if (!data) return null;
+  const shownRoles = ROLE_ORDER.filter(r => playRoles.includes(r));
   const t = data.trial;
   const active = t?.status === 'active';
   const roster = active ? t!.roster : data.preview?.roster ?? [];
@@ -61,7 +66,7 @@ export default function HeroFocusCard() {
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 mb-3" data-inspect-id="dash-hero-focus-progress">
           <span className="text-xs num-display whitespace-nowrap"><b className="font-bold">{t.minutes}</b> of {t.target} min ({(t.minutes / 60).toFixed(1)} of {(t.target / 60).toFixed(0)} h)</span>
           <span className="text-xs num-display whitespace-nowrap" data-inspect-id="dash-hero-focus-block">
-            {ROLE_ORDER.map(r => `${r} block ${t.roles[r]?.block ?? 1}: ${t.roles[r]?.openMinutes ?? 0} of ${t.blockMinutes} min`).join(' · ')}
+            {shownRoles.map(r => `${r} block ${t.roles[r]?.block ?? 1}: ${t.roles[r]?.openMinutes ?? 0} of ${t.blockMinutes} min`).join(' · ')}
           </span>
           <span className="text-xs num-display whitespace-nowrap" data-inspect-id="dash-hero-focus-offroster">off-roster matches: <b className="font-bold">{t.offRoster}</b></span>
           {t.waiting > 0 && <span className="text-xs text-[var(--faint)] whitespace-nowrap" data-inspect-id="dash-hero-focus-waiting">{t.waiting} match{t.waiting === 1 ? '' : 'es'} waiting for Aim Stats (no minutes yet, not counted)</span>}
@@ -79,8 +84,8 @@ export default function HeroFocusCard() {
         </p>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3" data-inspect-id="dash-hero-focus-roster">
-        {ROLE_ORDER.map(role => (
+      <div className={`grid grid-cols-1 ${ROSTER_COLS[shownRoles.length]} gap-3`} data-inspect-id="dash-hero-focus-roster">
+        {shownRoles.map(role => (
           <div key={role} className="min-w-0">
             <div className="text-[10px] uppercase tracking-wider text-[var(--muted)] mb-1">{role}</div>
             {roster.filter(r => r.role === role).map(r => {

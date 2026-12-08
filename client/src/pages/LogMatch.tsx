@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { checkSensChange } from '../components/SensChangeModal';
-import { activeMapNames, HEROES, MAPS, ROLE_COLORS, ROLE_PILL_CLASS, ROLE_PILL_CLASS_DARK, TYPE_COLORS, QueueMode, QUEUE_MODES, QUEUE_MODE_COLORS, QUEUE_MODE_SEL_RGB, MODE_WASH_CLASS, MODE_COMPACT, OLDEST_DASH_FADE_STYLE, isAccount, rankLabel, clampRank } from '../types';
+import { isQP as isQPMode, isOpenQueue, activeMapNames, HEROES, MAPS, ROLE_COLORS, ROLE_PILL_CLASS, ROLE_PILL_CLASS_DARK, TYPE_COLORS, QueueMode, QUEUE_MODES, QUEUE_MODE_COLORS, QUEUE_MODE_SEL_RGB, MODE_WASH_CLASS, MODE_COMPACT, OLDEST_DASH_FADE_STYLE, isAccount, rankLabel, clampRank } from '../types';
 import { useMatch } from '../contexts/MatchContext';
 import { useDeathBuffer } from '../contexts/DeathBufferContext';
 import { revalidateRec, shownAdvisorPick } from '../contexts/AdvisorContext';
@@ -143,7 +143,7 @@ function TodayMatchEditForm({ match, heroCounts, mapCounts, onDone }: {
     : (match.player_rank ?? rankStart) > rankStart ? 'promoted'
     : (match.player_rank ?? rankStart) < rankStart ? 'demoted' : 'none';
   const [rankOutcome, setRankOutcome] = useState<RankFixOutcome | null>(origOutcome);
-  const showRankFix = match.queue_mode !== 'qp_role' && (match.role === 'DPS' || match.role === 'Support');
+  const showRankFix = !isQPMode(match.queue_mode) && (match.role === 'DPS' || match.role === 'Support');
 
   useEffect(() => {
     let cancelled = false;
@@ -488,6 +488,10 @@ function getDayOfWeek(dateStr: string) {
 }
 
 const PENDING_KEY = 'ow-pending-match';
+// OW-0015: the last hero and map that saved. A hidden Core field starts from these (the form's default for it).
+const LAST_HERO_KEY = 'ow-last-hero';
+const LAST_MAP_KEY = 'ow-last-map';
+const readLast = (k: string): string => { try { return localStorage.getItem(k) ?? ''; } catch { return ''; } };
 // The match in progress, saved so a page refresh does not lose it. Holds every
 // field Log Match owns except date/time (they follow the clock) and the rank
 // answer (reset by the result effect on mount). Cleared only on Log Match or
@@ -554,6 +558,15 @@ export default function LogMatch() {
   const { data: focusState } = useApi<HeroFocusState>('/api/hero-focus');
   const { isFieldEnabled, fields } = useFieldConfig();
   const registryField = (id: string) => fields.find(f => f.id === id);
+  // OW-0015: Core choices Settings can switch off. A field missing from the payload (still loading, or the
+  // fetch failed) counts as on, so a slow or failed config never hides the hero or map controls.
+  const coreOn = (id: string) => fields.find(f => f.id === id)?.enabled ?? true;
+  const heroOn = coreOn('hero');
+  const mapOn = coreOn('map');
+  const modeOn = coreOn('queue_mode');
+  // One sliver records both facts (leaver = a side was picked), so it shows only while both switches are on.
+  // Off: the form default, no leaver, is what saves, whatever a draft or a scoreboard read held.
+  const leaverOn = coreOn('leaver') && coreOn('leaver_side');
   const { data: blindSets } = useApi<{ sets: BlindSetSummary[] }>('/api/blind/sets');
   const dfMap = useDfHeroes();
   const mapCounts = useTodayMapCounts();
@@ -661,7 +674,7 @@ export default function LogMatch() {
   // sensForHero above, which now labels a tested hero's real sens in QP
   // too), so restricting the list there just gets in the way — every hero
   // is offered instead.
-  const isQP = queueMode === 'qp_role';
+  const isQP = isQPMode(queueMode);
   // Which outcome Sean picked for THIS match. Required before logging, the
   // same as hero and result: a match that moved the ladder and one that did
   // not are different facts, and leaving it unanswered writes "no change"
@@ -706,7 +719,7 @@ export default function LogMatch() {
   const focusHold = !!focusTrial && !isQP;
   const rosterHeroes = new Set((focusTrial?.roster ?? []).map(r => r.hero));
   // Roster heroes are offered even when no sens test covers them; the rest are off-roster.
-  const rosterList = focusHold ? HERO_LIST.filter(([h, r]) => rosterHeroes.has(h) && (r === testRole || queueMode === 'comp_open')) : [];
+  const rosterList = focusHold ? HERO_LIST.filter(([h, r]) => rosterHeroes.has(h) && (r === testRole || isOpenQueue(queueMode))) : [];
   const offRosterPicked = focusHold && !!form.hero && !crashedGame && !rosterHeroes.has(form.hero);
   const [offRosterOk, setOffRosterOk] = useState(false);
   useEffect(() => { setOffRosterOk(false); }, [form.hero]);
@@ -1025,6 +1038,20 @@ export default function LogMatch() {
   };
 
   const heroRole = form.hero ? HEROES[form.hero] : '';
+  // The leaver side that saves. Hidden sliver: no leaver.
+  const leaverSaved = leaverOn ? leaverSide : null;
+  // A switched-off hero or map starts from the last one saved, so the match still saves with them.
+  // A pick made elsewhere on the page (Select Your Hero, the map vote, a scoreboard read) replaces the default.
+  useEffect(() => {
+    if (heroOn || crashedGame || form.hero) return;
+    const h = readLast(LAST_HERO_KEY);
+    if (h && HEROES[h]) setForm(f => (f.hero ? f : { ...f, hero: h }));
+  }, [heroOn, crashedGame, form.hero]);
+  useEffect(() => {
+    if (mapOn || map) return;
+    const m = readLast(LAST_MAP_KEY);
+    if (m && MAPS[m]) setMap(m);
+  }, [mapOn, map, setMap]);
   // Gate on displaySens (what the Sensitivity box actually shows — the active
   // DPI stage's value when one's running, else the raw fallback), not the raw
   // context `sens` string directly: nothing in the app ever calls setSens, so
@@ -1082,8 +1109,8 @@ export default function LogMatch() {
         game_type: mapType,
         win: form.win === '1',
         queue_mode: queueMode,
-        leaver: leaverSide !== null,
-        leaver_side: leaverSide,
+        leaver: leaverSaved !== null,
+        leaver_side: leaverSaved,
         player_rank: isQP || isPlacement ? null : pageRank ? pageRank.end : playerRank,
         player_rank_start: isQP || isPlacement ? null : pageRank ? pageRank.start : rankAtLastLog,
         lobby_low: isQP || isPlacement ? null : lobbyLow,
@@ -1117,8 +1144,8 @@ export default function LogMatch() {
           team_rating: teamRating,
           match_quality: matchQuality,
           result_driver: resultDriver,
-          leaver: leaverSide !== null,
-          leaver_side: leaverSide,
+          leaver: leaverSaved !== null,
+          leaver_side: leaverSaved,
           score_us: scoreOrNull(scoreUs),
           score_them: scoreOrNull(scoreThem),
           // Placement matches write no rank at all: the drum still holds last
@@ -1129,6 +1156,8 @@ export default function LogMatch() {
           // itself rather than leaving the chart to infer one by comparing
           // against whichever earlier row it can find.
           player_rank_start: isQP || isPlacement ? null : pageRank ? pageRank.start : rankAtLastLog,
+          // Which ladder those two ranks belong to. The server takes the rank from the hero's own ladder when this differs.
+          ...(isQP || isPlacement || pageRank ? {} : { rank_ladder: ladder }),
           lobby_low: isQP || isPlacement ? null : lobbyLow,
           lobby_high: isQP || isPlacement ? null : lobbyHigh,
           placement: isPlacement,
@@ -1153,6 +1182,7 @@ export default function LogMatch() {
       }
       const loggedMode = queueMode;
       const loggedWin = form.win === '1';
+      try { if (!crashedGame && form.hero) localStorage.setItem(LAST_HERO_KEY, form.hero); if (map) localStorage.setItem(LAST_MAP_KEY, map); } catch { /* ignore */ }
       // The save may have moved a sens test to its next stage. Read the state the server
       // now holds and pop "Change sens" for any logged hero whose target differs from the sens just logged.
       void checkSensChange([form.hero, ...switchHeroes], loggedMode);
@@ -1162,7 +1192,11 @@ export default function LogMatch() {
       // After a placement game the ladder has no known rank yet, so the next
       // match must not start from last season's.
       // A rank-page match left the drum alone, so playerRank is not its end rank: leave rankAtLastLog as is.
-      if (!isQP && !rankFromPage) commitRankAtLastLog(isPlacement ? null : playerRank);
+      // Selector left on another ladder than the logged hero's (comp role queue): the server recorded the hero's own ladder.
+      // The selector ladder did not play, so hand its drum back to where it stood and leave its last-log rank alone.
+      const wrongLadder = !isQP && !isPlacement && !rankFromPage && queueMode === 'comp_role' && !!heroRole && heroRole !== ladder;
+      if (wrongLadder) { if (rankAtLastLog != null && playerRank !== rankAtLastLog) setPlayerRank(rankAtLastLog); }
+      else if (!isQP && !rankFromPage) commitRankAtLastLog(isPlacement ? null : playerRank);
       // The server wrote player_ranks (syncLadderRank), also when the rank came from the rank page. Re-read it so the
       // drum shows the DB value, and start the next match from it.
       if (!isQP && !isPlacement) void refreshRanks().then(m => { const v = m?.[`${account}|${ladder}`]; if (rankFromPage && v != null) commitRankAtLastLog(v); });
@@ -1351,6 +1385,7 @@ export default function LogMatch() {
                 section 7). This line only says what will be recorded, in that
                 queue's own wash; "change" scrolls back to the tiles. */}
             <div className="grid grid-cols-3 gap-3 items-center" data-inspect-id="logmatch-mode-toggle">
+              {modeOn && (
               <div className="min-w-0">
               <button
                 type="button"
@@ -1363,7 +1398,8 @@ export default function LogMatch() {
                 <span className="lit-text lit-strong">{QUEUE_MODES.find(m => m.value === queueMode)?.label ?? queueMode}</span>
               </button>
               </div>
-              <div className="col-span-2 grid grid-cols-3 min-w-0">
+              )}
+              <div className={`${modeOn ? 'col-span-2' : 'col-span-3'} grid grid-cols-3 min-w-0`}>
                 <div className="col-span-2 min-w-0 flex"><ScoreboardLight live={live} onRead={readNow} reading={readingNow} /></div>
                 <ScoreboardRecheck live={live} onRecheck={recheckShare} rechecking={rechecking} reading={readingNow} />
               </div>
@@ -1410,6 +1446,10 @@ export default function LogMatch() {
                 <span className={`pill ${ROLE_COLORS[testRole]}`}>{testRole}</span>
                 <span className="text-xs text-[var(--faint-2)]">from Playing As. No hero or stats for a crashed game.</span>
               </div>
+            ) : !heroOn ? (
+              form.hero ? null : (
+                <div className="text-xs text-[var(--faint)] italic" data-inspect-id="logmatch-hero-hidden-hint">Pick a hero in Select Your Hero above to log a result.</div>
+              )
             ) : (
             <div>
               <label className="block text-xs text-[var(--muted)] mb-1.5">
@@ -1499,6 +1539,7 @@ export default function LogMatch() {
             </div>
             )}
 
+            {(mapOn || !map) && (
             <div>
               <label className="block text-xs text-[var(--muted)] mb-1.5">Map</label>
               {map ? (
@@ -1510,6 +1551,7 @@ export default function LogMatch() {
                 <div data-inspect-id="logmatch-map-display" className="text-xs text-[var(--faint)] italic">Pick a map in the Pre-Match section above to log a result.</div>
               )}
             </div>
+            )}
 
             <div>
               <label data-inspect-id="logmatch-result-toggle" className="block text-xs text-[var(--muted)] mb-1.5">Result</label>
@@ -1554,11 +1596,13 @@ export default function LogMatch() {
                   quality / Result driver above. Each bar takes a muted Win/Loss
                   hue (see LeaverSliver's SIDE_HUES). Extracted into LeaverSliver the same
                   day MatchEditDrawer needed the identical control. */}
+              {leaverOn && (
               <LeaverSliver
                 value={leaverSide}
                 onToggle={side => setLeaverSide(prev => (prev === side ? null : side))}
                 dataInspectPrefix="logmatch-leaver-side"
               />
+              )}
               {!crashedGame && (
                 <div className="mt-2">
                   <ScoreInputs us={scoreUs} them={scoreThem} onChange={(u, t) => { setScoreUs(u); setScoreThem(t); }} dataInspectPrefix="logmatch" />

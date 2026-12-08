@@ -5,7 +5,8 @@ import { useMatch } from './MatchContext';
 // Coaching always shows a DPS and a Support column side by side — the advisor
 // endpoint returns one recommendation per role (either can be null if that
 // role has no in-testing hero with enough games).
-export type AdvisorByRole = Record<'DPS' | 'Support', Recommendation | null>;
+// Tank (OW-0019) is optional: the server returns DPS and Support only, so a chosen Tank box reads "No active Tank test".
+export type AdvisorByRole = Record<'DPS' | 'Support', Recommendation | null> & { Tank?: Recommendation | null };
 
 // Split out of MatchContext 2026-09-26 (perf pass, round 2). rec/recLoading/
 // recError are read by Prematch alone — LogMatch and Dashboard never touch

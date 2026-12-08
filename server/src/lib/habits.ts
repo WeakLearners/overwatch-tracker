@@ -21,6 +21,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { makeFinding, type Finding } from './finding';
 import { BLOCK_MINUTES, deriveBlockState } from './blind';
+import { isComp } from './queueMode';
 
 export const HABITS_WINDOW = 300;
 export const HABITS_MIN_GROUP = 40;
@@ -119,7 +120,7 @@ export interface HabitsResult {
   rows: HabitRow[];
 }
 
-const isComp = (m: HabitMatch) => m.queue_mode === 'comp_role' || m.queue_mode === 'comp_open';
+const isCompMatch = (m: HabitMatch) => isComp(m.queue_mode);
 const pct = (x: number) => `${(Math.round(x * 10) / 10).toFixed(1)}%`;
 const sum = (rows: HabitMatch[]) => rows.reduce((s, m) => s + m.win, 0);
 
@@ -147,7 +148,7 @@ function rowStatus(groups: HabitGroup[]): HabitStatus {
 const ms = (t: string) => Date.parse(`${t}Z`);
 
 export function computeHabits(all: HabitMatch[]): HabitsResult {
-  const comp = all.filter(isComp).sort((a, b) =>
+  const comp = all.filter(isCompMatch).sort((a, b) =>
     a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? '') || a.id - b.id);
   const win = comp.slice(-HABITS_WINDOW);
   const before = comp.slice(0, comp.length - win.length);

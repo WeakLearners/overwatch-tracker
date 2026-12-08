@@ -22,7 +22,7 @@ import { sectionFor, SECTION_PATHS } from '../lib/dashSections';
 import { SEASONS, seasonOf, seasonDay, localToday } from '../lib/roster';
 
 export default function Dashboard() {
-  const { isFieldEnabled } = useFieldConfig();
+  const { isFieldEnabled, playModes } = useFieldConfig();
   const { account } = useMatch();
   // Season filter (dashboard only): '' = all seasons. It narrows the Form &
   // Rank chart, the mode cards, the career strip, the session-window grid and
@@ -48,9 +48,10 @@ export default function Dashboard() {
   // longer needs any of computeTrendsDerived's output, so it isn't called
   // here at all.
 
+  // OW-0019: one chosen mode leaves nothing to choose, so the Mode card and its nav link are not mounted.
   const sections = [
     { id: 'sec-form', label: 'Form' },
-    { id: 'sec-mode', label: 'Mode' },
+    ...(playModes.length > 1 ? [{ id: 'sec-mode', label: 'Mode' }] : []),
     { id: 'sec-match', label: 'Match' },
     { id: 'sec-trends', label: 'Trends' },
     { id: 'sec-career', label: 'Career' },
@@ -182,7 +183,7 @@ export default function Dashboard() {
       <div id="sec-form" className="mb-6 scroll-mt-32"><RecentMatchesCard trends={trends} tilt={tilt} account={account} /></div>
 
       <div id="sec-mode" className="scroll-mt-32">
-        {modeComparison && (
+        {modeComparison && playModes.length > 1 && (
           <div className="reveal mb-6" style={{ '--reveal-delay': '0ms' } as React.CSSProperties}>
             <ModeComparisonCard data={modeComparison} />
           </div>

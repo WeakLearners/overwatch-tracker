@@ -6,7 +6,7 @@ import { holdingHabitLine, type HabitRowLite } from '../lib/habitsLine';
 import { useTodayMapCounts, withMapCount } from '../hooks/useMapCounts';
 import { useTodayHeroCounts, withHeroCount } from '../hooks/useHeroCounts';
 import { format } from 'date-fns';
-import { activeMapNames, MAPS, mapShort, heroShort, QUEUE_MODES, ROLE_COLORS, ROLE_SEL_RGB, ROLE_TEXT, ROLE_PILL_CLASS, TYPE_COLORS, HEROES, MODE_COMPACT, OLDEST_DASH_FADE_STYLE, MapVotingRow, QueueMode, Streaks, RANK_TIER_RGB, ACCOUNTS, rankLabel, rankShort, rankTier, rankDivision } from '../types';
+import { isQP as isQPMode, isOpenQueue, ALL_ROLES, PlayRole, activeMapNames, MAPS, mapShort, heroShort, QUEUE_MODES, ROLE_COLORS, ROLE_SEL_RGB, ROLE_TEXT, ROLE_PILL_CLASS, TYPE_COLORS, HEROES, MODE_COMPACT, OLDEST_DASH_FADE_STYLE, MapVotingRow, QueueMode, Streaks, RANK_TIER_RGB, ACCOUNTS, rankLabel, rankShort, rankTier, rankDivision } from '../types';
 import AdvisorCard from '../components/AdvisorCard';
 import type { HeroFocusState } from '../components/dashboard/HeroFocusCard';
 import EmptyState from '../components/EmptyState';
@@ -76,6 +76,8 @@ interface DpiTestHud {
 const ALL_MAPS = activeMapNames();
 const DPI_TEST_HERO_KEY = 'ow-dpi-test-hero';
 const AD_HOC_KEY = '__adhoc__';
+// One column per chosen role (OW-0019). Full static class strings, because the JIT compiler needs them.
+const PER_ROLE_COLS: Record<number, string> = { 1: 'sm:grid-cols-1', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3' };
 
 interface HeroRow { hero: string; role: string; games: number; wins: number; win_rate: number }
 
@@ -175,7 +177,7 @@ export default function Prematch() {
   // Comp control arm: while on, comp is played at the one home sens. Every sens readout
   // below that would show a trial stage sens in comp shows this instead (QP keeps the trial sens).
   const { data: controlArm } = useApi<{ on: boolean; sens: number | null }>('/api/control-arm', [matchLoggedSignal]);
-  const armSens = controlArm?.on && controlArm.sens != null && queueMode !== 'qp_role' ? controlArm.sens : null;
+  const armSens = controlArm?.on && controlArm.sens != null && !isQPMode(queueMode) ? controlArm.sens : null;
   // Role timers: three clocks (Tank, DPS, Support), competitive minutes since each role's
   // last reset. matchLoggedSignal is a dep as well as useApi's revalidateAll(), so a logged match always refetches.
   const { data: roleTimers } = useApi<RoleTimersData>('/api/role-timer', [matchLoggedSignal]);
@@ -213,7 +215,7 @@ export default function Prematch() {
   const backlogCount = pendingData?.total ?? 0;
   // One-digit backlog (max 9, 2026-09-28): gold from 7 up, a warning before it fills.
   const BACKLOG_WARN = 7;
-  const { isCategoryEnabled } = useFieldConfig();
+  const { isCategoryEnabled, playRoles } = useFieldConfig();
   const sensStudyOn = isCategoryEnabled('sens-study');
   // Fetched unconditionally — the category toggle is a display gate on the
   // card below, not a reason to skip a cheap, side-effect-free GET. Keeping
@@ -529,7 +531,7 @@ export default function Prematch() {
   // In Quickplay, "Select Your Hero" isn't feeding a DPI test, so the
   // in-testing filter doesn't apply — show the top 3 win-rate heroes per role
   // for this map instead, testing or not.
-  const isQP = queueMode === 'qp_role';
+  const isQP = isQPMode(queueMode);
 
   // For each role, list every hero with an active sens test — no top-N cap,
   // no collapsed overflow bucket. topOnMap only has rows for heroes with at
@@ -546,6 +548,8 @@ export default function Prematch() {
   }
   function buildRole(role: string): HeroRow[] {
     const df = dfRow(role);
+    // Tank is not in the sens study, so it never has a study roster: its column is the heroes with games on this map.
+    if (role === 'Tank' && !isQP) return topOnMap.filter(h => h.role === role);
     if (isQP) {
       const base = topOnMap.filter(h => h.role === role).slice(0, 3); // already win_rate desc
       if (df && !base.some(h => h.hero === df.hero)) base.push(df);
@@ -560,7 +564,8 @@ export default function Prematch() {
     if (df && !result.some(h => h.hero === df.hero)) result.push(df);
     return result;
   }
-  const byRole = {
+  const byRole: Record<PlayRole, HeroRow[]> = {
+    Tank:    buildRole('Tank'),
     DPS:     buildRole('DPS'),
     Support: buildRole('Support'),
   };
@@ -569,7 +574,7 @@ export default function Prematch() {
   // selectableHeroes is empty — or the panel below stays empty-state-hidden
   // and the DF hero never actually renders despite being "in" byRole.
   const hasDf = Object.keys(dfMap).length > 0;
-  const showHeroPicker = isQP ? (byRole.DPS.length > 0 || byRole.Support.length > 0) : (selectableHeroes.size > 0 || hasDf);
+  const showHeroPicker = isQP ? playRoles.some(r => byRole[r].length > 0) : (selectableHeroes.size > 0 || hasDf || playRoles.includes('Tank'));
   // Recommended pick panel (no-map state): the hottest-trending DPS + Support
   // pick instead of the single overall-best-win-rate hero — "trending" means
   // biggest recent(30d)-vs-prior(90d) win-rate climb, per /api/stats/momentum,
@@ -578,8 +583,7 @@ export default function Prematch() {
   // Each is still paired with the in-game sens its own best-tested scale
   // points to (bestScaleEDPI ÷ locked mouse DPI).
   const { data: momentum } = useApi<{ byHero: MomentumHero[] }>('/api/stats/momentum');
-  const trendingDps     = momentum?.byHero.find(h => h.role === 'DPS') ?? null;
-  const trendingSupport = momentum?.byHero.find(h => h.role === 'Support') ?? null;
+  const trendingByRole = Object.fromEntries(ALL_ROLES.map(r => [r, momentum?.byHero.find(h => h.role === r) ?? null])) as Record<PlayRole, MomentumHero | null>;
   const { data: aimAnalysis } = useApi<{ heroes: AimAnalysisHero[] }>('/api/aim/analysis');
   const sensRecFor = (hero: string | undefined): number | null => {
     if (!hero) return null;
@@ -622,8 +626,10 @@ export default function Prematch() {
   // "Support". Every button stacks all six labels invisibly in one grid
   // cell, with its own label on top — each is exactly as wide as the widest
   // label anywhere on the strip, with nothing to measure.
-  const ROLE_PICKS = ['DPS', 'Support'] as const;
-  const IDENTITY_LABELS: readonly string[] = [...ACCOUNTS, ...ROLE_PICKS];
+  // OW-0019: the roles the player chose, in fixed order. Pill width is sized from every role label, so it
+  // does not change with the choice.
+  const ROLE_PICKS = playRoles;
+  const IDENTITY_LABELS: readonly string[] = [...ACCOUNTS, ...ALL_ROLES];
 
   const identityGroup = <T extends string>(
     options: readonly T[],
@@ -690,13 +696,13 @@ export default function Prematch() {
           smaller text inside it sits on the box's baseline, so a 10px label
           and a 12px pill letter rest on the same line. */}
       <div
-        className="card !py-0 mb-3 grid grid-cols-6 items-stretch gap-4 min-h-[34px]"
+        className="card !py-2 sm:!py-0 mb-3 grid grid-cols-1 sm:grid-cols-6 items-stretch gap-2 sm:gap-4 min-h-[34px]"
         data-inspect-id="prematch-identity-strip"
       >
         {/* Left (4): label, account pills, then the rank slot the account and
             role select. .card-title is the same as every card heading on the
             page; the class carries uppercase and tracking, so only size is set. */}
-        <div className="col-span-4 min-w-0 flex items-stretch gap-2.5">
+        <div className="col-span-1 sm:col-span-4 min-w-0 flex items-stretch gap-2.5">
           {onLine(<span className="card-title">Playing as</span>)}
           {onLine(<span className="text-[10px] uppercase tracking-wider text-[var(--faint-2)]" data-inspect-id="prematch-account-label">Account</span>)}
           {identityGroup(
@@ -720,10 +726,11 @@ export default function Prematch() {
         {/* Right (2): the role pick. Open Queue has one rank per account and
             no role queue, so the pick is hidden there, but the column keeps
             its space so nothing shifts between queue modes. */}
-        <div className="col-span-2 min-w-0 flex items-stretch justify-center gap-2.5">
-          {queueMode !== 'comp_open' && (<>
+        <div className={`col-span-1 sm:col-span-2 min-w-0 items-stretch justify-center gap-2.5 ${isOpenQueue(queueMode) ? 'hidden sm:flex' : 'flex'}`}>
+          {!isOpenQueue(queueMode) && (<>
           {onLine(<span className="text-[10px] uppercase tracking-wider text-[var(--faint-2)]" data-inspect-id="prematch-role-label">Role</span>)}
-          {identityGroup(
+          {/* One chosen role is not a choice: plain text in the same place, on the same baseline. */}
+          {ROLE_PICKS.length === 1 ? onLine(<span className="text-xs font-semibold text-[var(--ink-2)]" data-inspect-id="prematch-role-fixed">{ROLE_PICKS[0]}</span>) : identityGroup(
             ROLE_PICKS,
             testRole,
             setTestRole,
@@ -1102,7 +1109,7 @@ export default function Prematch() {
                 <>Your Heroes on <button onClick={() => openMap(map)} className="text-ow-accent hover:text-ow-accent/80 transition-colors" data-inspect-id="prematch-your-heroes-map-link">{withMapCount(map, mapCounts)}</button></>
               ) : 'Your Best Heroes Overall'}
             </h2>
-            {focusTrial && queueMode !== 'qp_role' && (
+            {focusTrial && !isQPMode(queueMode) && (
               <span
                 className="text-[10px] uppercase tracking-wider text-ow-accent truncate"
                 title="Hero focus trial: the roster pick holds for the whole 60-minute block"
@@ -1137,9 +1144,9 @@ export default function Prematch() {
             One column per role (DPS / Support), each the hottest-trending hero for
             that role rather than the single overall-best-win-rate hero, paired with
             the in-game sens its own best-tested scale points to. */}
-        {(trendingDps || trendingSupport) && !map && (
-          <div className="grid gap-3 mt-3 items-stretch grid-cols-1 sm:grid-cols-2 lg:flex-1 lg:min-h-0" data-inspect-id="prematch-recommended-pick-card">
-            {([['DPS', trendingDps], ['Support', trendingSupport]] as const).map(([role, rec]) => {
+        {playRoles.some(r => trendingByRole[r]) && !map && (
+          <div className={`grid gap-3 mt-3 items-stretch grid-cols-1 ${PER_ROLE_COLS[playRoles.length]} lg:flex-1 lg:min-h-0`} data-inspect-id="prematch-recommended-pick-card">
+            {playRoles.map(role => [role, trendingByRole[role]] as const).map(([role, rec]) => {
               const delta = rec && !rec.is_new && rec.recent_wr != null && rec.prev_wr != null
                 ? Math.round((rec.recent_wr - rec.prev_wr) * 10) / 10 : null;
               return (
@@ -1194,8 +1201,8 @@ export default function Prematch() {
             {recLoading && !rec && <div className="text-xs text-[var(--faint)]">Loading…</div>}
             {recError && <div className="text-xs text-red-600">{recError}</div>}
             {rec && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch lg:h-full" data-inspect-id="prematch-coaching-columns">
-                {(['DPS', 'Support'] as const).map(role => (
+              <div className={`grid grid-cols-1 ${PER_ROLE_COLS[playRoles.length]} gap-3 items-stretch lg:h-full`} data-inspect-id="prematch-coaching-columns">
+                {playRoles.map(role => (
                   <div key={role} className="chamfer match-card-bg relative isolate px-4 py-3">
                     {rec[role] && <HeroPortraitBg hero={rec[role].primary} opacity={0.22} position="50% 70%" inspectId={`prematch-coaching-portrait-bg-${role.toLowerCase()}`} />}
                     <div className="text-[10px] grad-brand font-bold uppercase tracking-widest mb-1">Coaching {role}</div>
@@ -1233,7 +1240,7 @@ export default function Prematch() {
           </span>
         </div>
         <div className="flex flex-col gap-3 lg:flex-1 lg:justify-between">
-          {(roleTimers?.roles ?? []).map(r => {
+          {(roleTimers?.roles ?? []).filter(r => (playRoles as readonly string[]).includes(r.role)).map(r => {
             const k = r.role.toLowerCase();
             return (
               <div
@@ -1293,13 +1300,16 @@ export default function Prematch() {
           <span className="text-xs text-[var(--faint-2)]">by role · min 2 games · tap hero to pre-fill log</span>
         </div>
         {showHeroPicker ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4" data-inspect-id="prematch-hero-picker-list">
-            {(['DPS', 'Support'] as const).map(role => {
+          <div className={`grid grid-cols-1 ${PER_ROLE_COLS[playRoles.length]} gap-4`} data-inspect-id="prematch-hero-picker-list">
+            {playRoles.map(role => {
               const heroes = byRole[role];
+              // One chosen role: the heroes flow in two columns under the one header (a single 870 px column would be empty space).
+              const oneRole = playRoles.length === 1;
               return (
                 <div key={role} className={sensStudyOn ? 'lg:flex lg:flex-col' : ''}>
                   <div className={`text-xs font-bold uppercase tracking-widest mb-2 shrink-0 ${ROLE_TEXT[role]}`}>{role}</div>
-                  <div className={`flex flex-col gap-1.5 ${sensStudyOn ? 'lg:h-[calc(7*var(--hero-row-h)+6*0.375rem+1rem)] lg:shrink-0 lg:overflow-y-auto lg:p-2 lg:-m-2' : ''}`}>
+                  {heroes.length === 0 && <p className="text-xs text-[var(--faint)]" data-inspect-id="prematch-hero-picker-role-empty">No {role} hero has 2 games yet</p>}
+                  <div className={`${oneRole ? 'grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5' : 'flex flex-col gap-1.5'} ${sensStudyOn ? 'lg:h-[calc(7*var(--hero-row-h)+6*0.375rem+1rem)] lg:shrink-0 lg:overflow-y-auto lg:p-2 lg:-m-2' : ''}`}>
                     {heroes.map(h => {
                       const clickIndex = clickedHeroes.indexOf(h.hero);
                       const isClicked = clickIndex !== -1;
@@ -1331,6 +1341,31 @@ export default function Prematch() {
                       // before (2026-09-28). A hero with no games at all still
                       // hides them rather than reading 0%.
                       const showNums = h.games > 0;
+                      // 3 roles + sens study on (lg+): a role column is 244 px, too narrow for
+                      // name + sens tag + numbers on one line. Line 1 = arrow + name, line 2 =
+                      // sens tag left, win rate + games right, at the same 54.5 px row height
+                      // (OW-0019 addendum 2026-12-06).
+                      const twoLine = sensStudyOn && playRoles.length === 3;
+                      const sensEl = sensTag && (
+                        <span
+                          ref={litSens?.ref}
+                          style={litSens?.style}
+                          className={litSens ? litSens.cls : sensTag.settled ? 'text-emerald-700 dark:text-emerald-400' : undefined}
+                          title={armSens != null
+                            ? 'home sens (baseline)'
+                            : sensTag.settled
+                            ? 'Best sens this hero’s own testing landed on'
+                            : 'Sens this test is running at'}
+                          data-inspect-id="prematch-hero-picker-sens-tag"
+                        >
+                          {twoLine ? `@ ${sensTag.value}` : ` @ ${sensTag.value}`}
+                        </span>
+                      );
+                      const nudge = twoLine ? '' : 'translate-y-[2px] ';
+                      const wrEl = <span ref={litWr?.ref} style={litWr?.style} className={`shrink-0 w-12 ${nudge}text-right text-[13px] hero-name ${showNums ? '' : 'invisible'} ${litWr ? litWr.cls : h.win_rate >= 60 ? 'text-emerald-600' : h.win_rate >= 50 ? 'text-ow-blue' : h.win_rate >= 40 ? 'text-yellow-400' : 'text-red-600'}`}>{h.win_rate}%</span>;
+                      const gamesEl = <span ref={litGames?.ref} style={litGames?.style} className={`shrink-0 ${nudge}text-[13px] hero-name w-11 text-right ${showNums ? '' : 'invisible'} ${litGames ? litGames.cls : 'text-[var(--faint)]'}`}>{h.games}g</span>;
+                      const nameText = isDfHero ? withDfBadge(withHeroCount(h.hero, heroCounts), dfMap, h.hero) : withHeroCount(h.hero, heroCounts);
+                      const nameCls = `min-w-0 truncate whitespace-nowrap translate-y-[2px] text-[13px] hero-name transition-colors ${litName ? litName.cls : isClicked ? 'lit-text lit-strong' : 'text-[var(--muted)]'}`;
                       return (
                       // role="button" rather than a real <button> because the
                       // row now nests its own "start next phase" button, and a
@@ -1369,8 +1404,8 @@ export default function Prematch() {
                           // 1px padding makes up the width gap with the 2px
                           // selected border, so selecting doesn't shift the row.
                           isClicked
-                            ? 'border-2 pl-[18px] pr-3 py-3.5 is-selected mode-fill'
-                            : 'hero-pane pl-[19px] pr-[13px] py-[15px] hover-sel'
+                            ? `border-2 pl-[18px] pr-3 is-selected mode-fill ${twoLine ? 'py-3.5 lg:py-1.5' : 'py-3.5'}`
+                            : `hero-pane pl-[19px] pr-[13px] hover-sel ${twoLine ? 'py-[15px] lg:py-[7px]' : 'py-[15px]'}`
                         }`}
                       >
                         <HeroPortraitBg hero={h.hero} opacity={0.22} position="50% 43%" inspectId="prematch-hero-picker-portrait-bg" />
@@ -1421,28 +1456,23 @@ export default function Prematch() {
                           </span>
                         )}
                         <span ref={litArrow?.ref} style={litArrow?.style} className={`text-[15px] font-bold ${showNums ? '' : 'invisible'} ${litArrow ? litArrow.cls : h.win_rate >= 50 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500'}`}>{h.win_rate >= 50 ? '↑' : '↓'}</span>
-                        <span
-                          ref={litName?.ref}
-                          style={litName?.style}
-                          className={`flex-1 min-w-0 truncate whitespace-nowrap translate-y-[2px] text-[13px] hero-name transition-colors ${litName ? litName.cls : isClicked ? 'lit-text lit-strong' : 'text-[var(--muted)]'}`}
-                        >
-                          {isDfHero ? withDfBadge(withHeroCount(h.hero, heroCounts), dfMap, h.hero) : withHeroCount(h.hero, heroCounts)}
-                          {sensTag && (
-                            <span
-                              ref={litSens?.ref}
-                              style={litSens?.style}
-                              className={litSens ? litSens.cls : sensTag.settled ? 'text-emerald-700 dark:text-emerald-400' : undefined}
-                              title={armSens != null
-                                ? 'home sens (baseline)'
-                                : sensTag.settled
-                                ? 'Best sens this hero’s own testing landed on'
-                                : 'Sens this test is running at'}
-                              data-inspect-id="prematch-hero-picker-sens-tag"
-                            >
-                              {` @ ${sensTag.value}`}
+                        {twoLine ? (
+                          <div className="flex-1 min-w-0 flex flex-col" data-inspect-id="prematch-hero-picker-row-lines">
+                            <span ref={litName?.ref} style={litName?.style} title={h.hero} className={`${nameCls} leading-[18px]`}>
+                              {nameText}
                             </span>
-                          )}
-                        </span>
+                            <div className="flex items-baseline gap-3 leading-[18px]" data-inspect-id="prematch-hero-picker-row-stats">
+                              <span className="flex-1 min-w-0 truncate whitespace-nowrap text-[13px] hero-name">{sensEl}</span>
+                              {wrEl}
+                              {gamesEl}
+                            </div>
+                          </div>
+                        ) : (
+                          <span ref={litName?.ref} style={litName?.style} title={h.hero} className={`flex-1 ${nameCls}`}>
+                            {nameText}
+                            {sensEl}
+                          </span>
+                        )}
                         {!isDfHero && (testGaugeFor(h.hero) != null || chunkFor(h.hero)) ? (() => {
                           // The gauge IS the lit bottom edge (2026-09-27): the
                           // mode tile's 3px edge + upward underglow, drawn only
@@ -1504,8 +1534,8 @@ export default function Prematch() {
                             change the column's width — "0%" and "100%" occupy
                             the same box, so the row's layout doesn't slide
                             from row to row. */}
-                        <span ref={litWr?.ref} style={litWr?.style} className={`shrink-0 w-12 translate-y-[2px] text-right text-[13px] hero-name ${showNums ? '' : 'invisible'} ${litWr ? litWr.cls : h.win_rate >= 60 ? 'text-emerald-600' : h.win_rate >= 50 ? 'text-ow-blue' : h.win_rate >= 40 ? 'text-yellow-400' : 'text-red-600'}`}>{h.win_rate}%</span>
-                        <span ref={litGames?.ref} style={litGames?.style} className={`shrink-0 translate-y-[2px] text-[13px] hero-name w-11 text-right ${showNums ? '' : 'invisible'} ${litGames ? litGames.cls : 'text-[var(--faint)]'}`}>{h.games}g</span>
+                        {!twoLine && wrEl}
+                        {!twoLine && gamesEl}
                       </div>
                       );
                     })}

@@ -543,7 +543,7 @@ const RecentMatchesCard = memo(function RecentMatchesCard({ trends, tilt, accoun
                         transform: m.up
                           ? `translate(-50%, -100%) translateY(${-1 - outward}px)`
                           : `translate(-50%, ${1 + outward}px)`,
-                        color: m.account && isAccount(m.account) && (m.role === 'DPS' || m.role === 'Support' || m.role === 'Open')
+                        color: m.account && isAccount(m.account) && (m.role === 'DPS' || m.role === 'Support' || m.role === 'Tank' || m.role === 'Open')
                           ? RANK_SERIES_COLOR[m.account][m.role]
                           : 'var(--faint)',
                         // The sign carries a surface-coloured halo, so it stays
@@ -583,7 +583,7 @@ const RecentMatchesCard = memo(function RecentMatchesCard({ trends, tilt, accoun
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[9px] leading-none text-[var(--faint)] mt-2" data-inspect-id="dash-rank-strip-legend">
                   {/* Open ladders stay out of the legend until they have a rank;
                       four empty "(no data)" entries would only add noise. */}
-                  {visibleSeries.filter(s => s.role !== 'Open' || s.steps.length > 0).map(s => {
+                  {visibleSeries.filter(s => (s.role !== 'Open' && s.role !== 'Tank') || s.steps.length > 0).map(s => {
                     const has = s.steps.length > 0;
                     return (
                       <span key={`rank-legend-${s.account}-${s.role}`} className="inline-flex items-center gap-1">

@@ -144,6 +144,9 @@
   .mode-wash-qp_role {
     background-image: linear-gradient(to bottom right, rgb(56 189 248 / 0.16), rgb(56 189 248 / 0.05), transparent);
   }
+  .mode-wash-qp_open {
+    background-image: linear-gradient(to bottom right, rgb(56 189 248 / 0.16), rgb(56 189 248 / 0.05), transparent);
+  }
   .mode-wash-comp_role {
     background-image: linear-gradient(to bottom right, rgb(239 68 68 / 0.16), rgb(239 68 68 / 0.05), transparent);
   }

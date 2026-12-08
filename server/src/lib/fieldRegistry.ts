@@ -13,6 +13,7 @@
 // so there's no shared-package or path-alias problem to solve for one field.
 // See server/src/routes/config.ts.
 
+import { ALL_QUEUE_MODES, type QueueMode } from './queueMode';
 export type CategoryId =
   | 'core'
   | 'combat'
@@ -134,7 +135,9 @@ export function presetById(id: string): PresetEntry | undefined {
 // to one of these three strings) — this file can't import that client type
 // (Phase 1's server-only decision, see the top of this file), so the same
 // three literals are declared here instead of shared.
-export type QueueMode = 'qp_role' | 'comp_role' | 'comp_open';
+// OW-0019: the mode list is one shared constant (lib/queueMode.ts), not a copy here.
+export type { QueueMode };
+export const QUEUE_MODE_OPTIONS = [...ALL_QUEUE_MODES];
 export type Role = 'Tank' | 'DPS' | 'Support';
 
 export interface FieldEntry {
@@ -223,6 +226,43 @@ export const FIELD_REGISTRY: FieldEntry[] = [
     category: 'subjective',
     control: { kind: 'text' },
     writesTo: { table: 'matches', columns: ['notes'] },
+    feedsCards: [],
+    defaultOn: true,
+  },
+  // OW-0015 (2026-12-06): the Core choices on the log form. Each gets its own
+  // switch under "Core match log" in Settings (Sean: "anything that a user can
+  // choose like hero, map, mode"). Switching one off hides its control on Log
+  // Match only: the match still saves, and the value comes from the form's
+  // default for it (the last hero or map saved, the queue mode held in
+  // MatchContext). The stat cards and rank tracking read these columns on every
+  // match, so they keep their data. Win/loss and date are results, not choices:
+  // they have no entry here and stay always on. Gated directly with
+  // `isFieldEnabled(...)` in LogMatch.tsx (hero and map are bespoke blocks that
+  // read MatchContext, not RegistryField controls), like lobby_range.
+  {
+    id: 'hero',
+    label: 'Hero (1st, and 2nd/3rd if you switched)',
+    category: 'core',
+    control: { kind: 'select', options: [] },
+    writesTo: { table: 'matches', columns: ['hero'] },
+    feedsCards: [],
+    defaultOn: true,
+  },
+  {
+    id: 'map',
+    label: 'Map',
+    category: 'core',
+    control: { kind: 'select', options: [] },
+    writesTo: { table: 'matches', columns: ['map'] },
+    feedsCards: [],
+    defaultOn: true,
+  },
+  {
+    id: 'queue_mode',
+    label: 'Queue mode (the "recording as" line)',
+    category: 'core',
+    control: { kind: 'select', options: [...ALL_QUEUE_MODES] },
+    writesTo: { table: 'matches', columns: ['queue_mode'] },
     feedsCards: [],
     defaultOn: true,
   },
@@ -379,9 +419,10 @@ export const FIELD_REGISTRY: FieldEntry[] = [
 
 // OW-0014 (2026-11-21): categories that offer one more level in Settings. A
 // field in one of these categories is a sub-item: the user can switch it off
-// while the category stays on. Mouse settings, the sensitivity study and core
-// have no sub-items (Sean, 2026-11-21: "yes to the list").
-export const SUBITEM_CATEGORIES: CategoryId[] = ['combat', 'subjective', 'rank'];
+// while the category stays on. Mouse settings and the sensitivity study
+// have no sub-items (Sean, 2026-11-21: "yes to the list"). Core joined on
+// 2026-12-06 (OW-0015): the category stays always on, only its choice fields switch.
+export const SUBITEM_CATEGORIES: CategoryId[] = ['core', 'combat', 'subjective', 'rank'];
 
 export function isSubItem(f: FieldEntry): boolean {
   return SUBITEM_CATEGORIES.includes(f.category);

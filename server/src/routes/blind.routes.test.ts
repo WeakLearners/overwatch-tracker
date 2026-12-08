@@ -332,7 +332,7 @@ describe('set retirement is derived, in both directions', () => {
 
 // GET /api/blind/sets/:id — per-stage accuracy summary excludes QP-credited
 // rows (Sean's decision 2026-09-23, lib/blind.ts's isStudyQueueMode /
-// NOT_QP_SQL). The current write path (matches.ts) can no longer produce a
+// IS_COMP_SQL). The current write path (matches.ts) can no longer produce a
 // QP-tagged blind_credits row at all, so this reaches directly into the DB
 // to reproduce what a historical (pre-2026-08-23) row actually looks like.
 describe('GET /api/blind/sets/:id excludes QP-credited rows from the per-stage summary', () => {

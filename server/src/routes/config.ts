@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { getDb } from '../db/schema';
 import { CATEGORY_REGISTRY, FIELD_REGISTRY, PRESET_REGISTRY, CategoryId, categoryById, presetById, isSubItem, fieldById } from '../lib/fieldRegistry';
 import { activeSets } from './blind';
+import { ALL_QUEUE_MODES, ALL_ROLES } from '../lib/queueMode';
 
 const router = Router();
 
@@ -59,12 +60,41 @@ function hasStoredConfig(db: ReturnType<typeof getDb>): boolean {
   return !!db.prepare('SELECT 1 FROM user_config WHERE user_id = :user_id').get({ user_id: OWNER });
 }
 
+// OW-0019: the modes and roles the player plays. Pages show only these; history keeps every match.
+// Stored as JSON in user_config. No stored choice reads as a default: a database that already holds a
+// setup row (Sean's) keeps today's look, a brand-new install (no row) shows everything, because the
+// app cannot guess before there is data. Fixed display order, never the stored order.
+const SEAN_MODES = ['qp_role', 'comp_role', 'comp_open'];
+const SEAN_ROLES = ['DPS', 'Support'];
+function currentPlay(db: ReturnType<typeof getDb>): { playModes: string[]; playRoles: string[] } {
+  const row = db.prepare('SELECT play_modes, play_roles FROM user_config WHERE user_id = :user_id')
+    .get({ user_id: OWNER }) as { play_modes: string | null; play_roles: string | null } | undefined;
+  const pick = (raw: string | null | undefined, all: readonly string[], dflt: string[]): string[] => {
+    let stored: unknown = null;
+    try { stored = raw ? JSON.parse(raw) : null; } catch { /* unreadable reads as no choice */ }
+    const kept = Array.isArray(stored) ? all.filter(x => (stored as unknown[]).includes(x)) : [];
+    if (kept.length) return kept;
+    return row ? dflt.slice() : [...all];
+  };
+  return { playModes: pick(row?.play_modes, ALL_QUEUE_MODES, SEAN_MODES), playRoles: pick(row?.play_roles, ALL_ROLES, SEAN_ROLES) };
+}
+
+// A requested list must be an array of known values and keep at least one.
+function checkPlayList(name: string, v: unknown, all: readonly string[]): string | null {
+  if (!Array.isArray(v) || !v.every(x => typeof x === 'string')) return `${name} must be an array of strings`;
+  const bad = v.filter(x => !all.includes(x));
+  if (bad.length) return `unknown ${name} value(s): ${bad.join(', ')}`;
+  if (v.length === 0) return `${name} must keep at least one`;
+  return null;
+}
+
 export function buildConfigPayload(db: ReturnType<typeof getDb>) {
   const enabled = new Set(currentEnabled(db));
   const disabled = new Set(currentDisabled(db));
   const locked = lockedCategories(db);
   return {
     enabledCategories: [...enabled],
+    ...currentPlay(db),
     disabledFields: [...disabled].filter(id => enabled.has(fieldById(id)!.category)),
     lockedCategories: locked,
     needsPreset: !hasStoredConfig(db),
@@ -116,6 +146,15 @@ router.put('/', (req: Request, res: Response) => {
     }
   }
 
+  // OW-0019: optional chosen modes and roles. Omitted keeps the stored (or default) list.
+  const play = currentPlay(db);
+  for (const [key, all] of [['playModes', ALL_QUEUE_MODES], ['playRoles', ALL_ROLES]] as const) {
+    if (req.body?.[key] === undefined) continue;
+    const err = checkPlayList(key, req.body[key], all);
+    if (err) { res.status(400).json({ error: err }); return; }
+    play[key] = all.filter(x => (req.body[key] as string[]).includes(x));
+  }
+
   const desired = new Set<string>(requested);
   desired.add('core');
   const current = new Set(currentEnabled(db));
@@ -157,9 +196,9 @@ router.put('/', (req: Request, res: Response) => {
   // A sub-item of a category that is off is not stored.
   off = [...new Set(off)].filter(id => desired.has(fieldById(id)!.category));
   db.prepare(`
-    INSERT INTO user_config (user_id, enabled_categories, disabled_fields) VALUES (:user_id, :cats, :off)
-    ON CONFLICT(user_id) DO UPDATE SET enabled_categories = :cats, disabled_fields = :off
-  `).run({ user_id: OWNER, cats: JSON.stringify(toStore), off: JSON.stringify(off) });
+    INSERT INTO user_config (user_id, enabled_categories, disabled_fields, play_modes, play_roles) VALUES (:user_id, :cats, :off, :pm, :pr)
+    ON CONFLICT(user_id) DO UPDATE SET enabled_categories = :cats, disabled_fields = :off, play_modes = :pm, play_roles = :pr
+  `).run({ user_id: OWNER, cats: JSON.stringify(toStore), off: JSON.stringify(off), pm: JSON.stringify(play.playModes), pr: JSON.stringify(play.playRoles) });
 
   res.json(buildConfigPayload(db));
 });
@@ -190,8 +229,9 @@ router.post('/preset', (req: Request, res: Response) => {
       }
     }
   }
-  db.prepare('INSERT INTO user_config (user_id, enabled_categories) VALUES (:user_id, :cats)')
-    .run({ user_id: OWNER, cats: JSON.stringify([...desired]) });
+  // A new install shows every mode and role until the player chooses (stored now, so the row no longer reads as Sean's).
+  db.prepare('INSERT INTO user_config (user_id, enabled_categories, play_modes, play_roles) VALUES (:user_id, :cats, :pm, :pr)')
+    .run({ user_id: OWNER, cats: JSON.stringify([...desired]), pm: JSON.stringify(ALL_QUEUE_MODES), pr: JSON.stringify(ALL_ROLES) });
   res.json(buildConfigPayload(db));
 });
 

@@ -3,6 +3,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import type { DatabaseSync } from 'node:sqlite';
 import { withReplica } from '../lab/replicaCache';
 import { ALL_HEROES_BY_ROLE } from '../lib/heroes';
+import { ALL_QUEUE_MODES, COMP_SQL, isQP, type QueueMode } from '../lib/queueMode';
 
 // Lab side (split plan slice 5c). Hero stats are read from the shared lab
 // replica (lab/replicaCache.ts), never db/schema. The one thing the advisor
@@ -34,7 +35,6 @@ const router = Router();
 const CACHE_TTL_DAYS = 7;
 const MIN_GAMES_FOR_PICK = 3;
 
-type QueueMode = 'qp_role' | 'comp_role' | 'comp_open';
 // Coaching always surfaces both a DPS and a Support pick, side by side,
 // regardless of queue mode — role queue only locks which role you queue AS
 // for a given match, not which role's data is worth coaching on.
@@ -229,7 +229,7 @@ router.get('/recommend', withReplica(async (req: Request, res: Response, db) => 
     res.status(400).json({ error: 'map is required' });
     return;
   }
-  if (!['qp_role', 'comp_role', 'comp_open'].includes(mode)) {
+  if (!(ALL_QUEUE_MODES as readonly string[]).includes(mode)) {
     res.status(400).json({ error: 'invalid queue_mode' });
     return;
   }
@@ -240,11 +240,11 @@ router.get('/recommend', withReplica(async (req: Request, res: Response, db) => 
   // Hero focus trial: in comp each role's card shows the block's roster pick, whether or not that
   // hero has an active sens test. No model call and no cache. The pick is the card's main hero
   // (flagged focus: true), with its own comp record.
-  const focus = mode !== 'qp_role' ? focusProvider?.() ?? null : null;
+  const focus = !isQP(mode) ? focusProvider?.() ?? null : null;
   if (focus) {
     const statsFor = db.prepare(`
       SELECT COUNT(*) games, ROUND(AVG(win)*100, 1) win_rate FROM matches
-      WHERE crashed = 0 AND hero = ? AND queue_mode IN ('comp_role', 'comp_open')
+      WHERE crashed = 0 AND hero = ? AND ${COMP_SQL}
     `);
     res.json(Object.fromEntries(ADVISOR_ROLES.map(role => {
       const pick = focus[role];
@@ -326,7 +326,7 @@ router.get('/recommend', withReplica(async (req: Request, res: Response, db) => 
     map,
     game_type: mapCtx.game_type,
     queue_mode: mode,
-    queue_mode_label: mode === 'comp_open' ? '6v6 Open Queue (no role lock)' : mode === 'qp_role' ? 'Quick Play Role Queue (5v5)' : 'Competitive Role Queue (5v5)',
+    queue_mode_label: mode === 'comp_open' ? '6v6 Open Queue (no role lock)' : mode === 'qp_open' ? 'Quick Play Open Queue (6v6, no role lock)' : mode === 'qp_role' ? 'Quick Play Role Queue (5v5)' : 'Competitive Role Queue (5v5)',
   };
   for (const role of ADVISOR_ROLES) {
     const primary = roleInfo[role].primary;
@@ -457,6 +457,8 @@ interface TestPickCombo { map: string; hero: string; games: number; win_rate: nu
 // candidate combo across the active hero pool has zero games logged).
 router.get('/test-pick', withReplica((req: Request, res: Response, db) => {
   const roleParam = req.query.role as string | undefined;
+  // The sens study tests DPS and Support heroes only. A chosen Tank role (OW-0019) has no test pick, which is not an error.
+  if (roleParam === 'Tank') { res.json({ role: 'Tank', available: false, reason: 'no_phase_heroes', picks: [] }); return; }
   if (!roleParam || !ADVISOR_ROLES.includes(roleParam as AdvisorRole)) {
     res.status(400).json({ error: `role must be one of ${ADVISOR_ROLES.join(', ')}` });
     return;
@@ -468,7 +470,7 @@ router.get('/test-pick', withReplica((req: Request, res: Response, db) => {
   // Optional queue mode: when present, every figure (ranking, games, thin) is
   // computed from that mode's rows only. Absent = all modes, as before.
   const qm = req.query.queue_mode as string | undefined;
-  if (qm !== undefined && !['qp_role', 'comp_role', 'comp_open'].includes(qm)) {
+  if (qm !== undefined && !(ALL_QUEUE_MODES as readonly string[]).includes(qm)) {
     res.status(400).json({ error: 'invalid queue_mode' });
     return;
   }

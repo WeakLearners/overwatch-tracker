@@ -176,7 +176,11 @@ describe('lab readers: replica path equals direct-database path', () => {
     const tp = (await h.get('/api/advisor/test-pick?role=DPS&maps=Ilios,Nepal')).body;
     assert.equal(tp.available, true);
     assert.deepEqual(tp, JSON.parse(JSON.stringify(computeTestPick(h.db, 'DPS', ['Ilios', 'Nepal']))));
-    assert.equal((await h.get('/api/advisor/test-pick?role=Tank&maps=Ilios')).status, 400);
+    assert.equal((await h.get('/api/advisor/test-pick?role=Flex&maps=Ilios')).status, 400);
+    // OW-0019: a chosen Tank role has no sens-study pick. That is an answer, not an error.
+    const tank = await h.get('/api/advisor/test-pick?role=Tank&maps=Ilios');
+    assert.equal(tank.status, 200);
+    assert.equal(tank.body.available, false);
   });
 
   test('advisor /recommend on a cache hit: same body on both paths, and it reads fresh hero stats', async () => {

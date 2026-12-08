@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from 'react';
-import { MAPS, QUEUE_MODES, QueueMode, RANK_MIN, RANK_MAX, clampRank, Account, ACCOUNTS, DEFAULT_ACCOUNT, isAccount } from '../types';
+import { MAPS, QUEUE_MODES, QueueMode, PlayRole, isOpenQueue, RANK_MIN, RANK_MAX, clampRank, Account, ACCOUNTS, DEFAULT_ACCOUNT, isAccount } from '../types';
 
 // rec/recLoading/recError (the advisor fetch) moved to AdvisorContext.tsx,
 // 2026-09-26 — see that file's header comment for why.
@@ -50,11 +50,12 @@ const ACCOUNT_KEY = 'ow-account';
 // 'Open' is the one combined ladder per account in Open Queue (6v6): it has no
 // roles, so it is its own slot beside the role ones. Role-queue slots are
 // never touched while Open is selected.
-type RankRole = 'DPS' | 'Support' | 'Open';
-const ladderFor = (q: QueueMode, r: 'DPS' | 'Support'): RankRole => (q === 'comp_open' ? 'Open' : r);
+type RankRole = 'Tank' | 'DPS' | 'Support' | 'Open';
+// Quickplay has no ladder; the role slot it returns is only a placeholder that nothing reads (the rank drum hides on QP).
+const ladderFor = (q: QueueMode, r: PlayRole): RankRole => (q === 'comp_open' ? 'Open' : r);
 // The two ladders Sean actually plays. Listed so the one-time seed below can
 // walk every account/role slot the browser might still be holding a rank for.
-const RANK_ROLES: readonly ('DPS' | 'Support')[] = ['DPS', 'Support'];
+const RANK_ROLES: readonly PlayRole[] = ['DPS', 'Support', 'Tank'];
 const rankKeyFor = (a: Account, r: RankRole) => `${RANK_KEY}:${a}:${r}`;
 const lobbyKeyFor = (a: Account, r: RankRole) => `${LOBBY_KEY}:${a}:${r}`;
 
@@ -143,8 +144,10 @@ interface MatchContextValue {
   // Role Pick's chosen role (DPS/Support) — set in Prematch's Role Pick
   // toggle, read there for the map+hero recommendation and in Log Match to
   // scope the hero dropdowns to heroes being tested in that role.
-  testRole: 'DPS' | 'Support';
-  setTestRole: (r: 'DPS' | 'Support') => void;
+  testRole: PlayRole;
+  setTestRole: (r: PlayRole) => void;
+  /** OW-0019: the modes and roles the player chose (from Settings). A pick or an automatic follow outside them is ignored. */
+  setAllowedPlay: (modes: readonly QueueMode[], roles: readonly PlayRole[]) => void;
   // Competitive rank, on the 1-45 division ladder (see RANK_TIERS in types).
   // Entered in Pre-Match before the match starts, read by Log Match on submit.
   // Same shape as sens: the input and the consumer are in different sections.
@@ -166,7 +169,7 @@ interface MatchContextValue {
   applyRankFix: (a: Account, r: RankRole, rank: number | null, latestEnd: number | null) => void;
   setPlayerRank: (r: number | null) => void;
   /** Which rank slot is live per account: a role, or 'Open' in Open Queue. */
-  ladder: 'DPS' | 'Support' | 'Open';
+  ladder: 'Tank' | 'DPS' | 'Support' | 'Open';
   /** This ladder is in placements: the game shows no rank or lobby range, so
    *  matches log none (and are flagged) instead of a stale last-season rank. */
   placement: boolean;
@@ -228,8 +231,8 @@ export function MatchProvider({ children }: { children: ReactNode }) {
     try { return localStorage.getItem(SENS_KEY) ?? '2.5'; } catch { return '2.5'; }
   });
   useEffect(() => { if (sens) localStorage.setItem(SENS_KEY, sens); }, [sens]);
-  const [testRole, setTestRoleState] = useState<'DPS' | 'Support'>(() => {
-    try { return localStorage.getItem(TEST_ROLE_KEY) === 'Support' ? 'Support' : 'DPS'; } catch { return 'DPS'; }
+  const [testRole, setTestRoleState] = useState<PlayRole>(() => {
+    try { const v = localStorage.getItem(TEST_ROLE_KEY); return v === 'Support' || v === 'Tank' ? v : 'DPS'; } catch { return 'DPS'; }
   });
   useEffect(() => {
     try { localStorage.setItem(TEST_ROLE_KEY, testRole); } catch { /* ignore */ }
@@ -402,10 +405,18 @@ export function MatchProvider({ children }: { children: ReactNode }) {
     });
   }, [ladder]);
 
-  const setTestRole = useCallback((r: 'DPS' | 'Support') => {
+  const allowedModes = useRef<readonly QueueMode[] | null>(null);
+  const allowedRoles = useRef<readonly PlayRole[] | null>(null);
+  const setAllowedPlay = useCallback((modes: readonly QueueMode[], roles: readonly PlayRole[]) => {
+    allowedModes.current = modes;
+    allowedRoles.current = roles;
+  }, []);
+
+  const setTestRole = useCallback((r: PlayRole) => {
+    if (allowedRoles.current && !allowedRoles.current.includes(r)) return; // a role the player did not choose: the selector does not move
     setTestRoleState(prev => {
       if (prev === r) return prev;
-      if (queueMode === 'comp_open') return r; // Open has one slot, no role to swap
+      if (isOpenQueue(queueMode)) return r; // Open has one slot, no role to swap
       setPlayerRankState(readRank(account, r));
       setRankAtLastLogState(readRankAtLastLog(account, r));
       setLobbyRange(readLobby(account, r));
@@ -418,6 +429,7 @@ export function MatchProvider({ children }: { children: ReactNode }) {
   // one move, like account and role do: Open's slot and the role slots are
   // separate, each keeps what it was left at.
   const setQueueMode = useCallback((q: QueueMode) => {
+    if (allowedModes.current && !allowedModes.current.includes(q)) return;
     setQueueModeState(prev => {
       if (prev === q) return prev;
       const next = ladderFor(q, testRole);
@@ -473,6 +485,19 @@ export function MatchProvider({ children }: { children: ReactNode }) {
     if (info) setLastLog(prev => ({ mode: info.mode, win: info.win, seq: (prev?.seq ?? 0) + 1 }));
   }, []);
 
+  // OW-0017: the role selector always follows the role of the newest competitive match. It runs on load and
+  // after every logged match, so the cards that read the queue role (Your Heroes, Select Your Hero, Home sens)
+  // switch to the role just played. A hand-picked role holds until the next logged match.
+  const followRole = useRef(setTestRole);
+  followRole.current = setTestRole;
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/matches/newest-comp-role').then(r => r.ok ? r.json() : null).then((d: { role: string | null } | null) => {
+      if (!cancelled && (d?.role === 'DPS' || d?.role === 'Support')) followRole.current(d.role);
+    }).catch(() => { /* offline: the saved role stays */ });
+    return () => { cancelled = true; };
+  }, [matchLoggedSignal]);
+
   const mapType = map ? MAPS[map] : '';
   const lobbyLow = lobbyRange?.low ?? null;
   const lobbyHigh = lobbyRange?.high ?? null;
@@ -491,7 +516,7 @@ export function MatchProvider({ children }: { children: ReactNode }) {
     queueMode, setQueueMode,
     map, setMap,
     sens, setSens,
-    testRole, setTestRole,
+    testRole, setTestRole, setAllowedPlay,
     mapType,
     account, setAccount,
     playerRank, setPlayerRank, rankAtLastLog, commitRankAtLastLog, applyRankFix, refreshRanks,
@@ -503,7 +528,7 @@ export function MatchProvider({ children }: { children: ReactNode }) {
     lastLog,
     notifyMatchLogged,
   }), [
-    queueMode, setQueueMode, map, setMap, sens, setSens, testRole, setTestRole, mapType,
+    queueMode, setQueueMode, map, setMap, sens, setSens, testRole, setTestRole, setAllowedPlay, mapType,
     account, setAccount, playerRank, setPlayerRank, rankAtLastLog, commitRankAtLastLog, applyRankFix, refreshRanks,
     ladder, placement, setPlacement, lobbyLow, lobbyHigh, setLobbyRangeValues, applyLobbySpread, nudgeLobby, clearLobbyRange,
     pendingHeroes, pickedHeroes, mapCandidates, matchLoggedSignal, lastLog, notifyMatchLogged,
