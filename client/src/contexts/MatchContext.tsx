@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from 'react';
-import { MAPS, QUEUE_MODES, QueueMode, PlayRole, isOpenQueue, RANK_MIN, RANK_MAX, clampRank, Account, ACCOUNTS, DEFAULT_ACCOUNT, isAccount } from '../types';
+import { ladderFor, type RankRole } from '../lib/ladder';
+import { MAPS, QUEUE_MODES, QueueMode, PlayRole, RANK_MIN, RANK_MAX, clampRank, Account, ACCOUNTS, DEFAULT_ACCOUNT, isAccount } from '../types';
 
 // rec/recLoading/recError (the advisor fetch) moved to AdvisorContext.tsx,
 // 2026-09-26 — see that file's header comment for why.
@@ -50,9 +51,6 @@ const ACCOUNT_KEY = 'ow-account';
 // 'Open' is the one combined ladder per account in Open Queue (6v6): it has no
 // roles, so it is its own slot beside the role ones. Role-queue slots are
 // never touched while Open is selected.
-type RankRole = 'Tank' | 'DPS' | 'Support' | 'Open';
-// Quickplay has no ladder; the role slot it returns is only a placeholder that nothing reads (the rank drum hides on QP).
-const ladderFor = (q: QueueMode, r: PlayRole): RankRole => (q === 'comp_open' ? 'Open' : r);
 // The two ladders Sean actually plays. Listed so the one-time seed below can
 // walk every account/role slot the browser might still be holding a rank for.
 const RANK_ROLES: readonly PlayRole[] = ['DPS', 'Support', 'Tank'];
@@ -416,7 +414,7 @@ export function MatchProvider({ children }: { children: ReactNode }) {
     if (allowedRoles.current && !allowedRoles.current.includes(r)) return; // a role the player did not choose: the selector does not move
     setTestRoleState(prev => {
       if (prev === r) return prev;
-      if (isOpenQueue(queueMode)) return r; // Open has one slot, no role to swap
+      if (ladderFor(queueMode, prev) === ladderFor(queueMode, r)) return r; // Comp Open has one slot, no role to swap (QP Open keeps one per role)
       setPlayerRankState(readRank(account, r));
       setRankAtLastLogState(readRankAtLastLog(account, r));
       setLobbyRange(readLobby(account, r));
