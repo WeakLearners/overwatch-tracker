@@ -35,9 +35,16 @@ check "run after the push: exit" "$(run)" 0
 check "run after the push: prod unchanged" "$(head_of "$T/prod")" "$C2"
 check "run after the push says already at" "$(grep -c 'already at' "$T/out.txt")" 1
 
+mkdir -p "$T/prod/server/data"; echo '{"edited":"on prod"}' > "$T/prod/server/data/seasons.json"; echo 'orig' > "$T/prod/server/data/roster.json"
+( cd "$T/prod" && git add -f server/data && git -c user.name=t -c user.email=t@t commit -q -m "track data" && git push -q origin HEAD:refs/heads/side )
+echo '{"confirmed":"2026 S6"}' > "$T/prod/server/data/seasons.json"; echo 'new hero' > "$T/prod/server/data/roster.json"
+( cd "$T/local" && git fetch -q "$T/prod" main && git merge -q --ff-only FETCH_HEAD && git push -q origin main ) 2>/dev/null
+C2=$(head_of "$T/prod")
 ( cd "$T/local" && commit c3-bad-build 1 )
 check "failing client build: exit" "$(run --from local "$(local_head)")" 1
 check "failing client build rolls back" "$(head_of "$T/prod")" "$C2"
+check "rollback keeps uncommitted seasons.json" "$(cat "$T/prod/server/data/seasons.json")" '{"confirmed":"2026 S6"}'
+check "rollback keeps uncommitted roster.json" "$(cat "$T/prod/server/data/roster.json")" "new hero"
 check "rollback logged" "$(grep -c 'rolling back' "$T/out.txt")" 1
 
 check "bad flag refused" "$(run --from nowhere)" 2

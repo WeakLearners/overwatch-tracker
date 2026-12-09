@@ -183,3 +183,25 @@ describe('season watch routes', () => {
     assert.equal((await h.get('/api/stats/overview?season=2026%20S6')).body.total, 0);   // known label (was unknown before apply)
   });
 });
+
+describe('season apply safety', () => {
+  test('Confirm copies seasons.json to backups/ first, and the copy is the pre-write file', async () => {
+    const before = fs.readFileSync(path.join(tmp, 'seasons.json'), 'utf8');
+    const dir = path.join(tmp, 'backups');
+    const had = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.startsWith('seasons-')).length : 0;
+    const r = await h.post('/api/roster/apply', { season: { label: '2026 S6', start: '2026-12-09' } });
+    assert.equal(r.status, 200);
+    const copies = fs.readdirSync(dir).filter(f => f.startsWith('seasons-'));
+    assert.equal(copies.length, had + 1);
+    assert.equal(fs.readFileSync(path.join(dir, copies.sort().at(-1)!), 'utf8'), before);
+    assert.notEqual(fs.readFileSync(path.join(tmp, 'seasons.json'), 'utf8'), before);
+  });
+  test('a label that is not "YYYY S{n}" is refused and nothing is written', async () => {
+    const before = fs.readFileSync(path.join(tmp, 'seasons.json'), 'utf8');
+    for (const label of ['2026 Season 6', 'S6', '2026S6', '2026 S6 ']) {
+      const r = await h.post('/api/roster/apply', { season: { label, start: '2026-12-09' } });
+      assert.equal(r.status, 400, label);
+    }
+    assert.equal(fs.readFileSync(path.join(tmp, 'seasons.json'), 'utf8'), before);
+  });
+});

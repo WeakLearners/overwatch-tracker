@@ -109,6 +109,12 @@ describe('detectNewSeason (year rollover)', () => {
     assert.equal(detectNewSeason(t, [n(5), n(1)], '2026-12-09'), null);
     assert.equal(detectNewSeason(open('2026 S6', '2026-12-09'), [n(6), n(1)], '2026-12-20'), null);
   });
+  test('2027 S1 open, old Season 6 card still on the page: no notice', () => {
+    assert.equal(detectNewSeason(open('2027 S1', '2027-02-10'), [n(6, 'Old'), n(1, 'New Year')], '2027-03-01'), null);
+  });
+  test('January 2027 with 2026 S6 open, old Season 5 card on the page: no notice', () => {
+    assert.equal(detectNewSeason(open('2026 S6', '2026-12-09'), [n(6), n(5, 'Older')], '2027-01-12'), null);
+  });
   test('a season already in the table is never new again', () => {
     assert.equal(detectNewSeason(open('2026 S6', '2026-12-09'), [n(6), n(5)], '2026-12-30'), null);
   });

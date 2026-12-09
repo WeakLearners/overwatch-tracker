@@ -110,21 +110,22 @@ export const seasonLabelFor = (start: string, number: number) => `${start.slice(
 
 const parseLabel = (label: string) => { const m = /^(\d{4}) S(\d+)$/.exec(label); return m ? { year: +m[1], n: +m[2] } : null; };
 
-// The season on the page that comes after the open one, or null. Compares
-// (year, number) with the open season, so Season 1 of a new year counts as
-// new even when an old Season 6 card is still on the page, and an old or
-// early-teaser number that is not newer than the open season is ignored.
-// The lowest newer number wins (the next season, not a later teaser).
+// The season on the page that comes after the open one, or null. Only two
+// numbers can be the next season: the open number + 1 (same arc year), or
+// Season 1 once the calendar year is past the open season's year (numbering
+// restarts each year). Anything else on the page is an old news card or a
+// far-future teaser: Season 6 beside an open 2027 S1, or Season 5 in January
+// beside an open 2026 S6, must not raise a notice. The daily check keeps the
+// table from falling more than one season behind.
 export function detectNewSeason(
   seasons: Season[], onPage: { number: number; name: string }[], today: string,
 ): { number: number; name: string; label: string; start: string } | null {
   const open = parseLabel((seasons.find(s => s.end === null) ?? seasons[seasons.length - 1])?.label ?? '');
   const year = +today.slice(0, 4);
-  const newer = onPage
-    .filter(p => !open || (p.number !== open.n && (year > open.year || p.number > open.n)))
-    .filter(p => !seasons.some(s => s.label === seasonLabelFor(today, p.number)))
-    .sort((a, b) => a.number - b.number);
-  const p = newer[0];
+  const p = onPage
+    .filter(c => !open || c.number === open.n + 1 || (c.number === 1 && year > open.year))
+    .filter(c => !seasons.some(s => s.label === seasonLabelFor(today, c.number)))
+    .sort((x, y) => x.number - y.number)[0];
   return p ? { number: p.number, name: p.name, label: seasonLabelFor(today, p.number), start: today } : null;
 }
 

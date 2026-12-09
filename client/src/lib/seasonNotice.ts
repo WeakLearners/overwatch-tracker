@@ -12,6 +12,7 @@ export const seasonLabelFor = (start: string, number: number) => `${DATE_RE.test
 export function seasonProblem(label: string, start: string, seasons: Season[]): string | null {
   if (!label.trim()) return 'Enter a label.';
   if (!DATE_RE.test(start)) return 'Enter a start date.';
+  if (!/^\d{4} S\d+$/.test(label.trim())) return 'Label must look like 2026 S6.';
   if (seasons.some(s => s.label === label.trim())) return `${label.trim()} already exists.`;
   const last = seasons[seasons.length - 1];
   if (last && start <= last.start) return `Start must be after ${last.label} starts (${last.start}).`;

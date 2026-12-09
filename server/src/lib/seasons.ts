@@ -13,7 +13,9 @@
 // dexerto.com calendar (2026 S1–S5). The two disagree on the 2026 S3/S4
 // changeover (Aug 2 vs Aug 11); Aug 11 is used because dexerto and esports.gg
 // both give it. 2026 S4 ended and 2026 S5 began 2026-10-06.
-import { readDataJson, writeDataJson } from './dataFiles';
+import fs from 'fs';
+import path from 'path';
+import { readDataJson, writeDataJson, dataDir } from './dataFiles';
 
 export interface Season {
   label: string;
@@ -30,7 +32,12 @@ export function loadSeasons(): void {
 loadSeasons();
 
 // Close the open season on `start` and open a new one. Returns the new table.
+// Before the write, seasons.json is copied to backups/seasons-{UTC stamp}.json
+// (gitignored). Restore: copy that file over seasons.json, restart the server.
 export function appendSeason(label: string, start: string): Season[] {
+  const dir = path.join(dataDir(), 'backups');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.copyFileSync(path.join(dataDir(), 'seasons.json'), path.join(dir, `seasons-${new Date().toISOString().replace(/[-:.]/g, '')}.json`));
   const next = SEASONS.map(s => (s.end === null ? { ...s, end: start } : s));
   next.push({ label, start, end: null });
   writeDataJson('seasons.json', next as unknown as Record<string, unknown>[]);

@@ -8,7 +8,7 @@ import path from 'path';
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ow-watch-'));
 process.env.OW_DATA_DIR = tmp;
 
-import { runSeasonCheck, dismissPending, clearPending, watchView, readWatch } from './seasonWatch';
+import { localDate, runSeasonCheck, dismissPending, clearPending, watchView, readWatch } from './seasonWatch';
 import type { Season } from './seasons';
 
 const seasons: Season[] = [{ label: '2026 S4', start: '2026-08-11', end: '2026-10-06' }, { label: '2026 S5', start: '2026-10-06', end: null }];
@@ -67,4 +67,15 @@ describe('runSeasonCheck', () => {
     clearPending();
     assert.equal(readWatch().pending, null);
   });
+});
+
+test('the date is the local calendar date, not UTC: 20:00 EST on 9 Dec is still 2026-12-09', () => {
+  const tz = process.env.TZ;
+  process.env.TZ = 'America/New_York';
+  try {
+    const evening = new Date('2026-12-10T01:00:00Z');       // 20:00 EST on 9 Dec = 01:00 UTC on 10 Dec
+    assert.equal(evening.toISOString().slice(0, 10), '2026-12-10');
+    assert.equal(localDate(evening), '2026-12-09');
+    assert.equal(localDate(new Date('2027-01-01T03:00:00Z')), '2026-12-31');   // New Year's Eve evening keeps the old year
+  } finally { if (tz === undefined) delete process.env.TZ; else process.env.TZ = tz; }
 });

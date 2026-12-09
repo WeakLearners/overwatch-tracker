@@ -50,6 +50,17 @@ case "${1:-}" in
     FROM=local ;;
   *) echo "$USAGE"; exit 2 ;;
 esac
+# The app writes server/data/seasons.json and roster.json in this checkout (a
+# confirmed season, new heroes). A rollback must keep those edits: `git reset
+# --hard` would restore the tracked versions and lose them. They are copied
+# aside and put back after the reset.
+rollback() {
+  local keep; keep=$(mktemp -d)
+  for f in seasons.json roster.json; do [ -f "server/data/$f" ] && cp -p "server/data/$f" "$keep/$f"; done
+  git reset --hard --quiet "$1"
+  for f in seasons.json roster.json; do [ -f "$keep/$f" ] && cp -p "$keep/$f" "server/data/$f"; done
+  rm -rf "$keep"
+}
 log() { printf '%s  %s\n' "$(date '+%F %T')" "$*" | tee -a "$LOG"; }
 
 [ -d "$PROD/.git" ] || { echo "prod checkout missing: $PROD"; exit 1; }
@@ -84,12 +95,12 @@ log "prod ${PREV:0:7} -> ${NEW:0:7}"
 
 if ! git diff --quiet "$PREV" "$NEW" -- package-lock.json; then
   log "lockfile changed: npm ci"
-  npm ci --silent >> "$LOG" 2>&1 || { log "ERROR: npm ci failed; rolling back"; git reset --hard --quiet "$PREV"; exit 1; }
+  npm ci --silent >> "$LOG" 2>&1 || { log "ERROR: npm ci failed; rolling back"; rollback "$PREV"; exit 1; }
 fi
 
 if ! "$PROD/scripts/build-client.sh"; then
   log "ERROR: client build failed; rolling back to ${PREV:0:7}, server not restarted"
-  git reset --hard --quiet "$PREV"
+  rollback "$PREV"
   exit 1
 fi
 if [ -n "$RESTART_CMD" ]; then "$RESTART_CMD" >> "$LOG" 2>&1

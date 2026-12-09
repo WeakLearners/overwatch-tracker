@@ -13,6 +13,7 @@ test('Confirm is allowed for a valid label and a later start', () => {
 });
 test('each problem names its reason, with the same rules as the server', () => {
   assert.match(seasonProblem('', '2026-12-09', seasons) ?? '', /label/);
+  assert.match(seasonProblem('2026 Season 6', '2026-12-09', seasons) ?? '', /look like/);
   assert.match(seasonProblem('2026 S6', '12/09', seasons) ?? '', /start date/);
   assert.match(seasonProblem('2026 S5', '2026-12-09', seasons) ?? '', /already exists/);
   assert.equal(seasonProblem('2026 S6', '2026-10-06', seasons), 'Start must be after 2026 S5 starts (2026-10-06).');

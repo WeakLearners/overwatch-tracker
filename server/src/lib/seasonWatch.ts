@@ -92,10 +92,11 @@ export function watchView(seasons: Season[] = SEASONS) {
 }
 
 const DAY = 24 * 3600 * 1000;
-const todayUtc = () => new Date().toISOString().slice(0, 10);
+/** The server's local calendar date: the same rule as a logged match's date (not UTC). */
+export const localDate = (now = new Date()) => `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 export function startSeasonWatch(): NodeJS.Timeout {
-  runSeasonCheck(todayUtc()).catch(() => { /* runSeasonCheck stores its own failure */ });
-  const t = setInterval(() => { runSeasonCheck(todayUtc()).catch(() => {}); }, DAY);
+  runSeasonCheck(localDate()).catch(() => { /* runSeasonCheck stores its own failure */ });
+  const t = setInterval(() => { runSeasonCheck(localDate()).catch(() => {}); }, DAY);
   t.unref();
   return t;
 }

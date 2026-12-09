@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { readRoster, writeRoster, ROLES, MAP_MODES } from '../lib/roster';
 import { SEASONS, appendSeason } from '../lib/seasons';
-import { watchView, dismissPending, clearPending, readWatch } from '../lib/seasonWatch';
+import { watchView, dismissPending, clearPending, readWatch, localDate } from '../lib/seasonWatch';
 import { checkForUpdates, LayoutChangedError, nameKey, Fetcher, parsePortraits, BLIZZARD_URLS, defaultFetcher } from '../lib/blizzardUpdates';
 import { imagesEnabled, cachedHeroKeys, missingHeroImages, downloadHeroImages, BinaryFetcher, defaultBinaryFetcher } from '../lib/assets';
 
@@ -22,8 +22,9 @@ export function setRosterFetcher(f: Fetcher | undefined, b?: BinaryFetcher) { fe
 // heroes have a cached file (keys are nameKey of the hero name).
 const imageInfo = () => ({ enabled: imagesEnabled(), heroes: imagesEnabled() ? cachedHeroKeys() : [] });
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => localDate();   // local calendar date, as match dates are
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const SEASON_LABEL = /^\d{4} S\d+$/;
 
 router.get('/', (_req: Request, res: Response) => {
   res.json({ ...readRoster(), seasons: SEASONS, images: imageInfo() });
@@ -102,6 +103,7 @@ router.post('/apply', async (req: Request, res: Response) => {
   if (season) {
     if (!season.label || !DATE.test(season.start ?? '')) return bad('A new season needs a label and a start date (YYYY-MM-DD).');
     const last = SEASONS[SEASONS.length - 1];
+    if (!SEASON_LABEL.test(season.label)) return bad('The season label must look like "2026 S6" (year, space, S, number).');
     if (SEASONS.some(s => s.label === season.label)) return bad(`${season.label} already exists.`);
     if (last && season.start! <= last.start) return bad(`The start date must be after ${last.label} starts (${last.start}).`);
   }

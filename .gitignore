@@ -48,3 +48,4 @@ server/data/assets/
 client/dist-demo/
 server/data/season-watch.json
 server/data/season-watch.json.tmp
+server/data/backups/
