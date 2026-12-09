@@ -320,7 +320,7 @@ function DrawerForm({ match }: { match: TrendPoint }) {
           onChange={e => setForm(f => ({ ...f, hero: e.target.value }))}
           className="w-full field px-3 py-2 text-sm"
         >
-          {(['DPS', 'Tank', 'Support'] as const).map(role => (
+          {(['Tank', 'DPS', 'Support'] as const).map(role => (
             <optgroup key={role} label={role}>
               {HERO_LIST.filter(([, r]) => r === role).map(([h]) => (
                 <option key={h} value={h} className="uppercase">{withDfBadge(withHeroCount(h, heroCounts), dfMap, h)}</option>
@@ -371,7 +371,7 @@ function DrawerForm({ match }: { match: TrendPoint }) {
                       data-inspect-id={`matchEditDrawer-extra-hero-select-${i}`}
                       className="flex-1 field px-3 py-2 text-sm"
                     >
-                      {(['DPS', 'Tank', 'Support'] as const).map(role => (
+                      {(['Tank', 'DPS', 'Support'] as const).map(role => (
                         <optgroup key={role} label={role}>
                           {HERO_LIST.filter(([, rr]) => rr === role).map(([hh]) => (
                             <option key={hh} value={hh} className="uppercase">{withDfBadge(hh, dfMap, hh)}</option>
