@@ -46,3 +46,5 @@ server/data/assets/
 
 # static demo build
 client/dist-demo/
+server/data/season-watch.json
+server/data/season-watch.json.tmp

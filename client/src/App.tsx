@@ -23,6 +23,7 @@ import DemoBanner from './demo/DemoBanner';
 import { DASHBOARD_PATHS } from './lib/dashSections';
 import FirstRunPreset from './components/FirstRunPreset';
 import ControlArmChip from './components/ControlArmChip';
+import SeasonNotice from './components/SeasonNotice';
 
 // The static demo has no server to rewrite deep links, so it routes on the hash.
 const Router = import.meta.env.VITE_DEMO === '1' ? HashRouter : BrowserRouter;
@@ -97,7 +98,11 @@ export default function App() {
                 </div>
               </div>
             </Link>
-            <ControlArmChip />
+            {/* One right-side group: the season chip sits left of the control-arm chip, which keeps its place. */}
+            <div className="min-w-0 flex items-center justify-end gap-3">
+              <SeasonNotice />
+              <ControlArmChip />
+            </div>
             <HeaderTools />
           </div>
         </header>

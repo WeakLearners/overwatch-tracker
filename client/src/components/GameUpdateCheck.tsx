@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { applyRosterPayload, localToday } from '../lib/roster';
-import { revalidateAll } from '../hooks/useApi';
+import { revalidateAll, useApi } from '../hooks/useApi';
+import { shortStamp, type SeasonWatch } from '../lib/seasonNotice';
 
 // The "Check for game updates" control (Settings). Two steps, both pressed by
 // Sean: Check reads Blizzard and shows a diff, writing nothing; Apply writes
-// only the ticked items. The app never contacts Blizzard any other way.
+// only the ticked items. Besides this button, the server reads Blizzard's home
+// page once a day for the season number only (lib/seasonWatch.ts); that check
+// records a pending season for the header chip and writes nothing else.
 const ROLES = ['DPS', 'Support', 'Tank'];
 const MODES = ['Control', 'Hybrid', 'Escort', 'Push', 'Flashpoint', 'Clash'];
 
@@ -20,6 +23,7 @@ interface Diff {
 }
 
 export default function GameUpdateCheck() {
+  const { data: watch } = useApi<SeasonWatch>('/api/roster/season-watch');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [diff, setDiff] = useState<Diff | null>(null);
@@ -95,7 +99,18 @@ export default function GameUpdateCheck() {
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="text-sm text-[var(--ink)] font-bold">Game updates</div>
-          <div className="text-xs text-[var(--faint)]">Reads Blizzard's hero, map and season pages when you press the button. Nothing is saved until you apply.</div>
+          <div className="text-xs text-[var(--faint)]">Reads Blizzard's hero, map and season pages when you press the button. The app also checks for a new season once a day. Nothing is saved until you apply.</div>
+          {watch?.lastCheck && (() => {
+            const c = watch.lastCheck, p = watch.pending;
+            const [dot, text] = !c.ok ? ['bg-red-500', `failed. ${c.error ?? ''}`]
+              : p ? ['bg-sky-500', `found Season ${p.number}, waiting for you.`] : ['bg-emerald-500', 'no new season.'];
+            return (
+              <div className="text-xs text-[var(--faint)] mt-1 flex items-start gap-1.5" title={`Daily season check ${shortStamp(c.at)}: ${text}`} data-inspect-id="settings-game-updates-auto-status">
+                <span aria-hidden="true" className={`inline-block w-1.5 h-1.5 mt-1 shrink-0 rounded-full ${dot}`} />
+                <span>Daily season check {shortStamp(c.at)}: {text}</span>
+              </div>
+            );
+          })()}
         </div>
         <button onClick={check} disabled={busy} data-inspect-id="settings-game-updates-check" className="shrink-0 field px-3 py-1.5 text-sm font-bold hover:text-ow-accent disabled:opacity-50">
           {busy && !diff ? 'Checking…' : 'Check for game updates'}

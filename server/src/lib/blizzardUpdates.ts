@@ -1,7 +1,8 @@
 // "Check for game updates": read Blizzard's public pages and diff them against
-// server/data/roster.json and seasons.json. Called only from the button's
-// route (routes/roster.ts) — nothing in the app polls Blizzard. This file
-// never writes; applying a diff is a separate, confirmed request.
+// server/data/roster.json and seasons.json. Two callers: the Settings button
+// (routes/roster.ts) and the daily season check (lib/seasonWatch.ts, which
+// reads the one home page for the season number only). This file never
+// writes; applying a diff is a separate, confirmed request.
 import { Roster, RosterHero, RosterMap, MAP_MODES } from './roster';
 import { Season } from './seasons';
 
@@ -90,6 +91,43 @@ export function parseSeason(html: string): { number: number; name: string } | nu
   return best;
 }
 
+// Every distinct season number the home page names, with its name. A news card
+// for an old season can sit beside the live one, so the caller decides which is new.
+export function parseSeasons(html: string): { number: number; name: string }[] {
+  const seen = new Map<number, string>();
+  const re = /Season (\d{1,2}): ([^<"]{2,60})/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(html))) {
+    const number = parseInt(m[1], 10);
+    if (!seen.has(number)) seen.set(number, decode(m[2]).trim());
+  }
+  return [...seen.entries()].map(([number, name]) => ({ number, name }));
+}
+
+// Numbering restarts at Season 1 each year, so the label year comes from the
+// start date, never from "now" at confirm time.
+export const seasonLabelFor = (start: string, number: number) => `${start.slice(0, 4)} S${number}`;
+
+const parseLabel = (label: string) => { const m = /^(\d{4}) S(\d+)$/.exec(label); return m ? { year: +m[1], n: +m[2] } : null; };
+
+// The season on the page that comes after the open one, or null. Compares
+// (year, number) with the open season, so Season 1 of a new year counts as
+// new even when an old Season 6 card is still on the page, and an old or
+// early-teaser number that is not newer than the open season is ignored.
+// The lowest newer number wins (the next season, not a later teaser).
+export function detectNewSeason(
+  seasons: Season[], onPage: { number: number; name: string }[], today: string,
+): { number: number; name: string; label: string; start: string } | null {
+  const open = parseLabel((seasons.find(s => s.end === null) ?? seasons[seasons.length - 1])?.label ?? '');
+  const year = +today.slice(0, 4);
+  const newer = onPage
+    .filter(p => !open || (p.number !== open.n && (year > open.year || p.number > open.n)))
+    .filter(p => !seasons.some(s => s.label === seasonLabelFor(today, p.number)))
+    .sort((a, b) => a.number - b.number);
+  const p = newer[0];
+  return p ? { number: p.number, name: p.name, label: seasonLabelFor(today, p.number), start: today } : null;
+}
+
 export interface UpdateDiff {
   checkedAt: string;
   counts: { heroesOnPage: number; mapsOnPage: number; heroesKnown: number; mapsKnown: number };
@@ -98,7 +136,7 @@ export interface UpdateDiff {
   roleChanges: { name: string; from: string; to: string }[];
   newMaps: { name: string; mode: string | null }[];
   absentMaps: string[];                                 // in roster.json (not retired), not in Blizzard's rates list
-  newSeason: { label: string; name: string; start: string } | null;
+  newSeason: { number: number; label: string; name: string; start: string } | null;
   season: { onPage: string | null; known: string | null };
   /** Roster heroes with no cached portrait; null when Blizzard images are off. */
   imagesMissing: number | null;
@@ -117,7 +155,7 @@ function roleChanges(roster: Roster, heroes: ParsedHero[]): UpdateDiff['roleChan
 
 export function buildDiff(
   roster: Roster, seasons: Season[],
-  page: { heroes: ParsedHero[]; maps: ParsedMap[]; season: { number: number; name: string } | null },
+  page: { heroes: ParsedHero[]; maps: ParsedMap[]; season: { number: number; name: string } | null; seasons?: { number: number; name: string }[] },
   today: string,
   imagesMissing: number | null = null,
 ): UpdateDiff {
@@ -126,13 +164,7 @@ export function buildDiff(
   const mapsOnPage = new Set(page.maps.map(m => nameKey(m.name)));
 
   const latest = seasons[seasons.length - 1];
-  const known = latest ? /S(\d+)$/.exec(latest.label) : null;
-  const knownNumber = known ? parseInt(known[1], 10) : null;
-  let newSeason: UpdateDiff['newSeason'] = null;
-  if (page.season && page.season.number !== knownNumber) {
-    const label = `${today.slice(0, 4)} S${page.season.number}`;
-    if (!seasons.some(s => s.label === label)) newSeason = { label, name: page.season.name, start: today };
-  }
+  const newSeason = detectNewSeason(seasons, page.seasons ?? (page.season ? [page.season] : []), today);
   return {
     checkedAt: new Date().toISOString(),
     counts: { heroesOnPage: page.heroes.length, mapsOnPage: page.maps.length, heroesKnown: roster.heroes.length, mapsKnown: roster.maps.length },
@@ -160,7 +192,7 @@ export async function checkForUpdates(roster: Roster, seasons: Season[], today: 
   const [heroesHtml, ratesHtml, mapsHtml] = await Promise.all([
     fetcher(BLIZZARD_URLS.heroes), fetcher(BLIZZARD_URLS.rates), fetcher(BLIZZARD_URLS.maps),
   ]);
-  return buildDiff(roster, seasons, { heroes: parseHeroes(heroesHtml), maps: parseMaps(ratesHtml), season: parseSeason(mapsHtml) }, today, imagesMissing);
+  return buildDiff(roster, seasons, { heroes: parseHeroes(heroesHtml), maps: parseMaps(ratesHtml), season: parseSeason(mapsHtml), seasons: parseSeasons(mapsHtml) }, today, imagesMissing);
 }
 
 export type { RosterHero, RosterMap };

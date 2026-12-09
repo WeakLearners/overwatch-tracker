@@ -1,12 +1,15 @@
 import { Router, Request, Response } from 'express';
 import { readRoster, writeRoster, ROLES, MAP_MODES } from '../lib/roster';
 import { SEASONS, appendSeason } from '../lib/seasons';
+import { watchView, dismissPending, clearPending, readWatch } from '../lib/seasonWatch';
 import { checkForUpdates, LayoutChangedError, nameKey, Fetcher, parsePortraits, BLIZZARD_URLS, defaultFetcher } from '../lib/blizzardUpdates';
 import { imagesEnabled, cachedHeroKeys, missingHeroImages, downloadHeroImages, BinaryFetcher, defaultBinaryFetcher } from '../lib/assets';
 
 // Roster and season reference data, plus the "Check for game updates" button.
-// GET / is what the client loads at startup. POST /check is the ONLY code path
-// that calls Blizzard, and it never writes. POST /apply writes the JSON files,
+// GET / is what the client loads at startup. POST /check calls Blizzard for the
+// button and never writes. The only other Blizzard reader is the daily season
+// check (lib/seasonWatch.ts), which records a pending season in its own file
+// and never writes seasons.json. POST /apply writes the JSON files,
 // from exactly the items the user ticked.
 const router = Router();
 
@@ -26,10 +29,25 @@ router.get('/', (_req: Request, res: Response) => {
   res.json({ ...readRoster(), seasons: SEASONS, images: imageInfo() });
 });
 
+// The daily season check's result: a pending season (or null) and the last check.
+router.get('/season-watch', (_req: Request, res: Response) => { res.json(watchView()); });
+// "Not now": hides the chip until the next check that still finds the number.
+router.post('/season-watch/dismiss', (req: Request, res: Response) => {
+  const number = Number(req.body?.number);
+  if (!Number.isInteger(number) || !dismissPending(number)) { res.status(404).json({ error: 'No pending season with that number.' }); return; }
+  res.json(watchView());
+});
+
 router.post('/check', async (_req: Request, res: Response) => {
   try {
     const roster = readRoster();
-    res.json(await checkForUpdates(roster, SEASONS, today(), fetcher, imagesEnabled() ? missingHeroImages(roster).length : null));
+    const diff = await checkForUpdates(roster, SEASONS, today(), fetcher, imagesEnabled() ? missingHeroImages(roster).length : null);
+    // Same default as the header dialog: the day the daily check first saw this season.
+    const seen = readWatch().pending;
+    if (diff.newSeason && seen && seen.number === diff.newSeason.number) {
+      diff.newSeason = { ...diff.newSeason, start: seen.firstSeen, label: `${seen.firstSeen.slice(0, 4)} S${seen.number}` };
+    }
+    res.json(diff);
   } catch (e) {
     if (e instanceof LayoutChangedError) {
       res.status(502).json({ error: 'Blizzard page layout changed — no updates read', detail: e.message });
@@ -91,7 +109,7 @@ router.post('/apply', async (req: Request, res: Response) => {
   roster.heroes = [...roster.heroes.map(x => (roleChanges.has(x.name) ? { ...x, role: roleChanges.get(x.name)! } : x)), ...newHeroes];
   roster.maps = [...roster.maps.map(m => (retire.has(m.name) ? { ...m, retired: true } : m)), ...newMaps];
   if (newHeroes.length || newMaps.length || retire.size || roleChanges.size) writeRoster(roster);
-  if (season) appendSeason(season.label!, season.start!);
+  if (season) { appendSeason(season.label!, season.start!); clearPending(); }
   let images = null;
   if (body.images === true && imagesEnabled()) {
     try {

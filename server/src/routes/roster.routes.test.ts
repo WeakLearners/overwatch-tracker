@@ -158,3 +158,28 @@ describe('roster data matches the old hard-coded shapes', () => {
     assert.equal(Object.keys(MAPS_BY_NAME).length, 31);
   });
 });
+
+describe('season watch routes', () => {
+  test('GET /season-watch and dismiss; confirming the season through /apply clears the notice; seasons.json only changes on apply', async () => {
+    const { runSeasonCheck } = await import('../lib/seasonWatch');
+    const seasonsBefore = fs.readFileSync(path.join(tmp, 'seasons.json'), 'utf8');
+    await runSeasonCheck('2026-12-09', async () => '<h3>Season 6: Chasing Shadows</h3>', SEASONS);
+    assert.equal(fs.readFileSync(path.join(tmp, 'seasons.json'), 'utf8'), seasonsBefore);
+    let r = await h.get('/api/roster/season-watch');
+    assert.equal(r.body.pending.label, '2026 S6');
+    assert.equal(r.body.pending.suggestedStart, '2026-12-09');
+    r = await h.post('/api/roster/season-watch/dismiss', { number: 6 });
+    assert.equal(r.body.pending.dismissed, true);
+    assert.equal((await h.post('/api/roster/season-watch/dismiss', { number: 9 })).status, 404);
+    // The Settings check shows the same default start as the dialog.
+    fakeBlizzard({ season: 6 });
+    assert.equal((await h.post('/api/roster/check')).body.newSeason.start, '2026-12-09');
+    r = await h.post('/api/roster/apply', { season: { label: '2026 S6', start: '2026-12-09' } });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.seasons.at(-1).label, '2026 S6');
+    assert.equal((await h.get('/api/roster/season-watch')).body.pending, null);
+    // A season-filtered read sees the new table with no restart.
+    assert.equal(SEASONS.at(-1)?.label, '2026 S6');
+    assert.equal((await h.get('/api/stats/overview?season=2026%20S6')).body.total, 0);   // known label (was unknown before apply)
+  });
+});

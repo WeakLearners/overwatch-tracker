@@ -27,6 +27,7 @@ import scoreboardsRouter from './routes/scoreboards';
 import { startScoreboardWatcher } from './lib/scoreboardWatcher';
 import { getDb } from './db/schema';
 import rosterRouter from './routes/roster';
+import { startSeasonWatch } from './lib/seasonWatch';
 import { imagesEnabled, heroesAssetDir } from './lib/assets';
 import { installExperiments } from './experiments';
 
@@ -128,4 +129,6 @@ app.listen(PORT, HOST, () => {
   // does not make a second vision call for the same file. SCOREBOARD_WATCHER=1/0 overrides.
   const watch = process.env.SCOREBOARD_WATCHER ?? (PORT === 3001 ? '1' : '0');
   if (watch === '1') startScoreboardWatcher(getDb());
+  // Daily new-season check (records only; Sean confirms in the header). SEASON_WATCH=0 turns it off.
+  if (process.env.SEASON_WATCH !== '0') startSeasonWatch();
 });
