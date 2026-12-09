@@ -11,6 +11,9 @@ describe('queue-mode helpers', () => {
     for (const m of ALL_QUEUE_MODES) assert.notEqual(isQP(m), isComp(m), m);
     assert.deepEqual([...ALL_QUEUE_MODES].filter(isQP), ['qp_role', 'qp_open']);
     assert.deepEqual([...ALL_QUEUE_MODES].filter(isOpenQueue), ['qp_open', 'comp_open']);
+    assert.deepEqual([...ALL_QUEUE_MODES], ['qp_role', 'qp_open', 'comp_role', 'comp_role_6v6', 'comp_open']);
+    assert.equal(isComp('comp_role_6v6'), true);
+    assert.equal(isStudyQueueMode('comp_role_6v6'), true);
   });
   test('qp_open earns no study credit; a missing mode reads as comp_role', () => {
     assert.equal(isStudyQueueMode('qp_open'), false);
@@ -28,6 +31,11 @@ describe('a qp_open match is not competitive', () => {
   test('the study SQL fragment drops it', () => {
     insertMatch(h.db, { date: '2026-09-12', hero: 'Ashe', role: 'DPS', win: 1, queue_mode: 'qp_open' });
     insertMatch(h.db, { date: '2026-09-12', hero: 'Ashe', role: 'DPS', win: 1, queue_mode: 'comp_open' });
+    const n = (h.db.prepare(`SELECT COUNT(*) n FROM matches m WHERE ${IS_COMP_SQL}`).get() as { n: number }).n;
+    assert.equal(n, 1);
+  });
+  test('a comp_role_6v6 match is competitive in the study SQL', () => {
+    insertMatch(h.db, { date: '2026-09-12', hero: 'Ashe', role: 'DPS', win: 1, queue_mode: 'comp_role_6v6' });
     const n = (h.db.prepare(`SELECT COUNT(*) n FROM matches m WHERE ${IS_COMP_SQL}`).get() as { n: number }).n;
     assert.equal(n, 1);
   });

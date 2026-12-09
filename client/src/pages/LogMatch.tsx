@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { checkSensChange } from '../components/SensChangeModal';
-import { isQP as isQPMode, isOpenQueue, activeMapNames, HEROES, MAPS, ROLE_COLORS, ROLE_PILL_CLASS, ROLE_PILL_CLASS_DARK, TYPE_COLORS, QueueMode, QUEUE_MODES, QUEUE_MODE_COLORS, QUEUE_MODE_SEL_RGB, MODE_WASH_CLASS, MODE_COMPACT, OLDEST_DASH_FADE_STYLE, isAccount, rankLabel, clampRank } from '../types';
+import { ladderFor, ladderSlotOf } from '../lib/ladder';
+import { isQP as isQPMode, isOpenQueue, activeMapNames, HEROES, MAPS, ROLE_COLORS, ROLE_PILL_CLASS, ROLE_PILL_CLASS_DARK, TYPE_COLORS, QueueMode, QUEUE_MODES, QUEUE_MODE_COLORS, QUEUE_MODE_SEL_RGB, MODE_WASH_CLASS, MODE_COMPACT, OLDEST_DASH_FADE_STYLE, isAccount, rankLabel, clampRank, type PlayRole } from '../types';
 import { useMatch } from '../contexts/MatchContext';
 import { useDeathBuffer } from '../contexts/DeathBufferContext';
 import { revalidateRec, shownAdvisorPick } from '../contexts/AdvisorContext';
@@ -237,7 +238,7 @@ function TodayMatchEditForm({ match, heroCounts, mapCounts, onDone }: {
         });
         if (!rr.ok) throw new Error('Failed');
         const fix = await rr.json();
-        if (isAccount(fix.account) && (fix.role === 'DPS' || fix.role === 'Support')) {
+        if (isAccount(fix.account) && (fix.role === 'DPS' || fix.role === 'Support' || fix.role === 'DPS6' || fix.role === 'Support6')) {
           applyRankFix(fix.account, fix.role, fix.rank, fix.latestEnd);
         }
       }
@@ -432,7 +433,7 @@ function TodayMatchEditForm({ match, heroCounts, mapCounts, onDone }: {
             </div>
           )}
           {rankOutcome !== origOutcome && (
-            <p className="text-[10px] text-[var(--faint)] mt-1">Later games on {match.account ?? 'this account'} {match.queue_mode === 'comp_open' ? 'Open' : match.role}, and the live rank, shift to match.</p>
+            <p className="text-[10px] text-[var(--faint)] mt-1">Later games on {match.account ?? 'this account'} {ladderSlotOf(match.queue_mode, match.role)}, and the live rank, shift to match.</p>
           )}
         </div>
       )}
@@ -1194,7 +1195,7 @@ export default function LogMatch() {
       // A rank-page match left the drum alone, so playerRank is not its end rank: leave rankAtLastLog as is.
       // Selector left on another ladder than the logged hero's (comp role queue): the server recorded the hero's own ladder.
       // The selector ladder did not play, so hand its drum back to where it stood and leave its last-log rank alone.
-      const wrongLadder = !isQP && !isPlacement && !rankFromPage && queueMode === 'comp_role' && !!heroRole && heroRole !== ladder;
+      const wrongLadder = !isQP && !isPlacement && !rankFromPage && (queueMode === 'comp_role' || queueMode === 'comp_role_6v6') && !!heroRole && ladderFor(queueMode, heroRole as PlayRole) !== ladder;
       if (wrongLadder) { if (rankAtLastLog != null && playerRank !== rankAtLastLog) setPlayerRank(rankAtLastLog); }
       else if (!isQP && !rankFromPage) commitRankAtLastLog(isPlacement ? null : playerRank);
       // The server wrote player_ranks (syncLadderRank), also when the rank came from the rank page. Re-read it so the

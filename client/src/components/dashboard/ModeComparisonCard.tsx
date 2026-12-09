@@ -1,5 +1,5 @@
 import { memo, useState, useEffect } from 'react';
-import { ModeComparison, QueueMode, QUEUE_MODES, QUEUE_MODE_COLORS, QUEUE_MODE_SEL_RGB } from '../../types';
+import { ModeComparison, QueueMode, QUEUE_MODES, QUEUE_MODE_COLORS, QUEUE_MODE_SEL_RGB, isQP } from '../../types';
 import { useTodayHeroCounts, withHeroCount } from '../../hooks/useHeroCounts';
 import AnimatedNumber from '../AnimatedNumber';
 import ModeWatermark from '../ModeWatermark';
@@ -12,13 +12,15 @@ type LastLog = { mode: QueueMode; win: boolean; seq: number } | null;
 
 // A single mode tile. Doubles as the queue-mode selector and plays the win/loss
 // flash overlay when a match is logged under its mode.
-function ModeTile({ meta, m, selected, onSelect, openHero, lastLog }: {
+function ModeTile({ meta, m, selected, onSelect, openHero, lastLog, spanClass }: {
   meta: ModeMeta;
   m: ModeComparison | undefined;
   selected: boolean;
   onSelect: () => void;
   openHero: (h: string) => void;
   lastLog: LastLog;
+  /** Column span in the five-tile grid (full static class string); empty for 2-4 tiles. */
+  spanClass: string;
 }) {
   const [flash, setFlash] = useState<null | 'win' | 'loss'>(null);
   const heroCounts = useTodayHeroCounts();
@@ -45,7 +47,7 @@ function ModeTile({ meta, m, selected, onSelect, openHero, lastLog }: {
       // added here because the tile had none and .is-selected sets a colour,
       // which paints nothing without one.
       style={selected ? ({ '--sel': QUEUE_MODE_SEL_RGB[meta.value] } as React.CSSProperties) : undefined}
-      className={`relative overflow-hidden text-left chamfer p-4 border-2 transition-all duration-200 ${selected ? `is-selected mode-fill` : `border-transparent hover:border-[var(--card-border-hover)] ${c.tileDim}`}`}
+      className={`relative overflow-hidden text-left chamfer p-4 border-2 transition-all duration-200 ${spanClass} ${selected ? `is-selected mode-fill` : `border-transparent hover:border-[var(--card-border-hover)] ${c.tileDim}`}`}
     >
       {/* 10% larger than the other (selector) watermarks — these tiles are bigger.
           Opacity is left at the component default (15%) even when selected —
@@ -144,7 +146,12 @@ const TILE_GRID: Record<number, string> = {
   2: 'grid grid-cols-1 sm:grid-cols-2 gap-3',
   3: 'grid grid-cols-1 sm:grid-cols-3 gap-3',
   4: 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3',
+  // Five: Quickplay (2 tiles, 3 columns each) on row one, Competitive (3 tiles, 2 columns each) on row two. No orphan.
+  5: 'grid grid-cols-1 sm:grid-cols-6 gap-3',
 };
+// Five-tile spans, by family (design 2026-12-09).
+const FIVE_SPAN_QP = 'sm:col-span-3';
+const FIVE_SPAN_COMP = 'sm:col-span-2';
 
 const ModeComparisonCard = memo(function ModeComparisonCard({ data }: { data: ModeComparison[] }) {
   const { openHero } = useHeroDrawer();
@@ -162,6 +169,7 @@ const ModeComparisonCard = memo(function ModeComparisonCard({ data }: { data: Mo
           <ModeTile
             key={meta.value}
             meta={meta}
+            spanClass={playModes.length === 5 ? (isQP(meta.value) ? FIVE_SPAN_QP : FIVE_SPAN_COMP) : ''}
             m={byMode[meta.value]}
             selected={meta.value === queueMode}
             onSelect={() => {

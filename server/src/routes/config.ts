@@ -64,7 +64,7 @@ function hasStoredConfig(db: ReturnType<typeof getDb>): boolean {
 // Stored as JSON in user_config. No stored choice reads as a default: a database that already holds a
 // setup row (Sean's) keeps today's look, a brand-new install (no row) shows everything, because the
 // app cannot guess before there is data. Fixed display order, never the stored order.
-const SEAN_MODES = ['qp_role', 'comp_role', 'comp_open'];
+const SEAN_MODES = ['qp_role', 'comp_role', 'comp_open']; // Sean ticks comp_role_6v6 himself in Settings
 const SEAN_ROLES = ['DPS', 'Support'];
 function currentPlay(db: ReturnType<typeof getDb>): { playModes: string[]; playRoles: string[] } {
   const row = db.prepare('SELECT play_modes, play_roles FROM user_config WHERE user_id = :user_id')

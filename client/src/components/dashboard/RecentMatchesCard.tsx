@@ -1,4 +1,5 @@
 import { memo, useMemo, useState } from 'react';
+import type { RankRole } from '../../lib/ladder';
 import { format, parseISO } from 'date-fns';
 import { TrendPoint, RANK_TIER_RGB, rankLabel, isAccount, ACCOUNTS, Account } from '../../types';
 import AnimatedNumber from '../AnimatedNumber';
@@ -543,8 +544,8 @@ const RecentMatchesCard = memo(function RecentMatchesCard({ trends, tilt, accoun
                         transform: m.up
                           ? `translate(-50%, -100%) translateY(${-1 - outward}px)`
                           : `translate(-50%, ${1 + outward}px)`,
-                        color: m.account && isAccount(m.account) && (m.role === 'DPS' || m.role === 'Support' || m.role === 'Tank' || m.role === 'Open')
-                          ? RANK_SERIES_COLOR[m.account][m.role]
+                        color: m.account && isAccount(m.account) && m.role in RANK_SERIES_COLOR[m.account]
+                          ? RANK_SERIES_COLOR[m.account][m.role as RankRole]
                           : 'var(--faint)',
                         // The sign carries a surface-coloured halo, so it stays
                         // legible over a candle in either theme.
@@ -581,9 +582,9 @@ const RecentMatchesCard = memo(function RecentMatchesCard({ trends, tilt, accoun
                   ))}
                 </div>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[9px] leading-none text-[var(--faint)] mt-2" data-inspect-id="dash-rank-strip-legend">
-                  {/* Open ladders stay out of the legend until they have a rank;
-                      four empty "(no data)" entries would only add noise. */}
-                  {visibleSeries.filter(s => (s.role !== 'Open' && s.role !== 'Tank') || s.steps.length > 0).map(s => {
+                  {/* Open, Tank and 6v6 ladders stay out of the legend until they have a rank;
+                      empty "(no data)" entries would only add noise. */}
+                  {visibleSeries.filter(s => s.role === 'DPS' || s.role === 'Support' || s.steps.length > 0).map(s => {
                     const has = s.steps.length > 0;
                     return (
                       <span key={`rank-legend-${s.account}-${s.role}`} className="inline-flex items-center gap-1">

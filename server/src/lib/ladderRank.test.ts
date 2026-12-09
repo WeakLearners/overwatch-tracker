@@ -5,7 +5,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { getDb, closeDb } from '../db/schema';
-import { syncLadderRank } from './ladderRank';
+import { syncLadderRank, ladderSlot } from './ladderRank';
 
 describe('syncLadderRank on a temp DB', () => {
   let db: ReturnType<typeof getDb>; let tmp: string;
@@ -30,6 +30,15 @@ describe('syncLadderRank on a temp DB', () => {
     db.prepare(`UPDATE matches SET player_rank = 13 WHERE id = ?`).run(old);
     assert.equal(syncLadderRank(db, old), false);
     assert.equal(live('Jinx', 'DPS'), 15);
+  });
+  test('6v6 role queue writes its own slot per role, apart from the 5v5 role slot and Open', () => {
+    db.prepare(`INSERT INTO player_ranks (account, role, rank) VALUES ('Jinx', 'DPS', 14)`).run();
+    assert.equal(syncLadderRank(db, add({ queue: 'comp_role_6v6', role: 'DPS', rank: 20 })), true);
+    assert.equal(live('Jinx', 'DPS6'), 20);
+    assert.equal(live('Jinx', 'DPS'), 14, '5v5 DPS slot untouched');
+    assert.equal(live('Jinx', 'Open'), undefined);
+    assert.notEqual(ladderSlot('comp_role_6v6', 'DPS'), ladderSlot('comp_role', 'DPS'));
+    assert.notEqual(ladderSlot('comp_role_6v6', 'DPS'), ladderSlot('comp_open', 'DPS'));
   });
   test('open queue writes the Open slot, not the role slot; quick play writes nothing', () => {
     assert.equal(syncLadderRank(db, add({ queue: 'comp_open', role: 'DPS', rank: 16 })), true);

@@ -150,6 +150,9 @@
   .mode-wash-comp_role {
     background-image: linear-gradient(to bottom right, rgb(239 68 68 / 0.16), rgb(239 68 68 / 0.05), transparent);
   }
+  .mode-wash-comp_role_6v6 {
+    background-image: linear-gradient(to bottom right, rgb(239 68 68 / 0.16), rgb(239 68 68 / 0.05), transparent);
+  }
   .mode-wash-comp_open {
     background-image: linear-gradient(to bottom right, rgb(239 68 68 / 0.16), rgb(239 68 68 / 0.05), transparent);
   }

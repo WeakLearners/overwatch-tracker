@@ -18,7 +18,7 @@ import { isQP } from './queueMode';
 // with no aim stats row counts 0 until then (shown as "waiting for Aim Stats").
 //
 // Roster rule (fixed, stated here and on the trial card):
-//   data    matches with queue_mode comp_role or comp_open, crashed = 0, played in the last
+//   data    matches with queue_mode comp_role, comp_role_6v6 or comp_open, crashed = 0, played in the last
 //           12 months (matches.date >= today - 365 days). A hero is matches.hero (the
 //           starting hero) and its role is matches.role.
 //   p0      Sean's overall comp win rate over that same window.
@@ -81,7 +81,7 @@ export function chooseRoster(windowed: HeroStat[], allTime: HeroStat[], p0: numb
   return out;
 }
 
-const COMP = `m.queue_mode IN ('comp_role', 'comp_open') AND m.crashed = 0`;
+const COMP = `m.queue_mode IN ('comp_role', 'comp_role_6v6', 'comp_open') AND m.crashed = 0`;
 
 function heroStats(db: Db, sinceDate: string | null): HeroStat[] {
   return db.prepare(`

@@ -10,6 +10,7 @@
 // groups); the means, shares and rank figures are descriptive.
 import type { DatabaseSync } from 'node:sqlite';
 import { makeFinding, FINDING_MIN_N, type Finding } from './finding';
+import { ladderSlotSql } from './ladderRank';
 
 /** A rank row whose rank_int is more than this far from BOTH neighbours is treated as an OCR misread. */
 export const RANK_JUMP_LIMIT = 3;
@@ -72,7 +73,7 @@ function loadMatchBoards(db: DatabaseSync): MatchBoard[] {
   const boards = db.prepare(`
     SELECT s.id AS board_id, s.match_id, m.date, m.win, m.role
     FROM match_scoreboards s JOIN matches m ON m.id = s.match_id
-    WHERE COALESCE(m.queue_mode, 'comp_role') IN ('comp_role', 'comp_open') AND COALESCE(m.crashed, 0) = 0
+    WHERE COALESCE(m.queue_mode, 'comp_role') IN ('comp_role', 'comp_role_6v6', 'comp_open') AND COALESCE(m.crashed, 0) = 0
       AND (s.page_type = 'teams' OR s.page_type IS NULL)
       AND EXISTS (SELECT 1 FROM scoreboard_rows r WHERE r.scoreboard_id = s.id AND r.team = 'us' AND r.is_self = 1)
     ORDER BY s.id DESC
@@ -117,12 +118,12 @@ function sideStats(ms: MatchBoard[]): SideStats {
 function computeRank(db: DatabaseSync): RankTrend {
   const raw = db.prepare(`
     SELECT s.id AS board_id, s.match_id, m.date, m.time, COALESCE(m.account, '') AS account,
-           CASE WHEN m.queue_mode = 'comp_open' THEN 'Open' ELSE m.role END AS slot,
+           ${ladderSlotSql('m.queue_mode', 'm.role')} AS slot,
            k.rank_int, k.delta_pct, k.result
     FROM scoreboard_ranks k
     JOIN match_scoreboards s ON s.id = k.scoreboard_id
     JOIN matches m ON m.id = s.match_id
-    WHERE COALESCE(m.queue_mode, 'comp_role') IN ('comp_role', 'comp_open') AND COALESCE(m.crashed, 0) = 0
+    WHERE COALESCE(m.queue_mode, 'comp_role') IN ('comp_role', 'comp_role_6v6', 'comp_open') AND COALESCE(m.crashed, 0) = 0
     ORDER BY s.id DESC
   `).all() as { board_id: number; match_id: number; date: string; time: string | null; account: string; slot: string; rank_int: number | null; delta_pct: number | null; result: string | null }[];
   const byMatch = new Map<number, (typeof raw)[number]>();

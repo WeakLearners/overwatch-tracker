@@ -1,8 +1,8 @@
 // One source of truth for a ladder's live rank (player_ranks).
 //
 // A ladder is account + slot, where slot is the role in Role Queue and 'Open'
-// in Open Queue (the same key the client's ladderFor builds). Only competitive
-// matches (comp_role, comp_open) belong to a ladder. The live rank is the
+// in Open Queue, and the role plus '6' (Tank6) in 6v6 Role Queue (the same key the client's ladderFor builds). Only competitive
+// matches (comp_role, comp_role_6v6, comp_open) belong to a ladder. The live rank is the
 // player_rank of the newest comp match on the slot, so every path that can
 // set matches.player_rank calls this afterwards. It never moves the rank from
 // an older match, and it leaves the hand-set drum alone when the newest
@@ -11,7 +11,16 @@ import type { DatabaseSync } from 'node:sqlite';
 import { isComp, COMP_SQL } from './queueMode';
 
 /** SQL for a match's ladder slot. Matches share this with the rank-outcome walk. */
-export const LADDER_SLOT_SQL = `CASE WHEN queue_mode = 'comp_open' THEN 'Open' ELSE role END`;
+export const LADDER_SLOT_SQL = ladderSlotSql('queue_mode', 'role');
+
+/** Slot of a ladder, in JS. Mirrors ladderSlotSql: 'Open', a role ('Tank'), or a 6v6 Role Queue role ('Tank6'). */
+export function ladderSlot(queueMode: string | null | undefined, role: string): string {
+  return queueMode === 'comp_open' ? 'Open' : queueMode === 'comp_role_6v6' ? `${role}6` : role;
+}
+/** SQL for a match's ladder slot. Pass the column expressions ('m.queue_mode', 'm.role') when the row is aliased. */
+export function ladderSlotSql(queueCol: string, roleCol: string): string {
+  return `CASE WHEN ${queueCol} = 'comp_open' THEN 'Open' WHEN ${queueCol} = 'comp_role_6v6' THEN ${roleCol} || '6' ELSE ${roleCol} END`;
+}
 
 /** Move player_ranks to this match's player_rank when it is the newest comp match on its ladder. Returns true when player_ranks changed. */
 export function syncLadderRank(db: DatabaseSync, matchId: number | bigint | string): boolean {
@@ -69,7 +78,7 @@ export function resolveMatchRank(db: DatabaseSync, m: {
   const sent = { player_rank: m.player_rank ?? null, player_rank_start: m.player_rank_start ?? null, corrected: false };
   const qm = m.queue_mode ?? 'comp_role';
   if (typeof m.rank_ladder !== 'string' || m.placement || !isComp(qm) || !m.role) return sent;
-  const slot = qm === 'comp_open' ? 'Open' : m.role;
+  const slot = ladderSlot(qm, m.role);
   if (m.rank_ladder === slot) return sent;
   const cur = (db.prepare('SELECT rank FROM player_ranks WHERE account = ? AND role = ?').get(m.account ?? '', slot) as { rank: number | null } | undefined)?.rank ?? null;
   if (cur == null) return { player_rank: null, player_rank_start: null, corrected: true };

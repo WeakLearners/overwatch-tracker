@@ -33,20 +33,20 @@ export function isStudyQueueMode(queueMode: string | null | undefined): boolean 
 // statement). Every query that interpolates this must alias the joined
 // matches row as `m`. Kept textually identical to isStudyQueueMode on
 // purpose — if one changes, the other must too.
-export const IS_COMP_SQL = "COALESCE(m.queue_mode, 'comp_role') IN ('comp_role', 'comp_open')";
+export const IS_COMP_SQL = "COALESCE(m.queue_mode, 'comp_role') IN ('comp_role', 'comp_role_6v6', 'comp_open')";
 
 // ── Queue-mode families (OW-0019) ───────────────────────────────────────────
-// Four modes: Quickplay Role/Open, Competitive Role/Open. Every "is this QP?"
+// Five modes: Quickplay Role/Open 6v6, Competitive Role/Role 6v6/Open 6v6. Every "is this QP?"
 // test goes through isQP/isComp: a bare `!== 'qp_role'` counts a Quickplay
 // Open match as competitive. Mirrored on the client (client/src/types/index.ts).
-export const ALL_QUEUE_MODES = ['qp_role', 'qp_open', 'comp_role', 'comp_open'] as const;
+export const ALL_QUEUE_MODES = ['qp_role', 'qp_open', 'comp_role', 'comp_role_6v6', 'comp_open'] as const;
 export type QueueMode = (typeof ALL_QUEUE_MODES)[number];
 export const isQP = (m: string | null | undefined): boolean => m === 'qp_role' || m === 'qp_open';
-export const isComp = (m: string | null | undefined): boolean => m === 'comp_role' || m === 'comp_open';
+export const isComp = (m: string | null | undefined): boolean => m === 'comp_role' || m === 'comp_role_6v6' || m === 'comp_open';
 /** Open queue: no role lock, so no role pick. */
 export const isOpenQueue = (m: string | null | undefined): boolean => m === 'qp_open' || m === 'comp_open';
 /** SQL for "competitive", on an unaliased matches row. */
-export const COMP_SQL = "queue_mode IN ('comp_role', 'comp_open')";
+export const COMP_SQL = "queue_mode IN ('comp_role', 'comp_role_6v6', 'comp_open')";
 /** SQL for "Quickplay", on an unaliased matches row. */
 export const QP_SQL = "queue_mode IN ('qp_role', 'qp_open')";
 /** Player roles, in the fixed display order everywhere (OW-0019). */

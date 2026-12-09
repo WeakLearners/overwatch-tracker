@@ -45,7 +45,7 @@ export interface RoleClock {
 
 export interface RoleTimers { thresholdMin: number; roles: RoleClock[] }
 
-/** The newest comp role-queue match (queue_mode comp_role): its matches.role and the roles whose clock it reset. */
+/** The newest comp role-queue match (queue_mode comp_role or comp_role_6v6): its matches.role and the roles whose clock it reset. */
 export interface LastRoleQueueMatch { role: string; resetRoles: TimerRole[] }
 
 const isComp = (m: RoleTimerMatch) => (m.queue_mode ?? '').startsWith('comp');
@@ -86,7 +86,7 @@ export function replayRoleTimers(matches: RoleTimerMatch[], avgMatchMin: number)
         resetRoles.push(role);
       }
     }
-    if (m.queue_mode === 'comp_role') lastRoleQueue = { role: m.role, resetRoles };
+    if (m.queue_mode === 'comp_role' || m.queue_mode === 'comp_role_6v6') lastRoleQueue = { role: m.role, resetRoles };
   }
 
   const timers: RoleTimers = {

@@ -343,7 +343,7 @@ export const FIELD_REGISTRY: FieldEntry[] = [
     defaultOn: true,
     // Competitive only — LogMatch.tsx hides this control outright on
     // Quick Play (`!isQP`), since QP never moves the ladder.
-    appliesTo: { modes: ['comp_role', 'comp_open'] },
+    appliesTo: { modes: ['comp_role', 'comp_role_6v6', 'comp_open'] },
   },
   // Phase 2 group 4: lobby_low + lobby_high. The actual editable control
   // (LobbyRangeSlider) lives on Prematch.tsx, not LogMatch.tsx — LogMatch
@@ -369,7 +369,7 @@ export const FIELD_REGISTRY: FieldEntry[] = [
     // grep across client/src; it's write-only pending a future study.
     feedsCards: [],
     defaultOn: true,
-    appliesTo: { modes: ['comp_role', 'comp_open'] },
+    appliesTo: { modes: ['comp_role', 'comp_role_6v6', 'comp_open'] },
   },
   // Phase 2 group 5: feel, per hero (match_heroes.feel — see schema.ts's
   // own comment: "perceived sens speed... the fulcrum the sens study

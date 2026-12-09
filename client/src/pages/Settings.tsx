@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useFieldConfig } from '../contexts/FieldConfigContext';
-import { QUEUE_MODES, ALL_ROLES } from '../types';
+import { QUEUE_MODES, ALL_ROLES, isQP } from '../types';
 import PageHeader from '../components/PageHeader';
 import GameUpdateCheck from '../components/GameUpdateCheck';
 import ScoreboardInbox from '../components/ScoreboardInbox';
@@ -141,8 +141,14 @@ function WhatYouPlay({ modes, roles, onChange }: {
         <span className="text-xs text-[var(--faint-2)]">pages show only these · history keeps every match</span>
       </div>
       <div className="text-[10px] uppercase tracking-wider text-[var(--muted)] mb-2">Modes</div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-0 sm:gap-y-2" data-inspect-id="settings-play-modes">
-        {QUEUE_MODES.map(m => box('modes', modes, modeValues, m.value, m.label, m.value))}
+      {/* Two fixed columns, so all five always show in the same place: Quickplay (2), Competitive (3). */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6" data-inspect-id="settings-play-modes">
+        <div className="flex flex-col gap-y-2">
+          {QUEUE_MODES.filter(m => isQP(m.value)).map(m => box('modes', modes, modeValues, m.value, m.label, m.value))}
+        </div>
+        <div className="flex flex-col gap-y-2">
+          {QUEUE_MODES.filter(m => !isQP(m.value)).map(m => box('modes', modes, modeValues, m.value, m.label, m.value))}
+        </div>
       </div>
       <div className="text-[10px] uppercase tracking-wider text-[var(--muted)] mb-2 mt-4">Roles</div>
       <div className="flex gap-6" data-inspect-id="settings-play-roles">

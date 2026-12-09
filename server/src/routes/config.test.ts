@@ -256,7 +256,7 @@ describe('playModes and playRoles (OW-0019)', () => {
 
   test('a new install (no saved row) shows every mode and role', async () => {
     const r = await h.get('/api/config');
-    assert.deepEqual(r.body.playModes, ['qp_role', 'qp_open', 'comp_role', 'comp_open']);
+    assert.deepEqual(r.body.playModes, ['qp_role', 'qp_open', 'comp_role', 'comp_role_6v6', 'comp_open']);
     assert.deepEqual(r.body.playRoles, ['Tank', 'DPS', 'Support']);
   });
 
@@ -278,6 +278,12 @@ describe('playModes and playRoles (OW-0019)', () => {
     assert.deepEqual(r.body.playRoles, ['Tank', 'Support']);
   });
 
+  test('a saved play_modes list accepts comp_role_6v6, in the fixed order', async () => {
+    const put = await h.put('/api/config', { enabledCategories: cats, playModes: ['comp_open', 'comp_role_6v6', 'qp_role'] });
+    assert.equal(put.status, 200);
+    assert.deepEqual(put.body.playModes, ['qp_role', 'comp_role_6v6', 'comp_open']);
+  });
+
   test('an empty list, an unknown value or a non-array is refused with a message', async () => {
     for (const body of [{ playModes: [] }, { playRoles: [] }, { playModes: ['stadium'] }, { playRoles: ['Flex'] }, { playModes: 'qp_open' }]) {
       const r = await h.put('/api/config', { enabledCategories: cats, ...body });
@@ -289,7 +295,7 @@ describe('playModes and playRoles (OW-0019)', () => {
   test('the first-run preset stores every mode and role', async () => {
     await h.post('/api/config/preset', { preset: 'casual' });
     const r = await h.get('/api/config');
-    assert.equal(r.body.playModes.length, 4);
+    assert.equal(r.body.playModes.length, 5);
     assert.equal(r.body.playRoles.length, 3);
   });
 });

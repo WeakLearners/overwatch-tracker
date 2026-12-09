@@ -5,7 +5,7 @@
 // Spec: projects/overwatch-lab/auto/winrate-decline-2026-11-08.md section 7.
 //
 // Rules fixed in advance (no cut date is searched):
-//   - Comp only (comp_role, comp_open). Crashed games count: they have a result.
+//   - Comp only (comp_role, comp_role_6v6, comp_open). Crashed games count: they have a result.
 //   - Window = the last HABITS_WINDOW comp matches, ordered by date, time, id.
 //   - Every group needs HABITS_MIN_GROUP matches, else the row is "thin".
 //   - Verdicts come from makeFinding. Bonferroni runs over the HABITS_GROUPS
@@ -56,7 +56,7 @@ export interface HabitMatch {
 export function loadHabitMatches(db: DatabaseSync): HabitMatch[] {
   const rows = db.prepare(
     `SELECT id, date, time, hero, win, queue_mode FROM matches
-     WHERE queue_mode IN ('comp_role', 'comp_open') ORDER BY date, time, id`,
+     WHERE queue_mode IN ('comp_role', 'comp_role_6v6', 'comp_open') ORDER BY date, time, id`,
   ).all() as unknown as HabitMatch[];
   const mins = db.prepare('SELECT match_id, hero, duration_min FROM aim_stats_heroes WHERE duration_min > 0')
     .all() as unknown as { match_id: number; hero: string; duration_min: number }[];

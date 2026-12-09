@@ -326,7 +326,7 @@ router.get('/recommend', withReplica(async (req: Request, res: Response, db) => 
     map,
     game_type: mapCtx.game_type,
     queue_mode: mode,
-    queue_mode_label: mode === 'comp_open' ? '6v6 Open Queue (no role lock)' : mode === 'qp_open' ? 'Quick Play Open Queue (6v6, no role lock)' : mode === 'qp_role' ? 'Quick Play Role Queue (5v5)' : 'Competitive Role Queue (5v5)',
+    queue_mode_label: mode === 'comp_role_6v6' ? 'Competitive Role Queue (6v6)' : mode === 'comp_open' ? '6v6 Open Queue (no role lock)' : mode === 'qp_open' ? 'Quick Play Open Queue (6v6, no role lock)' : mode === 'qp_role' ? 'Quick Play Role Queue (5v5)' : 'Competitive Role Queue (5v5)',
   };
   for (const role of ADVISOR_ROLES) {
     const primary = roleInfo[role].primary;

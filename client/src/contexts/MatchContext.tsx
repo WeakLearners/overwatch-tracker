@@ -167,7 +167,7 @@ interface MatchContextValue {
   applyRankFix: (a: Account, r: RankRole, rank: number | null, latestEnd: number | null) => void;
   setPlayerRank: (r: number | null) => void;
   /** Which rank slot is live per account: a role, or 'Open' in Open Queue. */
-  ladder: 'Tank' | 'DPS' | 'Support' | 'Open';
+  ladder: RankRole;
   /** This ladder is in placements: the game shows no rank or lobby range, so
    *  matches log none (and are flagged) instead of a stale last-season rank. */
   placement: boolean;

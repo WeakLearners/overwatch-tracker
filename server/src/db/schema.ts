@@ -87,7 +87,7 @@ function initSchema(db: DatabaseSync) {
     db.exec(`ALTER TABLE matches ADD COLUMN deaths TEXT`);
   }
 
-  // queue_mode: 'qp_role' | 'qp_open' | 'comp_role' | 'comp_open' (qp_open added OW-0019).
+  // queue_mode: 'qp_role' | 'qp_open' | 'comp_role' | 'comp_role_6v6' | 'comp_open' (qp_open added OW-0019).
   // Backfill existing rows as 'comp_role' — that was the only mode played before this column existed.
   if (!cols.find(c => c.name === 'queue_mode')) {
     db.exec(`ALTER TABLE matches ADD COLUMN queue_mode TEXT`);

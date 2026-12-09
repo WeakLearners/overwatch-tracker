@@ -1,10 +1,11 @@
+import { ladderSlotOf, type RankRole } from './ladder';
 import { isQP, TrendPoint, rankTier, RANK_TIERS, ACCOUNTS, Account, RANK_MIN, RANK_MAX } from '../types';
 
 export const RANK_H = 120;
 /** Height of one tier band in a rank panel. A panel is (tiers touched) x TIER_PX tall. */
 export const TIER_PX = 40;
 
-export type RankRole = 'Tank' | 'DPS' | 'Support' | 'Open';
+export type { RankRole };
 export type RankStep = { x: number; y: number };
 export type RankSeries = { account: Account; role: RankRole; color: string; steps: RankStep[]; current: boolean };
 
@@ -132,7 +133,7 @@ export function computeTrendsDerived(trends: TrendPoint[] | null) {
       // one. A competitive Open queue match reads "Open", not its hero role.
       const lineupCounts = new Map<string, number>();
       for (const g of games) {
-        const who = `${g.account ?? 'no account'} ${g.queue_mode === 'comp_open' ? 'Open' : g.role}`;
+        const who = `${g.account ?? 'no account'} ${g.queue_mode === 'comp_open' ? 'Open' : g.queue_mode === 'comp_role_6v6' ? `${g.role} 6v6` : g.role}`;
         lineupCounts.set(who, (lineupCounts.get(who) ?? 0) + 1);
       }
       const lineups = [...lineupCounts].map(([who, n]) => (n > 1 ? `${who} ×${n}` : who)).join(', ');
@@ -291,7 +292,7 @@ export function computeTrendsDerived(trends: TrendPoint[] | null) {
   // after it.
   // The ladder a match belongs to: Open Queue has one combined rank per
   // account, so its rows never join a role's line or marks, and vice versa.
-  const ladderOf = (g: TrendPoint): string => (g.queue_mode === 'comp_open' ? 'Open' : g.role);
+  const ladderOf = (g: TrendPoint): string => ladderSlotOf(g.queue_mode, g.role);
   const tierMarks: TierMark[] = (() => {
     const out: TierMark[] = [];
     for (const g of trends ?? []) {
@@ -321,8 +322,9 @@ export function computeTrendsDerived(trends: TrendPoint[] | null) {
   // uppercase (Jinx+Support -> "JS"). No account on record (the 7 ranked
   // rows logged before this column existed) falls back to the role initial
   // alone, since that's all there is to say.
+  // A 6v6 Role Queue slot ('Tank6') gets the 6 appended: "JT6".
   const drumLabel = (account: string | null, role: string) =>
-    (account ? account[0].toUpperCase() : '') + role[0].toUpperCase();
+    (account ? account[0].toUpperCase() : '') + role[0].toUpperCase() + (role.endsWith('6') ? '6' : '');
   // A day can now carry several crossings. Marks pointing the same way on
   // the same day would land on top of each other, so each successive one
   // (in the same stable sorted-key order used to build tierMarks) is pushed
@@ -349,8 +351,10 @@ export function computeTrendsDerived(trends: TrendPoint[] | null) {
   //
   // DPS and Support are the ladders Sean tracks. Tank (OW-0019) draws a line only once a Tank match
   // carries a rank, and Open only once Open has data (the legend filters both on steps).
-  const RANK_ROLES = ['DPS', 'Support', 'Tank', 'Open'] as const;
+  const RANK_ROLES = ['DPS', 'Support', 'Tank', 'Open', 'DPS6', 'Support6', 'Tank6'] as const;
 
+  // 6v6 Role Queue slots (DPS6, Support6, Tank6) take the opposite hue of their 5v5 role as a stopgap;
+  // their final style needs its own design-lead spec. They draw only once they have data.
   // Four hues per account panel, at least 65 degrees apart within the panel, at
   // matched chroma. Deliberately NOT from the tier palette: Sean, 2026-09-26,
   // rejected that palette twice here because it is mostly golds, browns and
@@ -358,10 +362,10 @@ export function computeTrendsDerived(trends: TrendPoint[] | null) {
   // near the DPS hue).
   const hue = (h: number, l = 0.72) => `oklch(${l} 0.19 ${h})`;
   const RANK_SERIES_COLOR: Record<Account, Record<RankRole, string>> = {
-    Pinx: { DPS: hue(255),  Support: hue(100, 0.86), Open: hue(170, 0.8), Tank: hue(30, 0.7) }, // blue / yellow
-    Jinx: { DPS: hue(340),  Support: hue(145, 0.78), Open: hue(230, 0.62), Tank: hue(80, 0.7) }, // magenta / green
-    Winx: { DPS: hue(60),   Support: hue(295), Open: hue(315, 0.62), Tank: hue(135, 0.62) },       // orange / violet
-    Linx: { DPS: hue(200, 0.78), Support: hue(25, 0.66), Open: hue(120, 0.62), Tank: hue(270, 0.6) }, // cyan / red
+    Pinx: { DPS: hue(255),  Support: hue(100, 0.86), Open: hue(170, 0.8), Tank: hue(30, 0.7), DPS6: hue(75), Support6: hue(280, 0.86), Tank6: hue(210, 0.7) }, // blue / yellow
+    Jinx: { DPS: hue(340),  Support: hue(145, 0.78), Open: hue(230, 0.62), Tank: hue(80, 0.7), DPS6: hue(160), Support6: hue(325, 0.78), Tank6: hue(260, 0.7) }, // magenta / green
+    Winx: { DPS: hue(60),   Support: hue(295), Open: hue(315, 0.62), Tank: hue(135, 0.62), DPS6: hue(240), Support6: hue(115), Tank6: hue(315, 0.62) },       // orange / violet
+    Linx: { DPS: hue(200, 0.78), Support: hue(25, 0.66), Open: hue(120, 0.62), Tank: hue(270, 0.6), DPS6: hue(20, 0.78), Support6: hue(205, 0.66), Tank6: hue(90, 0.6) }, // cyan / red
   };
 
 

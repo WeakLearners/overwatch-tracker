@@ -17,12 +17,15 @@ import { useDfHeroes, withDfBadge } from '../hooks/useDfHeroes';
 import LeaverSliver from './LeaverSliver';
 import {
   HEROES, MAPS, ROLE_COLORS, TYPE_COLORS,
-  QUEUE_MODES, QUEUE_MODE_COLORS, MODE_COMPACT, QueueMode, TrendPoint,
+  QUEUE_MODES, QUEUE_MODE_COLORS, MODE_COMPACT, QueueMode, TrendPoint, isQP,
 } from '../types';
 import { useFieldConfig } from '../contexts/FieldConfigContext';
 
 // Mode toggle columns by tile count (OW-0019). Four go 2 x 2, never 3 + 1. Full static strings for the JIT compiler.
-const MODE_TOGGLE_COLS: Record<number, string> = { 1: 'grid-cols-1', 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-2' };
+const MODE_TOGGLE_COLS: Record<number, string> = { 1: 'grid-cols-1', 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-2', 5: 'grid-cols-6' };
+// With five tiles Quickplay buttons span 3 of 6 columns and Competitive ones span 2 (design 2026-12-09).
+const FIVE_SPAN_QP = 'col-span-3';
+const FIVE_SPAN_COMP = 'col-span-2';
 import { format, parseISO } from 'date-fns';
 import ScoreInputs, { scoreOrNull } from './ScoreInputs';
 
@@ -297,7 +300,7 @@ function DrawerForm({ match }: { match: TrendPoint }) {
                 key={m.value}
                 type="button"
                 onClick={() => setForm(f => ({ ...f, queue_mode: m.value }))}
-                className={`py-2 rounded-md border text-xs font-semibold leading-tight transition-all ${
+                className={`py-2 rounded-md border text-xs font-semibold leading-tight transition-all ${shownModes.length === 5 ? (isQP(m.value) ? FIVE_SPAN_QP : FIVE_SPAN_COMP) : ''} ${
                   active ? `${c.card} ${c.accent} ${c.glow}` : 'border-ow-border text-[var(--faint)] hover:text-[var(--ink)] hover:border-gray-500'
                 }`}
               >
