@@ -79,4 +79,18 @@ printf '#!/bin/bash\necho ran > "%s/restart-ran"\n' "$T" > "$T/bin dir/restart";
 ( cd "$T/local" && commit c7 0 )
 OVERWATCH_RESTART_CMD="$T/bin dir/restart" run --from local "$(local_head)" > "$T/rc.txt"
 check "restart command with a space runs as one word" "$(cat "$T/restart-ran" 2>/dev/null)" ran
+# QA cf0d94a197: a data file with no local edit goes back with the code.
+# Prod data files are clean here. The new commit changes roster.json and its build fails.
+git -C "$T/prod" checkout -q -- server/data
+OLD_ROSTER=$(cat "$T/prod/server/data/roster.json")
+C7=$(head_of "$T/prod")
+( cd "$T/local" && echo 'hero from bad commit' > server/data/roster.json && commit c8-data-bad-build 1 )
+check "clean data file, failing build: exit" "$(run --from local "$(local_head)")" 1
+check "clean data file, failing build: code rolled back" "$(head_of "$T/prod")" "$C7"
+check "clean data file goes back with the code" "$(cat "$T/prod/server/data/roster.json")" "$OLD_ROSTER"
+check "clean data file: prod tree is clean" "$(git -C "$T/prod" status --porcelain --untracked-files=no | wc -l | tr -d ' ')" 0
+( cd "$T/local" && commit c9-good 0 )
+check "deploy after the failed one: exit" "$(run --from local "$(local_head)")" 0
+check "deploy after the failed one: prod at tip" "$(head_of "$T/prod")" "$(local_head)"
+check "deploy after the failed one: no fast-forward error" "$(grep -c 'not a fast-forward' "$T/out.txt")" 0
 exit $FAIL

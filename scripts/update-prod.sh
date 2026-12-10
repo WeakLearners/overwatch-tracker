@@ -51,14 +51,25 @@ case "${1:-}" in
   *) echo "$USAGE"; exit 2 ;;
 esac
 # The app writes server/data/seasons.json and roster.json in this checkout (a
-# confirmed season, new heroes). A rollback must keep those edits: `git reset
-# --hard` would restore the tracked versions and lose them. They are copied
-# aside and put back after the reset.
+# confirmed season, new heroes). A rollback must keep a data file only when it
+# had a local edit before the merge: `git reset --hard` would lose that edit.
+# A file that was clean before the merge goes back to the old commit with the
+# code. DIRTY lists the edited files and is set before the merge.
+DIRTY=""
+note_dirty() {
+  local f
+  for f in seasons.json roster.json; do
+    [ -f "server/data/$f" ] || continue
+    if ! git ls-files --error-unmatch "server/data/$f" >/dev/null 2>&1 || ! git diff --quiet HEAD -- "server/data/$f"; then
+      DIRTY="$DIRTY $f"
+    fi
+  done
+}
 rollback() {
-  local keep; keep=$(mktemp -d)
-  for f in seasons.json roster.json; do [ -f "server/data/$f" ] && cp -p "server/data/$f" "$keep/$f"; done
+  local keep f; keep=$(mktemp -d "${TMPDIR:-/tmp}/updprod-keep.XXXXXX")
+  for f in $DIRTY; do cp -p "server/data/$f" "$keep/$f"; done
   git reset --hard --quiet "$1"
-  for f in seasons.json roster.json; do [ -f "$keep/$f" ] && cp -p "$keep/$f" "server/data/$f"; done
+  for f in $DIRTY; do [ -f "$keep/$f" ] && cp -p "$keep/$f" "server/data/$f"; done
   rm -rf "$keep"
 }
 log() { printf '%s  %s\n' "$(date '+%F %T')" "$*" | tee -a "$LOG"; }
@@ -71,6 +82,7 @@ trap 'rm -rf "$LOCK"' EXIT
 export PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin
 cd "$PROD" || exit 1
 PREV=$(git rev-parse HEAD)
+note_dirty
 if [ "$FROM" = local ]; then
   REF=refs/remotes/local/main
   git fetch --quiet "$LOCAL_REPO" "+refs/heads/main:$REF" || { log "ERROR: local fetch failed"; exit 1; }
