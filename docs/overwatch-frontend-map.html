@@ -561,8 +561,58 @@ const DATA = {
           "kind": "link",
           "description": "The header wordmark (slash mark + OVERWATCH / MATCH TRACKER) is a link to the Dashboard (/). Added 2026-09-26: Settings and the Sens pages had no way back.",
           "locate": {
-            "path": "client/src/App.tsx:80",
+            "path": "client/src/App.tsx:81",
             "grep": "grep -n -F -- 'data-inspect-id=\"app-home-wordmark\"' client/src/App.tsx"
+          }
+        },
+        {
+          "id": "app-season-chip",
+          "label": "New-season chip (header)",
+          "kind": "button",
+          "description": "Header chip on every page, shown only while the daily season check has found a season that is not in seasons.json and Sean has not pressed Not now. Reads GET /api/roster/season-watch. Opens the confirm dialog. Added 2026-12-09.",
+          "locate": {
+            "path": "client/src/components/SeasonNotice.tsx:29",
+            "grep": "grep -n -F -- 'data-inspect-id=\"app-season-chip\"' client/src/components/SeasonNotice.tsx"
+          }
+        },
+        {
+          "id": "season-confirm-dialog",
+          "label": "New-season confirm dialog",
+          "kind": "dialog",
+          "description": "Holds the season label and start date. Confirm sends the season alone to POST /api/roster/apply, then revalidateAll(). Added 2026-12-09.",
+          "locate": {
+            "path": "client/src/components/SeasonNotice.tsx:88",
+            "grep": "grep -n -F -- 'data-inspect-id=\"season-confirm-dialog\"' client/src/components/SeasonNotice.tsx"
+          }
+        },
+        {
+          "id": "season-confirm-dismiss",
+          "label": "Not now button",
+          "kind": "button",
+          "description": "Hides the new-season chip until the next daily check (POST /api/roster/season-watch/dismiss).",
+          "locate": {
+            "path": "client/src/components/SeasonNotice.tsx:94",
+            "grep": "grep -n -F -- 'data-inspect-id=\"season-confirm-dismiss\"' client/src/components/SeasonNotice.tsx"
+          }
+        },
+        {
+          "id": "season-confirm-submit",
+          "label": "Confirm season button",
+          "kind": "button",
+          "description": "Saves the season label and start date. Off while the label or date is not valid.",
+          "locate": {
+            "path": "client/src/components/SeasonNotice.tsx:110",
+            "grep": "grep -n -F -- 'data-inspect-id=\"season-confirm-submit\"' client/src/components/SeasonNotice.tsx"
+          }
+        },
+        {
+          "id": "season-confirm-status",
+          "label": "Season confirm status line",
+          "kind": "text",
+          "description": "Reserved line in the dialog: saved, not saved with the reason, or what is missing.",
+          "locate": {
+            "path": "client/src/components/SeasonNotice.tsx:113",
+            "grep": "grep -n -F -- 'data-inspect-id=\"season-confirm-status\"' client/src/components/SeasonNotice.tsx"
           }
         },
         {
@@ -4537,8 +4587,18 @@ const DATA = {
           "kind": "section",
           "description": "Settings card: Check for game updates (POST /api/roster/check), then Apply ticked items (POST /api/roster/apply).",
           "locate": {
-            "path": "client/src/components/GameUpdateCheck.tsx:94",
+            "path": "client/src/components/GameUpdateCheck.tsx:98",
             "grep": "grep -n -F -- 'data-inspect-id=\"settings-game-updates\"' client/src/components/GameUpdateCheck.tsx"
+          }
+        },
+        {
+          "id": "settings-game-updates-auto-status",
+          "label": "Daily season check status",
+          "kind": "text",
+          "description": "Last automatic season check and its result: no new season, found and waiting, or failed with the reason. Reads GET /api/roster/season-watch. Added 2026-12-09.",
+          "locate": {
+            "path": "client/src/components/GameUpdateCheck.tsx:108",
+            "grep": "grep -n -F -- 'data-inspect-id=\"settings-game-updates-auto-status\"' client/src/components/GameUpdateCheck.tsx"
           }
         },
         {
@@ -4547,7 +4607,7 @@ const DATA = {
           "kind": "button",
           "description": "Reads Blizzard hero, map and season pages; shows a diff, writes nothing.",
           "locate": {
-            "path": "client/src/components/GameUpdateCheck.tsx:100",
+            "path": "client/src/components/GameUpdateCheck.tsx:115",
             "grep": "grep -n -F -- 'data-inspect-id=\"settings-game-updates-check\"' client/src/components/GameUpdateCheck.tsx"
           }
         },
@@ -4557,7 +4617,7 @@ const DATA = {
           "kind": "text",
           "description": "Error text, e.g. \"Blizzard page layout changed - no updates read\".",
           "locate": {
-            "path": "client/src/components/GameUpdateCheck.tsx:104",
+            "path": "client/src/components/GameUpdateCheck.tsx:119",
             "grep": "grep -n -F -- 'data-inspect-id=\"settings-game-updates-error\"' client/src/components/GameUpdateCheck.tsx"
           }
         },
@@ -4567,7 +4627,7 @@ const DATA = {
           "kind": "text",
           "description": "Summary of what Apply wrote and the portrait download counts.",
           "locate": {
-            "path": "client/src/components/GameUpdateCheck.tsx:105",
+            "path": "client/src/components/GameUpdateCheck.tsx:120",
             "grep": "grep -n -F -- 'data-inspect-id=\"settings-game-updates-done\"' client/src/components/GameUpdateCheck.tsx"
           }
         },
@@ -4577,7 +4637,7 @@ const DATA = {
           "kind": "section",
           "description": "The diff: new heroes, new maps, maps not in Blizzard's list, new season, missing portraits.",
           "locate": {
-            "path": "client/src/components/GameUpdateCheck.tsx:107",
+            "path": "client/src/components/GameUpdateCheck.tsx:122",
             "grep": "grep -n -F -- 'data-inspect-id=\"settings-game-updates-diff\"' client/src/components/GameUpdateCheck.tsx"
           }
         },
@@ -4587,7 +4647,7 @@ const DATA = {
           "kind": "row",
           "description": "Tick box, hero name, role select (pre-filled from the page).",
           "locate": {
-            "path": "client/src/components/GameUpdateCheck.tsx:113",
+            "path": "client/src/components/GameUpdateCheck.tsx:128",
             "grep": "grep -n -F -- 'data-inspect-id=\"settings-game-updates-hero-row\"' client/src/components/GameUpdateCheck.tsx"
           }
         },
@@ -4597,7 +4657,7 @@ const DATA = {
           "kind": "row",
           "description": "Tick box for a hero whose role on Blizzard differs from the roster. Apply changes the roster only.",
           "locate": {
-            "path": "client/src/components/GameUpdateCheck.tsx:124",
+            "path": "client/src/components/GameUpdateCheck.tsx:139",
             "grep": "grep -n -F -- 'data-inspect-id=\"settings-game-updates-role-row\"' client/src/components/GameUpdateCheck.tsx"
           }
         },
@@ -4607,7 +4667,7 @@ const DATA = {
           "kind": "row",
           "description": "Tick box, map name, mode select.",
           "locate": {
-            "path": "client/src/components/GameUpdateCheck.tsx:131",
+            "path": "client/src/components/GameUpdateCheck.tsx:146",
             "grep": "grep -n -F -- 'data-inspect-id=\"settings-game-updates-map-row\"' client/src/components/GameUpdateCheck.tsx"
           }
         },
@@ -4617,7 +4677,7 @@ const DATA = {
           "kind": "row",
           "description": "Tick to retire the map from the log picker. Never automatic.",
           "locate": {
-            "path": "client/src/components/GameUpdateCheck.tsx:141",
+            "path": "client/src/components/GameUpdateCheck.tsx:156",
             "grep": "grep -n -F -- 'data-inspect-id=\"settings-game-updates-absent-row\"' client/src/components/GameUpdateCheck.tsx"
           }
         },
@@ -4627,7 +4687,7 @@ const DATA = {
           "kind": "row",
           "description": "Tick box, editable label, start date pre-filled with today.",
           "locate": {
-            "path": "client/src/components/GameUpdateCheck.tsx:148",
+            "path": "client/src/components/GameUpdateCheck.tsx:163",
             "grep": "grep -n -F -- 'data-inspect-id=\"settings-game-updates-season-row\"' client/src/components/GameUpdateCheck.tsx"
           }
         },
@@ -4637,7 +4697,7 @@ const DATA = {
           "kind": "row",
           "description": "Tick to download missing hero portraits to server/data/assets (gitignored).",
           "locate": {
-            "path": "client/src/components/GameUpdateCheck.tsx:157",
+            "path": "client/src/components/GameUpdateCheck.tsx:172",
             "grep": "grep -n -F -- 'data-inspect-id=\"settings-game-updates-images-row\"' client/src/components/GameUpdateCheck.tsx"
           }
         },
@@ -4647,7 +4707,7 @@ const DATA = {
           "kind": "button",
           "description": "Writes roster.json / seasons.json from the ticked items only.",
           "locate": {
-            "path": "client/src/components/GameUpdateCheck.tsx:163",
+            "path": "client/src/components/GameUpdateCheck.tsx:178",
             "grep": "grep -n -F -- 'data-inspect-id=\"settings-game-updates-apply\"' client/src/components/GameUpdateCheck.tsx"
           }
         },
@@ -7040,6 +7100,7 @@ const DATA = {
     }
   ]
 };
+
 
 
 
