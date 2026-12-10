@@ -142,7 +142,7 @@ function WhatYouPlay({ modes, roles, onChange }: {
       </div>
       <div className="text-[10px] uppercase tracking-wider text-[var(--muted)] mb-2">Modes</div>
       {/* Two fixed columns, so all five always show in the same place: Quickplay (2), Competitive (3). */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6" data-inspect-id="settings-play-modes">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2" data-inspect-id="settings-play-modes">
         <div className="flex flex-col gap-y-2">
           {QUEUE_MODES.filter(m => isQP(m.value)).map(m => box('modes', modes, modeValues, m.value, m.label, m.value))}
         </div>

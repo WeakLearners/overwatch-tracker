@@ -274,7 +274,7 @@ function TodayMatchEditForm({ match, heroCounts, mapCounts, onDone }: {
           <div>
             <select value={hero} onChange={e => setHero(e.target.value)} data-inspect-id="logmatch-inline-edit-hero-select" className="w-full field px-2 py-2 text-sm">
               <option value="">— 1st hero —</option>
-              {(['DPS', 'Tank', 'Support'] as const).map(role => (
+              {(['Tank', 'DPS', 'Support'] as const).map(role => (
                 <optgroup key={role} label={role}>
                   {HERO_LIST.filter(([, r]) => r === role).map(([h]) => (
                     <option key={h} value={h}>{withDfBadge(withHeroCount(h, heroCounts), dfMap, h)}</option>
@@ -296,7 +296,7 @@ function TodayMatchEditForm({ match, heroCounts, mapCounts, onDone }: {
                   className="w-full field px-2 py-2 text-sm"
                 >
                   <option value="">— {i === 0 ? '2nd' : '3rd'} hero —</option>
-                  {(['DPS', 'Tank', 'Support'] as const).map(role => (
+                  {(['Tank', 'DPS', 'Support'] as const).map(role => (
                     <optgroup key={role} label={role}>
                       {switchOptionsFor(i).filter(([, rl]) => rl === role).map(([hh]) => (
                         <option key={hh} value={hh}>{withDfBadge(withHeroCount(hh, heroCounts), dfMap, hh)}</option>
@@ -1486,7 +1486,7 @@ export default function LogMatch() {
                         })}
                       </optgroup>
                     )}
-                    {(['DPS', 'Tank', 'Support'] as const).map(role => (
+                    {(['Tank', 'DPS', 'Support'] as const).map(role => (
                       <optgroup key={role} label={focusHold ? `${role} · off-roster` : role}>
                         {HERO_TEST_LIST.filter(([h, r]) => r === role && !(focusHold && rosterHeroes.has(h))).map(([h]) => {
                           const heroSens = displaySensForHero(h);
@@ -1519,7 +1519,7 @@ export default function LogMatch() {
                         className={`w-full field px-2 py-2 text-sm${ringFor(h)}`}
                       >
                         <option value="">— {i === 0 ? '2nd' : '3rd'} hero —</option>
-                        {(['DPS', 'Tank', 'Support'] as const).map(role => (
+                        {(['Tank', 'DPS', 'Support'] as const).map(role => (
                           <optgroup key={role} label={role}>
                             {switchOptionsFor(i).filter(([, rl]) => rl === role).map(([hh]) => {
                               const heroSens = displaySensForHero(hh);
