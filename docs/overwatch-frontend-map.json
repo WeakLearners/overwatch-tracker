@@ -3948,6 +3948,16 @@
           }
         },
         {
+          "id": "settings-play-mode-comp_role_6v6",
+          "label": "Mode checkbox, Competitive Role 6v6",
+          "kind": "input",
+          "description": "Checkbox label for Competitive Role 6v6 (the fifth mode, in the Competitive column).",
+          "locate": {
+            "path": "client/src/pages/Settings.tsx:123",
+            "grep": "grep -n -F -- 'data-inspect-id={`settings-play-${kind ===' client/src/pages/Settings.tsx"
+          }
+        },
+        {
           "id": "settings-play-mode-comp_open",
           "label": "Mode checkbox, Competitive Open",
           "kind": "input",
