@@ -6,7 +6,8 @@ import { useTodayHeroCounts } from '../hooks/useHeroCounts';
 import { Overview, Streaks, TrendPoint, ModeComparison } from '../types';
 import PageHeader from '../components/PageHeader';
 import SegmentedPills from '../components/SegmentedPills';
-import AppTools, { TOOL } from '../components/AppTools';
+import AppTools, { TOOL, useDarkTheme } from '../components/AppTools';
+import { peerUrl, withTheme } from '../lib/hostLinks';
 import type { Finding } from '../components/FindingChip';
 import Prematch from './Prematch';
 import LogMatch from './LogMatch';
@@ -24,6 +25,9 @@ import { SEASONS, seasonOf, seasonDay, localToday } from '../lib/roster';
 export default function Dashboard() {
   const { isFieldEnabled, playModes } = useFieldConfig();
   const { account } = useMatch();
+  // The lab is a second app on its own port (lab layout spec sections 2.3 and 7.1).
+  const dark = useDarkTheme();
+  const labHref = withTheme(peerUrl(3003, import.meta.env.VITE_LAB_URL, window.location), dark ? 'dark' : 'light');
   // Season filter (dashboard only): '' = all seasons. It narrows the Form &
   // Rank chart, the mode cards, the career strip, the session-window grid and
   // the killer card. The Match section, advisor and the Trends factoids
@@ -169,11 +173,37 @@ export default function Dashboard() {
             href="/sens" target="_blank" rel="noreferrer"
             data-inspect-id="dash-nav-sens-study-link"
             title="Open the sensitivity study in a new tab"
-            className={`${TOOL} my-[3px] shrink-0 whitespace-nowrap`}
+            className={`${TOOL} hidden sm:flex my-[3px] shrink-0 whitespace-nowrap`}
           >
             Sens Study
           </a>
-          <AppTools />
+          <a
+            href={labHref} target="_blank" rel="noreferrer"
+            data-inspect-id="dash-nav-lab-link"
+            title="Open the lab in a new tab"
+            className={`${TOOL} hidden sm:flex my-[3px] shrink-0 whitespace-nowrap`}
+          >
+            Lab ↗
+          </a>
+          {/* Below sm the section pills fill the strip, so both links move into the fold-out. */}
+          <AppTools trayRows={<>
+            <a
+              href="/sens" target="_blank" rel="noreferrer"
+              data-inspect-id="app-tools-sens-study-link"
+              title="Open the sensitivity study in a new tab"
+              className={`${TOOL} sm:hidden`}
+            >
+              Sens Study
+            </a>
+            <a
+              href={labHref} target="_blank" rel="noreferrer"
+              data-inspect-id="app-tools-lab-link"
+              title="Open the lab in a new tab"
+              className={`${TOOL} sm:hidden`}
+            >
+              Lab ↗
+            </a>
+          </>} />
         </div>
       </nav>
 

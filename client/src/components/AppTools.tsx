@@ -10,6 +10,9 @@ import { themeFromAddress, type Theme } from '../lib/hostLinks';
 
 const ThemeContext = createContext<{ dark: boolean; toggle: () => void }>({ dark: false, toggle: () => {} });
 
+/** True while the dark theme is on. A link to the lab carries it. */
+export function useDarkTheme() { return useContext(ThemeContext).dark; }
+
 // Theme on first load. A link from the lab carries ?theme=dark or ?theme=light. It is read once,
 // saved as this origin's theme and removed from the address bar. With no value the stored theme wins.
 function initialTheme(): Theme {
@@ -49,7 +52,9 @@ export const TOOL = 'relative z-10 px-3 flex items-center justify-center text-xs
 // here except the inspector while it is on, which lights itself.
 // home: a Home link back to the Dashboard, for pages that aren't it (the
 // header wordmark also goes home, but reads as a logo, not a button).
-export default function AppTools({ home = false }: { home?: boolean }) {
+// trayRows: more rows at the top of the fold-out. The Dashboard puts its page
+// links here for phone width. Pass them as direct children (no wrapper).
+export default function AppTools({ home = false, trayRows }: { home?: boolean; trayRows?: ReactNode }) {
   const { dark, toggle } = useContext(ThemeContext);
   // The three tools tuck behind one trigger at the right edge (Sean,
   // 2026-10-02). Remembered per browser; closed unless it was left open.
@@ -122,6 +127,7 @@ export default function AppTools({ home = false }: { home?: boolean }) {
           }`}
         >
           <div className="flex flex-col min-w-0 py-1 [&>*]:py-2 [&>*]:justify-start [&>span>*]:py-2 [&>span>*]:justify-start">
+            {trayRows}
             <span id="header-inspector-slot" className="contents" />
             <Link to="/settings" aria-label="Settings" title="Settings" data-inspect-id="app-settings-link" className={TOOL}>Settings</Link>
             <button type="button" onClick={toggle} aria-label="Toggle theme" title={dark ? 'Switch to light theme' : 'Switch to dark theme'} data-inspect-id="app-theme-toggle" className={TOOL}>

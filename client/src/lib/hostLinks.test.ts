@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readThemeParam, themeFromAddress } from './hostLinks';
+import { peerUrl, readThemeParam, themeFromAddress, withTheme } from './hostLinks';
 
 const base = 'https://mini.example.ts.net:3001';
 
@@ -36,4 +36,20 @@ test('a wrong link value keeps the stored theme and the address', () => {
 test('with no stored theme and no link theme the theme is light', () => {
   assert.deepEqual(themeFromAddress(`${base}/`, null), { theme: 'light', cleanUrl: null });
   assert.deepEqual(themeFromAddress(`${base}/`, 'purple'), { theme: 'light', cleanUrl: null });
+});
+
+const page = { protocol: 'https:', hostname: 'mini.example.ts.net' };
+
+test('with no env address the lab is on port 3003 of the host that the page uses', () => {
+  assert.equal(peerUrl(3003, undefined, page), 'https://mini.example.ts.net:3003/');
+  assert.equal(peerUrl(3003, '   ', page), 'https://mini.example.ts.net:3003/');
+});
+
+test('an env address wins and ends in one slash', () => {
+  assert.equal(peerUrl(3003, ' http://lab.example:4000// ', page), 'http://lab.example:4000/');
+});
+
+test('the lab address carries the current theme', () => {
+  assert.equal(withTheme('http://a.example:3003/', 'dark'), 'http://a.example:3003/?theme=dark');
+  assert.equal(withTheme('http://a.example:3003/?theme=dark', 'light'), 'http://a.example:3003/?theme=light');
 });
