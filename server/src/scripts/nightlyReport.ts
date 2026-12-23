@@ -24,6 +24,7 @@ import {
 } from './nightlyAnalysis';
 import { computeAnalysis } from '../routes/aimAnalysis';
 import { computeHabits, describeHabits, loadHabitMatches } from '../lib/habits';
+import { findDuplicateMatches, describeDuplicateMatches } from '../lib/duplicateMatches';
 import { abbaStageFor, deriveBlockState, CHUNK_BLOCKS, STAGE_BLOCKS } from '../lib/blind';
 
 // --dry-run prints the assembled report to stdout instead of posting it, so
@@ -290,6 +291,13 @@ export function buildReport(db: DatabaseSync, today: string): string | null {
     lines.push('');
     lines.push('*Data gaps:*');
     lines.push(...anomalyLines);
+  }
+
+  // Matches saved two times: one line only when the count is above 0.
+  const dupLine = describeDuplicateMatches(findDuplicateMatches(db));
+  if (dupLine !== null) {
+    lines.push('');
+    lines.push(dupLine);
   }
 
   return lines.join('\n');
