@@ -822,7 +822,7 @@ export default function Prematch() {
               the third column were cut 2026-10-04, split plan decision 5;
               the full map table now lives in the map drawer.) */}
           <div className="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className={`min-w-0 flex-col gap-1.5 ${selected.length === 0 ? 'hidden sm:flex' : 'flex'}`}>
+          <div className={`min-w-0 flex-col gap-1.5 sm:min-h-[160px] ${selected.length === 0 ? 'hidden sm:flex' : 'flex'}`}>
 
           {/* Offered maps (OW-0021, option A, 2026-12-26): one row per map, the
               same shape as a Select Your Hero row. Line 1 the name (+ games
@@ -831,7 +831,7 @@ export default function Prematch() {
               map. The recommended map is not marked here (the vote advice
               beside it names it). Clear is in the card header. */}
           {selected.length > 0 && (
-            <div className="flex flex-col gap-2 min-h-[160px]" data-inspect-id="prematch-selected-map-chips">
+            <div className="flex flex-col gap-2" data-inspect-id="prematch-selected-map-chips">
               {selected.map(m => {
                 const row = scoreMap[m];
                 const hist = [...(mapHistory?.byMap?.[m] ?? [])].reverse();
