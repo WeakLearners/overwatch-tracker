@@ -766,12 +766,12 @@ export default function Prematch() {
           {/* Header on the body's three-column grid. Title and search take
               column 1, and the search reaches across the 16px gap to end
               exactly on the first column divider. The rest sits past it. */}
-          <div className="grid grid-cols-3 gap-4 items-center mb-2 min-h-8">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-4 gap-y-2 items-center mb-2 min-h-8">
             <div className="flex items-center gap-2 min-w-0">
               <h2 className="text-sm card-title whitespace-nowrap">Map</h2>
               {/* Search input — in the header beside the title. Stays in
                   place once three maps are in (greyed out; Clear frees it). */}
-              <div className="flex-1 min-w-0 -mr-4">
+              <div className="flex-1 min-w-0 sm:-mr-4">
                 <div className="relative">
                   <input
                     ref={inputRef}
@@ -801,8 +801,19 @@ export default function Prematch() {
                 </div>
               </div>
             </div>
-            <div className="col-span-2 flex items-center gap-2 pl-4 min-w-0">
+            <div className="sm:col-span-2 flex items-center gap-2 sm:pl-4 min-w-0">
               {mapType && <span className={`pill shrink-0 ${TYPE_COLORS[mapType] ?? ''}`} data-inspect-id="prematch-map-type-badge">{mapType}</span>}
+              {/* Clear: card-level action, far right of the header (design
+                  rule 2.7). Invisible and disabled with no maps, so the
+                  header never changes height or content width. */}
+              <button
+                onClick={() => { setSelected([]); setMap(''); setTimeout(() => inputRef.current?.focus(), 0); }}
+                disabled={selected.length === 0}
+                className={`ml-auto shrink-0 rounded-md border-2 border-ow-border px-3 py-1 text-xs font-semibold leading-tight text-[var(--faint)] hover:text-[var(--ink)] hover:border-[var(--faint-2)] transition-colors ${selected.length === 0 ? 'invisible' : ''}`}
+                data-inspect-id="prematch-map-voting-clear-button"
+              >
+                Clear
+              </button>
             </div>
           </div>
 
@@ -810,77 +821,55 @@ export default function Prematch() {
               advice spans the other two. (The best/worst map pills that held
               the third column were cut 2026-10-04, split plan decision 5;
               the full map table now lives in the map drawer.) */}
-          <div className="flex-1 grid grid-cols-3 gap-4">
-          <div className="min-w-0 flex flex-col gap-1.5">
+          <div className="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className={`min-w-0 flex-col gap-1.5 ${selected.length === 0 ? 'hidden sm:flex' : 'flex'}`}>
 
-          {/* Selected chips — all four pills (up to 3 maps + Clear) share
-              equal width via flex-1/min-w-0 so they always sum to exactly
-              the row's width (one row, no wrap) regardless of card width;
-              the map name itself is a separate truncating span at a small
-              fixed font size so even the longest map names ("Shambali
-              Monastery") stay inside the pill instead of forcing it wider.
-              Shape matches Dashboard's "Log sens stats" link — same notched
-              clip-path (scaled down to a 6px cut for this smaller pill)
-              instead of rounded-full, so the two clipped-corner shapes in
-              the app are consistent rather than mixing pill styles. */}
+          {/* Offered maps (OW-0021, option A, 2026-12-26): one row per map, the
+              same shape as a Select Your Hero row. Line 1 the name (+ games
+              today), line 2 the overall rate, game count and last 5 results.
+              The row sets the match map; it is lit only when it is the match
+              map. The recommended map is not marked here (the vote advice
+              beside it names it). Clear is in the card header. */}
           {selected.length > 0 && (
-            <div className="flex flex-col gap-1.5">
-            {/* Three square tiles in one row, Clear as a full-width bar
-                under them. The whole tile sets the match map. There is no
-                per-map remove; Clear takes them all off. */}
-            <div className="grid grid-cols-3 gap-1.5 items-start" data-inspect-id="prematch-selected-map-chips">
-              {selected.map(m => (
-                <div key={m} className="min-w-0 flex flex-col gap-0.5">
-                <span
-                  className={`relative w-full min-w-0 aspect-square flex flex-col items-center justify-center border-2 text-xs font-semibold transition-colors ${
-                    m === map ? 'is-selected mode-fill fill-strong'
-                      : m === recommended ? 'is-selected mode-fill'
-                      : 'border-ow-border text-[var(--ink-2)]'
-                  }`}
-                  style={{ '--sel': m === map ? ACCENT_SEL : '16 185 129', clipPath: NOTCH } as React.CSSProperties}
-                >
+            <div className="flex flex-col gap-2 min-h-[160px]" data-inspect-id="prematch-selected-map-chips">
+              {selected.map(m => {
+                const row = scoreMap[m];
+                const hist = [...(mapHistory?.byMap?.[m] ?? [])].reverse();
+                const lit = m === map;
+                const last5 = hist.map(h => (h.win ? 'W' : 'L')).join(' ');
+                return (
                   <button
+                    key={m}
                     onClick={() => setMap(m)}
-                    className="absolute inset-0 flex flex-col items-center justify-center px-1 min-w-0 hover:opacity-80 transition-opacity"
-                    title={`Set ${m} as the match map`}
+                    aria-pressed={lit}
+                    title={`Set ${m} as the match map.${last5 ? ` Last 5: ${last5}.` : ''}`}
+                    className={`w-full h-12 chamfer-sm px-3 pt-1 border-2 text-left grid grid-cols-[minmax(0,1fr)_auto] grid-rows-[14px_16px] content-start items-center gap-x-2 transition-colors active:scale-[0.98] focus-visible:-outline-offset-4 ${
+                      lit ? 'is-selected mode-fill focus-visible:outline-[var(--ink)]' : 'border-ow-border hover:border-[var(--faint-2)]'
+                    }`}
+                    style={lit ? ({ '--sel': ACCENT_SEL } as React.CSSProperties) : undefined}
                   >
-                    {/* Rank-badge type (RankBadge.tsx): small caps label on top,
-                        big heavy number under it. Lit tiles use .lit-text. */}
-                    <span className={`w-full text-center truncate text-[9px] uppercase tracking-wide xl:tracking-widest font-bold leading-none ${m === map || m === recommended ? 'lit-text' : 'text-[var(--faint)]'} ${m === map ? 'lit-strong' : ''}`} data-inspect-id="prematch-selected-map-chip-name">{mapShort(m)}{mapCounts[m] ? ` (${mapCounts[m]})` : ''}</span>
-                    {/* Overall win rate on this map: every logged game. The
-                        last-5 strip sits under it, exactly as wide as the
-                        number (the column stretches it), newest leftmost,
-                        oldest faded.
-                        Clicks pass through to the tile. */}
-                    <span className="inline-flex flex-col items-stretch">
-                        <span className={`text-lg xl:text-xl num-display font-black leading-none ${m === map || m === recommended ? 'lit-text' : 'text-[var(--ink)]'} ${m === map ? 'lit-strong' : ''}`} data-inspect-id="prematch-selected-map-chip-rate">{scoreMap[m] ? <>{Math.round(scoreMap[m].historical_rate)}<span className="text-[10px] font-bold ml-px">%</span></> : '—'}</span>
-                      <span className="flex items-stretch h-[2px] -mt-[3px] pointer-events-none" data-inspect-id="prematch-selected-map-chip-history">
-                        {(() => {
-                          const hist = [...(mapHistory?.byMap?.[m] ?? [])].reverse();
-                          return hist.map((h, i) => (
-                            <span
-                              key={i}
-                              style={i === hist.length - 1 ? OLDEST_DASH_FADE_STYLE : undefined}
-                              className={`flex-1 ${h.win ? 'bg-emerald-500' : 'bg-red-500'}`}
-                              title={`${h.win ? 'Win' : 'Loss'} · ${MODE_COMPACT[h.queue_mode]?.top ?? h.queue_mode} ${MODE_COMPACT[h.queue_mode]?.bot ?? ''}`.trim()}
-                            />
-                          ));
-                        })()}
+                    <span className="col-span-2 map-name text-sm leading-none text-[var(--ink)] truncate" title={m} data-inspect-id="prematch-selected-map-chip-name">{mapShort(m)}{mapCounts[m] ? ` (${mapCounts[m]})` : ''}</span>
+                    {row && row.total_games > 0 ? (
+                      <span className="min-w-0 truncate" data-inspect-id="prematch-selected-map-chip-rate">
+                        <span className="text-sm font-semibold tabular-nums text-[var(--ink)]">{row.historical_rate.toFixed(1)}%</span>
+                        <span className="text-xs text-[var(--ink-2)]"> · {row.total_games} games</span>
                       </span>
+                    ) : (
+                      <span className="text-xs text-[var(--ink-2)]" data-inspect-id="prematch-selected-map-chip-rate">No games yet</span>
+                    )}
+                    <span className="flex w-12 gap-0.5 pointer-events-none" data-inspect-id="prematch-selected-map-chip-history">
+                      {hist.map((h, i) => (
+                        <span
+                          key={i}
+                          style={i === hist.length - 1 ? OLDEST_DASH_FADE_STYLE : undefined}
+                          className={`w-2 h-[3px] ${h.win ? 'bg-emerald-500' : 'bg-red-500'}`}
+                          title={`${h.win ? 'Win' : 'Loss'} · ${MODE_COMPACT[h.queue_mode]?.top ?? h.queue_mode} ${MODE_COMPACT[h.queue_mode]?.bot ?? ''}`.trim()}
+                        />
+                      ))}
                     </span>
                   </button>
-                </span>
-                </div>
-              ))}
-            </div>
-              <button
-                onClick={() => { setSelected([]); setMap(''); setTimeout(() => inputRef.current?.focus(), 0); }}
-                className="w-full mt-[2px] flex items-center justify-center px-2 py-1 border-2 border-ow-border text-xs font-semibold text-[var(--faint)] hover:text-[var(--ink)] hover:border-[var(--faint-2)] transition-colors"
-                style={{ clipPath: NOTCH }}
-                data-inspect-id="prematch-map-voting-clear-button"
-              >
-                Clear
-              </button>
+                );
+              })}
             </div>
           )}
           </div>
@@ -888,7 +877,7 @@ export default function Prematch() {
         {/* Vote advice — the middle third of the Map card (merged
             2026-09-30; it was its own "Map Voting" card). Reads the offered
             maps and says which to vote for. */}
-        <div className="col-span-2 min-w-0 flex flex-col pl-4 border-l border-ow-border/40" data-inspect-id="prematch-map-voting-card">
+        <div className={`sm:col-span-2 min-w-0 flex flex-col sm:pl-4 sm:border-l border-ow-border/40 ${selected.length > 0 ? 'pt-4 border-t sm:pt-0 sm:border-t-0' : ''}`} data-inspect-id="prematch-map-voting-card">
 
           <div className="flex-1 min-h-0 flex flex-col">
 
@@ -1363,7 +1352,7 @@ export default function Prematch() {
                       );
                       const nudge = twoLine ? '' : 'translate-y-[2px] ';
                       const wrEl = <span ref={litWr?.ref} style={litWr?.style} className={`shrink-0 w-12 ${nudge}text-right text-[13px] hero-name ${showNums ? '' : 'invisible'} ${litWr ? litWr.cls : h.win_rate >= 60 ? 'text-emerald-600' : h.win_rate >= 50 ? 'text-ow-blue' : h.win_rate >= 40 ? 'text-yellow-400' : 'text-red-600'}`}>{h.win_rate}%</span>;
-                      const gamesEl = <span ref={litGames?.ref} style={litGames?.style} className={`shrink-0 ${nudge}text-[13px] hero-name w-11 text-right ${showNums ? '' : 'invisible'} ${litGames ? litGames.cls : 'text-[var(--faint)]'}`}>{h.games}g</span>;
+                      const gamesEl = <span title={`${+h.games.toFixed(1)} games`} ref={litGames?.ref} style={litGames?.style} className={`shrink-0 ${nudge}text-[13px] hero-name w-11 text-right ${showNums ? '' : 'invisible'} ${litGames ? litGames.cls : 'text-[var(--faint)]'}`}>{Math.round(h.games)}g</span>;
                       const nameText = isDfHero ? withDfBadge(withHeroCount(h.hero, heroCounts), dfMap, h.hero) : withHeroCount(h.hero, heroCounts);
                       const nameCls = `min-w-0 truncate whitespace-nowrap translate-y-[2px] text-[13px] hero-name transition-colors ${litName ? litName.cls : isClicked ? 'lit-text lit-strong' : 'text-[var(--muted)]'}`;
                       return (
@@ -1686,74 +1675,78 @@ export default function Prematch() {
                 row P3): one card in the 1-col Experiment slot, split by a rule. */}
             {nextTest && (
               <div className="text-left mt-3 pt-3 border-t border-ow-border/40" data-inspect-id="prematch-next-test-card">
-                <h3 className="text-sm card-title mb-1">Next test</h3>
-                {nextTest.isQuickplay ? (
-                  <p className="text-xs text-[var(--faint)]" data-inspect-id="prematch-next-test-qp">
-                    Quickplay doesn't count toward testing — queue Competitive
-                  </p>
-                ) : nextTest.allFinished ? (
-                  <p className="text-xs text-[var(--faint)]" data-inspect-id="prematch-next-test-finished">
-                    {nextTest.allPaused
-                      ? 'No heroes in the test pool — add one back on the Sens page.'
-                      : 'Every hero in this phase is done — next phase needs creating on the Sens page.'}
-                  </p>
-                ) : nextTest.recommendedRole == null && nextTest.picks?.length ? (
-                  <p className="text-xs text-[var(--ink)]" data-inspect-id="prematch-next-test-open">
-                    {nextTest.picks.map((p, i) => (
-                      <span key={p.hero}>{i > 0 && ' · '}<b className="hero-name">{p.hero}</b></span>
-                    ))}
-                  </p>
-                ) : nextTest.block ? (
-                  <p className="text-xs text-[var(--ink)]" data-inspect-id="prematch-next-test-block">
-                    Stay on <b className="hero-name">{nextTest.block.hero}</b> — {Math.floor(nextTest.block.openMinutes)} minutes played
-                    <span className="text-[var(--faint-2)]"> · queue {nextTest.block.role}</span>
-                  </p>
-                ) : nextTest.justClosed ? (
-                  <p className="text-xs text-[var(--ink)]" data-inspect-id="prematch-next-test-just-closed">
-                    Block done on <b className="hero-name">{nextTest.justClosed.hero}</b> — switch to <b className="hero-name">{nextTest.picks?.[0]?.hero}</b>
-                  </p>
-                ) : (
-                  <p className="text-xs text-[var(--ink)]" data-inspect-id="prematch-next-test-just-closed">
-                    Queue <b>{nextTest.recommendedRole}</b> → <b className="hero-name">{nextTest.picks?.[0]?.hero}</b>
-                  </p>
-                )}
-                {/* Always on (2026-09-30): DPS left, Support right, whatever
-                    the line above says. Sorted by the server's `rank`
-                    (lib/nextTest.ts compareTestHeroes: minutes played ascending,
-                    then cold, credited, longest unplayed, name), so the top row
-                    of each column matches the glow unless a block holds a hero. */}
-                {!!nextTest.heroes?.some(h => !h.completed) && (
-                  <div className="grid grid-cols-2 gap-x-4 mt-1.5" data-inspect-id="prematch-next-test-list">
-                    {(['DPS', 'Support'] as const).map(role => (
-                      <div key={role} className="flex flex-col gap-0.5 min-w-0">
-                        <div className="text-[10px] uppercase tracking-wider text-[var(--muted)]">{role}</div>
-                        {nextTest.heroes!
-                          .filter(h => h.role === role && !h.completed)
-                          .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
-                          .map(h => (
-                            <div key={h.hero} className="flex items-center justify-start gap-1.5 text-xs text-[var(--faint-2)]" data-inspect-id="prematch-next-test-hero-row">
-                              <span className="hero-name truncate">{h.hero}</span>
-                              {h.cold && (
-                                <span className="text-[10px] font-bold uppercase tracking-wider text-blue-500" title={`${h.daysSinceLastPlayed} days since last played`}>
-                                  cold
-                                </span>
-                              )}
-                              {/* Minutes played / planned for a block-based set
-                                  (2026-09-28); games for a legacy one. */}
-                              <span className="num-display ml-auto whitespace-nowrap">
-                                {h.targetMinutes != null ? `${h.playedMinutes ?? 0}/${h.targetMinutes} min` : `${h.credited}/${h.target}`}
-                              </span>
-                            </div>
-                          ))}
+                {(() => {
+                  // OW-0022 option B (2026-12-26): one row per role with the next
+                  // hero, then the two after it. The explainer beside the title
+                  // says why. The full order is in each row's title.
+                  const low = (t?: string | null) => (t ?? '').toLowerCase();
+                  const open = nextTest.recommendedRole == null && !!nextTest.picks?.length;
+                  const explainer = nextTest.isQuickplay || nextTest.allFinished ? null
+                    : open ? 'open queue · one hero per role'
+                    : nextTest.block ? `stay on ${low(nextTest.block.hero)} · ${Math.floor(nextTest.block.openMinutes)} min in block`
+                    : nextTest.justClosed ? `block done · switch to ${low(nextTest.picks?.[0]?.hero)}`
+                    : `queue ${low(nextTest.recommendedRole)}`;
+                  const all = nextTest.heroes ?? [];
+                  const rows = (['Tank', 'DPS', 'Support'] as const).filter(r => r !== 'Tank' || all.some(h => h.role === 'Tank'));
+                  return (
+                    <>
+                      <div className="flex items-baseline gap-2 mb-3 min-w-0">
+                        <h3 className="text-sm card-title shrink-0">Next test</h3>
+                        {explainer && <span className="text-xs text-[var(--faint-2)] truncate" title={explainer} data-inspect-id="prematch-next-test-explainer">{explainer}</span>}
                       </div>
-                    ))}
-                  </div>
-                )}
-                {!!nextTest.finishedHeroes?.length && !nextTest.allFinished && (
-                  <p className="text-[10px] text-[var(--faint-2)] mt-1.5" data-inspect-id="prematch-next-test-done-heroes">
-                    Done this phase: {nextTest.finishedHeroes.join(', ')}
-                  </p>
-                )}
+                      {nextTest.isQuickplay ? (
+                        <p className="text-xs text-[var(--faint)]" data-inspect-id="prematch-next-test-qp">
+                          Quickplay does not count toward the test. Queue Competitive.
+                        </p>
+                      ) : nextTest.allFinished ? (
+                        <p className="text-xs text-[var(--faint)]" data-inspect-id="prematch-next-test-finished">
+                          {nextTest.allPaused
+                            ? 'No heroes in the test pool. Add one back on the Sens page.'
+                            : 'Every hero in this phase is done. Create the next phase on the Sens page.'}
+                        </p>
+                      ) : !!all.length && (
+                        <div className="flex flex-col gap-2 min-h-[160px]" data-inspect-id="prematch-next-test-list">
+                          {rows.map(role => {
+                            const queue = all.filter(h => h.role === role && !h.completed).sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0));
+                            const pickName = nextTest.picks?.find(p => p.role === role)?.hero ?? queue[0]?.hero;
+                            const pick = queue.find(h => h.hero === pickName) ?? queue[0];
+                            const rest = queue.filter(h => h !== pick);
+                            const lit = open ? !!nextTest.picks?.some(p => p.role === role) : nextTest.recommendedRole === role;
+                            const mins = (h: typeof all[number]) => h.targetMinutes != null ? `${h.playedMinutes ?? 0} / ${h.targetMinutes} min` : `${h.credited} / ${h.target} games`;
+                            const order = [pick, ...rest].filter(Boolean).map(h => `${h!.hero} ${mins(h!)}`).join(', ');
+                            return (
+                              <div
+                                key={role}
+                                title={order || undefined}
+                                style={lit ? ({ '--sel': ROLE_SEL_RGB[role] } as React.CSSProperties) : undefined}
+                                className={`chamfer-sm h-12 px-3 pt-1 border-2 grid grid-cols-[4.5rem_minmax(0,1fr)_auto] grid-rows-[14px_16px] content-start items-center gap-x-2 ${lit ? 'is-selected mode-fill' : 'border-transparent'}`}
+                                data-inspect-id="prematch-next-test-hero-row"
+                              >
+                                <span className="col-start-1 row-start-1 text-xs uppercase tracking-wider leading-none text-[var(--ink-2)]">{role}</span>
+                                {pick ? (
+                                  <>
+                                    <span className="col-start-2 row-start-1 min-w-0 flex items-center gap-1.5">
+                                      <span className="hero-name text-sm leading-none text-[var(--ink)] truncate">{pick.hero}</span>
+                                      {pick.cold && (
+                                        <span className="shrink-0 text-xs font-semibold uppercase tracking-wider leading-none text-blue-500 dark:text-blue-400" title={`${pick.daysSinceLastPlayed} days since last played`}>cold</span>
+                                      )}
+                                    </span>
+                                    <span className="col-start-3 row-start-1 text-xs leading-none tabular-nums text-[var(--ink)] whitespace-nowrap">{mins(pick)}</span>
+                                    {rest.length > 0 && (
+                                      <span className="col-start-2 col-span-2 row-start-2 text-xs leading-none text-[var(--ink-2)] truncate">then {rest.slice(0, 2).map(h => h.hero).join(' · ')}</span>
+                                    )}
+                                  </>
+                                ) : (
+                                  <span className="col-start-2 col-span-2 row-start-1 text-xs text-[var(--ink-2)]">Done this phase</span>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
               </div>
             )}
         </div>

@@ -865,7 +865,7 @@ const DATA = {
           "kind": "container",
           "description": "Column to the right of Select Your Hero (below it on phones). Mounted only when isCategoryEnabled('sens-study') is on; with the sens study off nothing renders. Holds the sens-test HUD, the Next test card, and the note explaining which games the sens test counts (moved here from the Match Log form).",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1565",
+            "path": "client/src/pages/Prematch.tsx:1554",
             "grep": "grep -n -F -- 'data-inspect-id=\"prematch-experiment-card\"' client/src/pages/Prematch.tsx"
           }
         },
@@ -875,7 +875,7 @@ const DATA = {
           "kind": "card",
           "description": "Sens Test card at the top of the Experiment column (step-5 row, 1 of 3 grid columns). Header: title and the active sens. Hero picker when several tests run. Body is two columns with a divider: left (right-aligned) = time left as H:MM odometer clocks (narrow drums) for this test, the current stage and the open 60-minute block, each with a two-line label; right = the aim backlog count, centred with its label under it, and a full-width Go to backlog button pinned so its bottom edge matches the last clock. One-line footnote: counts Comp (any role) and QP Support only (full rule in its title).",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1574",
+            "path": "client/src/pages/Prematch.tsx:1563",
             "grep": "grep -n -F -- 'prematch-dpi-hud-card' client/src/pages/Prematch.tsx"
           }
         },
@@ -885,7 +885,7 @@ const DATA = {
           "kind": "badge",
           "description": "Small badge in the DPI Test HUD header showing the current stage's DPI number for the picked hero.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1580",
+            "path": "client/src/pages/Prematch.tsx:1569",
             "grep": "grep -n -F -- 'data-inspect-id=\"prematch-dpi-value-badge\"' client/src/pages/Prematch.tsx"
           }
         },
@@ -915,7 +915,7 @@ const DATA = {
           "kind": "select",
           "description": "Dropdown shown when multiple DPI tests are active at once, letting the user choose which hero's DPI/progress the HUD card displays.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1590",
+            "path": "client/src/pages/Prematch.tsx:1579",
             "grep": "grep -n -F -- 'aria-label=\"Hero to show DPI-test progress for\"' client/src/pages/Prematch.tsx"
           }
         },
@@ -925,7 +925,7 @@ const DATA = {
           "kind": "stat-tile",
           "description": "Minutes left in the whole test (all stages) for the tracked hero; games for a legacy unchunked set. Size-30 drums, three digits.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1619",
+            "path": "client/src/pages/Prematch.tsx:1608",
             "grep": "grep -n -F -- 'prematch-dpi-matches-left-odometer' client/src/pages/Prematch.tsx"
           }
         },
@@ -935,7 +935,7 @@ const DATA = {
           "kind": "stat-tile",
           "description": "Minutes left in the current stage (games for a legacy set). Size-30 drums, three digits.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1626",
+            "path": "client/src/pages/Prematch.tsx:1615",
             "grep": "grep -n -F -- 'prematch-dpi-games-left-odometer' client/src/pages/Prematch.tsx"
           }
         },
@@ -945,7 +945,7 @@ const DATA = {
           "kind": "display",
           "description": "Minutes left in the open 60-minute block (60 - openMinutes, rounded up). Chunked sets only; padded to three drums so its ones digit lines up with the counters above.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1636",
+            "path": "client/src/pages/Prematch.tsx:1625",
             "grep": "grep -n -F -- 'dataInspectId=\"prematch-dpi-block-left-odometer\"' client/src/pages/Prematch.tsx"
           }
         },
@@ -955,7 +955,7 @@ const DATA = {
           "kind": "stat-tile",
           "description": "Aim-stat backlog count (GET /api/aim/pending), size-40 single drum with \"in backlog\" label; gold from 7 up. Right column of the Sens Test card, shown whether or not a test is running.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1659",
+            "path": "client/src/pages/Prematch.tsx:1648",
             "grep": "grep -n -F -- 'dataInspectId=\"prematch-backlog-odometer\"' client/src/pages/Prematch.tsx"
           }
         },
@@ -965,7 +965,7 @@ const DATA = {
           "kind": "link",
           "description": "Full-width button under the backlog count, styled as a selected game-mode tile (rounded, 2px border, is-selected mode-fill in the accent, border hover cue, lit text). Opens /sens at the top.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1670",
+            "path": "client/src/pages/Prematch.tsx:1659",
             "grep": "grep -n -F -- 'prematch-backlog-go-link' client/src/pages/Prematch.tsx"
           },
           "expectedMatches": 2
@@ -976,7 +976,7 @@ const DATA = {
           "kind": "banner",
           "description": "Placeholder message shown inside the DPI Test HUD card when no DPI stage test is currently active, prompting the user to start one on the Sens page.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1647",
+            "path": "client/src/pages/Prematch.tsx:1636",
             "grep": "grep -n -F -- 'No DPI test running' client/src/pages/Prematch.tsx"
           }
         },
@@ -996,7 +996,7 @@ const DATA = {
           "kind": "card",
           "description": "Right two thirds (col-span-2) of prematch-map-card since 2026-10-04; middle column from 2026-09-30 (was its own \"Map Voting\" card). Advice only; every rate (win%, games, blended) follows the selected queue mode (queue_mode is sent to /api/stats/map-voting and /api/advisor/test-pick; a mode with no games shows the empty and no-data states, never all-mode data): with maps offered, every pick is ONE row in a shared 4-column grid (map, an empty 10% spacer, hero - games, win%) so columns line up: map name (top choice text-2xl with the role pill, 2nd and 3rd text-lg), then hero - games (left-aligned, text-xs on all three rows, amber thin tag, pushed right of the map by the spacer), then win% right-aligned (top text-2xl, others text-lg). The grid fills the block height (auto-rows-fr): rows share the height equally, content centred in each row, and rows 2 and 3 carry a thin top divider across the full row. The map-only fallback uses the same grid: map, spacer, blended - N games (text-xs), blended % (a map with no data shows \"no data\" in the last column and nothing in the middle). With no maps offered it says \"Enter the offered maps for a vote.\" (prematch-map-voting-empty). Ranking prefers the hero-informed testPick across offered maps x the testing hero pool, falling back to the map-only blended score; it ranks map x hero PAIRS, so one map can appear twice and another not at all (known, not fixed).",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:891",
+            "path": "client/src/pages/Prematch.tsx:880",
             "grep": "grep -n -F -- 'data-inspect-id=\"prematch-map-voting-card\"' client/src/pages/Prematch.tsx"
           }
         },
@@ -1006,7 +1006,7 @@ const DATA = {
           "kind": "text",
           "description": "Muted line in the vote advice column when no maps are offered: \"Enter the offered maps for a vote.\"",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:897",
+            "path": "client/src/pages/Prematch.tsx:886",
             "grep": "grep -n -F -- 'data-inspect-id=\"prematch-map-voting-empty\"' client/src/pages/Prematch.tsx"
           }
         },
@@ -1016,7 +1016,7 @@ const DATA = {
           "kind": "text",
           "description": "Muted line when maps are offered but none has games to rank: \"No games on these maps yet - no vote to suggest.\"",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:974",
+            "path": "client/src/pages/Prematch.tsx:963",
             "grep": "grep -n -F -- 'data-inspect-id=\"prematch-map-voting-no-games\"' client/src/pages/Prematch.tsx"
           }
         },
@@ -1075,11 +1075,11 @@ const DATA = {
         },
         {
           "id": "prematch-selected-map-chips",
-          "label": "Offered map tiles",
+          "label": "Offered map rows",
           "kind": "list",
-          "description": "Row of up to three square tiles, one per offered map, with Clear as a full-width bar under them. Tapping a tile sets that map as the match map (MatchContext.map); there is no per-map remove. Lit states in the Playing As style: the picked map = orange with the strong glow, the vote-recommended map = green, others = plain grey outline. Content in rank-badge type: short name small caps (prematch-selected-map-chip-name), overall win rate big (prematch-selected-map-chip-rate), last-5 line under it (prematch-selected-map-chip-history).",
+          "description": "Up to three rows, one per offered map (OW-0021 option A, 2026-12-26), 48 px high, stacked at the top with 8 px gaps, same shape as a Select Your Hero row. Line 1 the short map name plus games today; line 2 the overall rate (one decimal), the game count and the last 5 results. Clicking a row sets that map as the match map (MatchContext.map, aria-pressed). Lit (.is-selected.mode-fill, accent) only when it is the match map; the vote-recommended map is no longer marked here. Text stays plain ink above the glow (4.5:1 or more). Clear moved to the card header. The list keeps 160 px.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:831",
+            "path": "client/src/pages/Prematch.tsx:834",
             "grep": "grep -n -F -- 'prematch-selected-map-chips' client/src/pages/Prematch.tsx"
           }
         },
@@ -1087,9 +1087,9 @@ const DATA = {
           "id": "prematch-selected-map-chip-name",
           "label": "Offered map tile name",
           "kind": "text",
-          "description": "Short map name (mapShort) in rank-badge small caps, 9px bold, tracking-wide below xl and tracking-widest from xl so every MAP_SHORT name fits a tile at 1024px.",
+          "description": "Short map name (mapShort) plus games today, map-name text-sm (14 px), ink. Title holds the full name. Spans both columns of line 1.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:849",
+            "path": "client/src/pages/Prematch.tsx:851",
             "grep": "grep -n -F -- 'data-inspect-id=\"prematch-selected-map-chip-name\"' client/src/pages/Prematch.tsx"
           }
         },
@@ -1097,9 +1097,9 @@ const DATA = {
           "id": "prematch-selected-map-chip-rate",
           "label": "Offered map tile win rate",
           "kind": "text",
-          "description": "The map's overall win rate (historical_rate from /api/stats/map-voting: every logged game on the map), rank-badge number type (num-display font-black, text-lg / xl:text-xl) with a small % suffix.",
+          "description": "Line 2 left: the map overall win rate (historical_rate from /api/stats/map-voting) with one decimal and a %, then the game count (total_games) in \"N games\". A map with no games reads \"No games yet\".",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:856",
+            "path": "client/src/pages/Prematch.tsx:853",
             "grep": "grep -n -F -- 'data-inspect-id=\"prematch-selected-map-chip-rate\"' client/src/pages/Prematch.tsx"
           }
         },
@@ -1107,9 +1107,9 @@ const DATA = {
           "id": "prematch-selected-map-chip-history",
           "label": "Selected map chip history strip",
           "kind": "indicator",
-          "description": "Last 5 matches on the map (byMap from /api/matches/map-history?maps=) as one continuous flat 2px line (4px until 2026-09-30) under the tile's win rate, exactly as wide as the number, same gap below it as between name and number. Newest leftmost, oldest faded. No glow; clicks pass through to the tile.",
+          "description": "Line 2 right: last 5 matches on the map (byMap from /api/matches/map-history?maps=) as up to five 8x3 px bars in a reserved 48 px box. Win emerald, loss red. Newest leftmost, oldest faded. Clicks pass through to the row.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:857",
+            "path": "client/src/pages/Prematch.tsx:860",
             "grep": "grep -n -F -- 'prematch-selected-map-chip-history' client/src/pages/Prematch.tsx"
           }
         },
@@ -1117,9 +1117,9 @@ const DATA = {
           "id": "prematch-map-voting-clear-button",
           "label": "Clear offered maps",
           "kind": "button",
-          "description": "Full-width bar under the offered-map tiles (notched grey outline). Empties the offered maps AND resets the match map (setMap('')) so a re-entered map does not come back pre-lit, then refocuses the search.",
+          "description": "Small button at the far right of the Map card header (OW-0021, 2026-12-26). Empties the offered maps AND resets the match map (setMap('')), then refocuses the search. Invisible and disabled when no map is offered, so the header never changes.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:880",
+            "path": "client/src/pages/Prematch.tsx:813",
             "grep": "grep -n -F -- 'prematch-map-voting-clear-button' client/src/pages/Prematch.tsx"
           }
         },
@@ -1129,7 +1129,7 @@ const DATA = {
           "kind": "button",
           "description": "The first-choice map name in the hero-informed vote advice (testPick branch; 24px, emerald, truncates). Clicking it sets that map as the match map via setMap. The map-only fallback has its own button, prematch-vote-for-button.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:919",
+            "path": "client/src/pages/Prematch.tsx:908",
             "grep": "grep -n -F -- 'data-inspect-id=\"prematch-vote-rec-map-button\"' client/src/pages/Prematch.tsx"
           },
           "expectedMatches": 1
@@ -1140,7 +1140,7 @@ const DATA = {
           "kind": "button",
           "description": "The first-choice map name in the map-only fallback vote advice (24px, emerald, truncates). Clicking it opens that map's drawer. The testPick branch has its own button, prematch-vote-rec-map-button.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:947",
+            "path": "client/src/pages/Prematch.tsx:936",
             "grep": "grep -n -F -- 'data-inspect-id=\"prematch-vote-for-button\"' client/src/pages/Prematch.tsx"
           },
           "expectedMatches": 1
@@ -1151,7 +1151,7 @@ const DATA = {
           "kind": "card",
           "description": "Third column of the step-1 grid, kept by Sean 2026-09-30 (overrides flow spec later item A). Title only in the header. One stats box of six readout tiles in a 3x2 (Today, Streak, Rank; Session, Top hero, Since last), two centred lines each, shown in every state. The box's top edge lines up with the best-maps tiles, and the row holds 191px at every width. Today's results run as a line along its bottom edge (prematch-today-dots-strip). Id kept from the old Hero Advisor card.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:985",
+            "path": "client/src/pages/Prematch.tsx:974",
             "grep": "grep -n -F -- 'data-inspect-id=\"prematch-hero-advisor-card\"' client/src/pages/Prematch.tsx"
           }
         },
@@ -1171,7 +1171,7 @@ const DATA = {
           "kind": "stat-tile",
           "description": "Today card tile (row 1, col 1): today's wins-losses, or \"No games\".",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1030",
+            "path": "client/src/pages/Prematch.tsx:1019",
             "grep": "grep -n -F -- 'data-inspect-id=\"prematch-today-stat-tile\"' client/src/pages/Prematch.tsx"
           }
         },
@@ -1181,7 +1181,7 @@ const DATA = {
           "kind": "stat-tile",
           "description": "Today card tile (row 1, col 2): the current win or loss streak, e.g. 2W.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1038",
+            "path": "client/src/pages/Prematch.tsx:1027",
             "grep": "grep -n -F -- 'data-inspect-id=\"prematch-streak-stat-tile\"' client/src/pages/Prematch.tsx"
           }
         },
@@ -1191,7 +1191,7 @@ const DATA = {
           "kind": "stat-tile",
           "description": "Today card tile (row 1, col 3): net divisions gained or lost across today's ranked games (sum of each game's own change, so it survives account switches), with the current rank as a short tag (E2) beside it. Replaced This hour 2026-09-30; hour-of-day win rates were retired as noise.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1046",
+            "path": "client/src/pages/Prematch.tsx:1035",
             "grep": "grep -n -F -- 'data-inspect-id=\"prematch-rank-today-stat-tile\"' client/src/pages/Prematch.tsx"
           }
         },
@@ -1201,7 +1201,7 @@ const DATA = {
           "kind": "stat-tile",
           "description": "Today card tile (row 2, col 1): time since today's first game started.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1055",
+            "path": "client/src/pages/Prematch.tsx:1044",
             "grep": "grep -n -F -- 'data-inspect-id=\"prematch-session-stat-tile\"' client/src/pages/Prematch.tsx"
           }
         },
@@ -1211,7 +1211,7 @@ const DATA = {
           "kind": "stat-tile",
           "description": "Today card tile (row 2, col 2): most-played hero today, shortened by heroShort (S76) to fit; its W-L is in the hover title.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1061",
+            "path": "client/src/pages/Prematch.tsx:1050",
             "grep": "grep -n -F -- 'data-inspect-id=\"prematch-top-hero-stat-tile\"' client/src/pages/Prematch.tsx"
           }
         },
@@ -1221,7 +1221,7 @@ const DATA = {
           "kind": "stat-tile",
           "description": "Today card tile (row 2, col 3): time since the last game today was logged (created_at, UTC). Ticks every minute; a break timer.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1069",
+            "path": "client/src/pages/Prematch.tsx:1058",
             "grep": "grep -n -F -- 'data-inspect-id=\"prematch-last-game-stat-tile\"' client/src/pages/Prematch.tsx"
           }
         },
@@ -1231,7 +1231,7 @@ const DATA = {
           "kind": "text",
           "description": "Today card, under the stat tiles: the action text of a Play habits row that holds (same /api/stats/habits as the Dashboard card). Renders nothing when no row holds.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1081",
+            "path": "client/src/pages/Prematch.tsx:1070",
             "grep": "grep -n -F -- 'data-inspect-id=\"prematch-play-habits-line\"' client/src/pages/Prematch.tsx"
           }
         },
@@ -1241,7 +1241,7 @@ const DATA = {
           "kind": "card",
           "description": "Hero advice card (labelled Advice): \"Your Heroes on {map}\" header with refresh, recommended picks (no map) and coaching (map picked). Advice only since 2026-09-29; the hero picker moved to prematch-hero-select-card and Lobby Rank to its own card above. Its DOM id consolidated-advisor is where the map-pick scroll lands in Quickplay.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1104",
+            "path": "client/src/pages/Prematch.tsx:1093",
             "grep": "grep -n -F -- 'data-inspect-id=\"prematch-consolidated-advisor-card\"' client/src/pages/Prematch.tsx"
           }
         },
@@ -1251,7 +1251,7 @@ const DATA = {
           "kind": "text",
           "description": "Title-line text on the advisor card: trial minutes (of 2160) and the Tank pick with its block minutes (of 60), while a hero focus trial runs in comp.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1116",
+            "path": "client/src/pages/Prematch.tsx:1105",
             "grep": "grep -n -F -- 'data-inspect-id=\"prematch-hero-focus-block\"' client/src/pages/Prematch.tsx"
           }
         },
@@ -1261,7 +1261,7 @@ const DATA = {
           "kind": "link",
           "description": "Clickable map name in the Consolidated Advisor card's header that opens the Map drawer for the currently selected map.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1109",
+            "path": "client/src/pages/Prematch.tsx:1098",
             "grep": "grep -n -F -- 'Your Heroes on <button onClick={() => openMap(map)}' client/src/pages/Prematch.tsx"
           }
         },
@@ -1271,7 +1271,7 @@ const DATA = {
           "kind": "icon-button",
           "description": "Icon button (\u21bb) that re-fetches the LLM pre-match advisor recommendation for the current map and queue mode.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1132",
+            "path": "client/src/pages/Prematch.tsx:1121",
             "grep": "grep -n -F -- 'title=\"Refresh advisor\"' client/src/pages/Prematch.tsx"
           }
         },
@@ -1281,7 +1281,7 @@ const DATA = {
           "kind": "image",
           "description": "Hero portrait behind each Trending DPS/Support card, faded out on the text side; renders nothing if not cached.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1154",
+            "path": "client/src/pages/Prematch.tsx:1143",
             "grep": "grep -n -F -- 'prematch-recommended-portrait-bg-' client/src/pages/Prematch.tsx"
           }
         },
@@ -1291,7 +1291,7 @@ const DATA = {
           "kind": "image",
           "description": "Hero portrait behind each Trending DPS/Support card, faded out on the text side; renders nothing if not cached.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1154",
+            "path": "client/src/pages/Prematch.tsx:1143",
             "grep": "grep -n -F -- 'prematch-recommended-portrait-bg-' client/src/pages/Prematch.tsx"
           }
         },
@@ -1301,7 +1301,7 @@ const DATA = {
           "kind": "image",
           "description": "Low-opacity hero portrait behind each Select Your Hero row; renders nothing if not cached.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1411",
+            "path": "client/src/pages/Prematch.tsx:1400",
             "grep": "grep -n -F -- 'inspectId=\"prematch-hero-picker-portrait-bg\"' client/src/pages/Prematch.tsx"
           }
         },
@@ -1311,7 +1311,7 @@ const DATA = {
           "kind": "card",
           "description": "Highlighted panel shown when no map is selected, with one column per role (DPS/Support) showing that role's hottest-trending hero (biggest recent-vs-prior win-rate climb) with recent win rate and games played.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1148",
+            "path": "client/src/pages/Prematch.tsx:1137",
             "grep": "grep -n -F -- 'data-inspect-id=\"prematch-recommended-pick-card\"' client/src/pages/Prematch.tsx"
           }
         },
@@ -1321,7 +1321,7 @@ const DATA = {
           "kind": "button",
           "description": "Clickable hero name inside the Recommended Pick panel; opens the Hero drawer for that hero.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1160",
+            "path": "client/src/pages/Prematch.tsx:1149",
             "grep": "grep -n -F -- 'prematch-recommended-hero-button-' client/src/pages/Prematch.tsx"
           }
         },
@@ -1331,7 +1331,7 @@ const DATA = {
           "kind": "button",
           "description": "Clickable hero name inside the Recommended Pick panel; opens the Hero drawer for that hero.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1160",
+            "path": "client/src/pages/Prematch.tsx:1149",
             "grep": "grep -n -F -- 'prematch-recommended-hero-button-' client/src/pages/Prematch.tsx"
           }
         },
@@ -1341,7 +1341,7 @@ const DATA = {
           "kind": "section",
           "description": "Plain wrapper (no frame of its own since 2026-10-15; each role panel is a chamfer match-card-bg panel with a portrait) shown once a map is picked, embedding the LLM tactical-read AdvisorCard (matchup coaching and death patterns) for that map.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1200",
+            "path": "client/src/pages/Prematch.tsx:1189",
             "grep": "grep -n -F -- 'id=\"coaching\" className=\"scroll-mt-24' client/src/pages/Prematch.tsx"
           }
         },
@@ -1351,7 +1351,7 @@ const DATA = {
           "kind": "list",
           "description": "Two-column (DPS/Support) layout inside the Coaching section, one AdvisorCard per role for the picked map, shown once the /api/advisor/recommend response is in.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1204",
+            "path": "client/src/pages/Prematch.tsx:1193",
             "grep": "grep -n -F -- 'prematch-coaching-columns' client/src/pages/Prematch.tsx"
           }
         },
@@ -1361,7 +1361,7 @@ const DATA = {
           "kind": "image",
           "description": "Hero portrait behind the Coaching DPS panel (the role's primary pick), faded out on the text side like the Recommended Pick panels; renders nothing if not cached.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1207",
+            "path": "client/src/pages/Prematch.tsx:1196",
             "grep": "grep -n -F -- 'prematch-coaching-portrait-bg-' client/src/pages/Prematch.tsx"
           }
         },
@@ -1371,7 +1371,7 @@ const DATA = {
           "kind": "image",
           "description": "Hero portrait behind the Coaching Support panel (the role's primary pick), faded out on the text side like the Recommended Pick panels; renders nothing if not cached.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1207",
+            "path": "client/src/pages/Prematch.tsx:1196",
             "grep": "grep -n -F -- 'prematch-coaching-portrait-bg-' client/src/pages/Prematch.tsx"
           }
         },
@@ -1384,17 +1384,27 @@ const DATA = {
             "GET /api/blind/next?queue_mode=..."
           ],
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1688",
+            "path": "client/src/pages/Prematch.tsx:1677",
             "grep": "grep -n -F -- 'data-inspect-id=\"prematch-next-test-card\"' client/src/pages/Prematch.tsx"
+          }
+        },
+        {
+          "id": "prematch-next-test-explainer",
+          "label": "Next test explainer",
+          "kind": "text",
+          "description": "Small line beside the Next test title that says why (replaces the old advice lines): 'queue <role>', 'stay on <hero> \u00b7 N min in block', 'block done \u00b7 switch to <hero>' or 'open queue \u00b7 one hero per role'. Built from nextTest.recommendedRole, block, justClosed and picks.",
+          "locate": {
+            "path": "client/src/pages/Prematch.tsx:1695",
+            "grep": "grep -n -F -- 'data-inspect-id=\"prematch-next-test-explainer\"' client/src/pages/Prematch.tsx"
           }
         },
         {
           "id": "prematch-next-test-qp",
           "label": "Next test \u2014 Quickplay notice",
           "kind": "text",
-          "description": "Shown when queueMode is Quickplay: 'Quickplay doesn't count toward testing \u2014 queue Competitive'. No role/hero list \u2014 Quickplay earns zero test credit for any role (be23788, lib/blind.ts's isStudyQueueMode), so there is nothing to recommend.",
+          "description": "Shown when queueMode is Quickplay: \"Quickplay does not count toward the test. Queue Competitive.\" No role rows. Quickplay earns zero test credit (lib/blind.ts isStudyQueueMode).",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1691",
+            "path": "client/src/pages/Prematch.tsx:1698",
             "grep": "grep -n -F -- 'data-inspect-id=\"prematch-next-test-qp\"' client/src/pages/Prematch.tsx"
           }
         },
@@ -1404,68 +1414,28 @@ const DATA = {
           "kind": "text",
           "description": "Shown when every hero in the current phase has completed its set (nextTest.allFinished). Nudges toward creating the next phase on the Sens page \u2014 never auto-creates one or picks sens values itself.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1695",
+            "path": "client/src/pages/Prematch.tsx:1702",
             "grep": "grep -n -F -- 'data-inspect-id=\"prematch-next-test-finished\"' client/src/pages/Prematch.tsx"
-          }
-        },
-        {
-          "id": "prematch-next-test-open",
-          "label": "Next test \u2014 open-queue headline",
-          "kind": "text",
-          "description": "Open queue (comp_open) headline: '<DPS hero> \u00b7 <Support hero>', the two picks (nextTest.picks) that also glow in Select Your Hero. One pick per role: the open-block hero for its role, else the least-minutes hero. No recommended role (recommendedRole is null).",
-          "locate": {
-            "path": "client/src/pages/Prematch.tsx:1701",
-            "grep": "grep -n -F -- 'data-inspect-id=\"prematch-next-test-open\"' client/src/pages/Prematch.tsx"
-          }
-        },
-        {
-          "id": "prematch-next-test-block",
-          "label": "Next test \u2014 mid-block lock line",
-          "kind": "text",
-          "description": "'Stay on <hero> \u2014 N minutes played \u00b7 queue <role>'. Converted 2026-09-27 from a fixed 5-game \"stint\" to a 60-minute \"block\" (BLOCK_MINUTES, lib/blind.ts) \u2014 minutes are that hero's own aim_stats_heroes.duration_min per credited match, not whole-match length. Shown in a role queue while nextTest.block is set, i.e. Sean has an open (unclosed, >0 minute) block on one hero in the queued role \u2014 the pick stays on that hero until the block closes. A role flip (the role clock crossing 240 minutes) overrides the block. Unlike the old stint, an interruption (playing another hero and coming back) does not reset this \u2014 the block is derived from that hero's own whole credited history, not a run of consecutive matches.",
-          "locate": {
-            "path": "client/src/pages/Prematch.tsx:1707",
-            "grep": "grep -n -F -- 'data-inspect-id=\"prematch-next-test-block\"' client/src/pages/Prematch.tsx"
           }
         },
         {
           "id": "prematch-next-test-list",
           "label": "Next test \u2014 ordered role/hero recommendation",
           "kind": "list",
-          "description": "Always-on two-column hero list (2026-09-30): DPS left, Support right, matching the page's other role columns. Built from nextTest.heroes (the whole phase roster, which /api/blind/next now returns in Quickplay too), pending heroes only. Each column sorts by the server's per-hero rank (lib/nextTest.ts compareTestHeroes, 2026-10-08): minutes played ascending, then cold (7+ days unplayed, COLD_DAYS) first, then least credited, then longest since last played, then hero name; the cold tag still shows. The same comparator picks the glow hero, so the top row matches the glow unless an open block holds another hero. Refetches on every match log (matchLoggedSignal + revalidateAll). Rows are prematch-next-test-hero-row. Shown in every status branch, not just the recompute one.",
+          "description": "One row per role (OW-0022 option B, 2026-12-26), Tank only when the phase has a Tank hero, then DPS, Support. The block keeps min-h 160 px so a Tank row adds no height. Built from nextTest.heroes (pending heroes, server rank order) and nextTest.picks. Lit rows: the recommended role, or every role with a pick in open queue. Not scrollable.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1726",
+            "path": "client/src/pages/Prematch.tsx:1708",
             "grep": "grep -n -F -- 'data-inspect-id=\"prematch-next-test-list\"' client/src/pages/Prematch.tsx"
-          }
-        },
-        {
-          "id": "prematch-next-test-just-closed",
-          "label": "Next test \u2014 recompute headline (block-done vs. neutral queue)",
-          "kind": "text",
-          "description": "Status line for the role-queue recompute state (no held block). Branches on nextTest.justClosed (GET /api/blind/next): 'Block done on <hero> \u2014 switch to <picks[0]>' when a block just closed, else 'Queue <role> \u2192 <picks[0]>'. Since 2026-09-30 it names only the top pick; the full list lives in prematch-next-test-list. The id is used on both branches' <p>, which never render together.",
-          "locate": {
-            "path": "client/src/pages/Prematch.tsx:1712",
-            "grep": "grep -n -F -- 'data-inspect-id=\"prematch-next-test-just-closed\"' client/src/pages/Prematch.tsx"
           }
         },
         {
           "id": "prematch-next-test-hero-row",
           "label": "Next test \u2014 per-hero progress row",
           "kind": "list-item",
-          "description": "One row per pending hero in its role column: hero name, a 'cold' badge right after the name when unplayed 7+ days, and progress right-aligned (ml-auto). A chunked set shows minutes played / planned ('45/960 min', playedMinutes/targetMinutes); a legacy set shows credited/target games. Ordering uses credited/target (closed blocks). Rendered once per hero from a map() over nextTest.heroes, so the id is intentionally shared across rows \u2014 each row's content distinguishes it.",
+          "description": "One 48 px row per role: role word, the pick (held block hero or top rank) with a cold tag when unplayed 7+ days, minutes played / planned (or credited / target games for a legacy set), and \"then X \u00b7 Y\" with the next two heroes. Title holds the full order with minutes. A role with no hero left reads \"Done this phase\". Readout, not a button. The id is shared across the rows.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1734",
+            "path": "client/src/pages/Prematch.tsx:1723",
             "grep": "grep -n -F -- 'data-inspect-id=\"prematch-next-test-hero-row\"' client/src/pages/Prematch.tsx"
-          }
-        },
-        {
-          "id": "prematch-next-test-done-heroes",
-          "label": "Next test \u2014 done-this-phase footer",
-          "kind": "text",
-          "description": "Small footer line listing heroes that already finished this phase's test (nextTest.finishedHeroes), shown alongside the active recommendation so Sean can see the whole phase roster's state at a glance, not just whoever's next.",
-          "locate": {
-            "path": "client/src/pages/Prematch.tsx:1753",
-            "grep": "grep -n -F -- 'data-inspect-id=\"prematch-next-test-done-heroes\"' client/src/pages/Prematch.tsx"
           }
         },
         {
@@ -1474,7 +1444,7 @@ const DATA = {
           "kind": "card",
           "description": "Select Your Hero, game step 5. On the page grid: spans 2 of 3 columns beside the Experiment column, all 3 when the sens study is off. At lg+ with the sens study on the card SETS the row height (2026-10-13; it used to take Next Test's height): each role list is a fixed box holding exactly 7 hero rows (7 x 54.5px row, from --hero-row-h, + 6 x 6px gaps + 1rem list padding), never resizing with the plan, with rows 8 and up scrolling inside it. Next Test (lg:flex-1) stretches to the row so both bottom edges align. With the study off or below lg it keeps natural height. Rows show hero @ sens, win rate and games at 13px on one line; stage watermark centred; progress fill with a straight end.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1297",
+            "path": "client/src/pages/Prematch.tsx:1286",
             "grep": "grep -n -F -- 'data-inspect-id=\"prematch-hero-select-card\"' client/src/pages/Prematch.tsx"
           }
         },
@@ -1484,7 +1454,7 @@ const DATA = {
           "kind": "header",
           "description": "Header of prematch-hero-select-card, with the \"By role \u00b7 min 2 games \u00b7 tap hero to pre-fill log\" line.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1299",
+            "path": "client/src/pages/Prematch.tsx:1288",
             "grep": "grep -n -F -- 'Select Your Hero</h3>' client/src/pages/Prematch.tsx"
           }
         },
@@ -1494,7 +1464,7 @@ const DATA = {
           "kind": "list",
           "description": "Two-column (DPS/Support) list of heroes (at lg+ with the sens study on it fills the card's fixed height and each role column scrolls on its own: role label fixed, hero list overflow-y-auto; no scroll otherwise, 2026-10-08) \u2014 the union of every hero with an active sens test AND every hero belonging to the current DPI/sens testing phase's roster (so already-finished heroes stay visible instead of disappearing the moment their test completes), ranked by win rate on the selected map. Clicking a hero writes an ordered pick list into Log Match's hero slots (via setPendingHeroes); the highlighted rows and order badges READ the form's slots back (MatchContext.pickedHeroes), so the Log Match form is the single owner of the pick order (2026-09-29). This list is lab overlay (win-rate ranking, sens gauge); the plain hero capture is Log Match's own hero dropdowns. clicking an already-picked hero again toggles it off.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1303",
+            "path": "client/src/pages/Prematch.tsx:1292",
             "grep": "grep -n -F -- 'data-inspect-id=\"prematch-hero-picker-list\"' client/src/pages/Prematch.tsx"
           }
         },
@@ -1504,7 +1474,7 @@ const DATA = {
           "kind": "text",
           "description": "OW-0019. One line under a role header when that chosen role has no hero with 2 or more games: 'No {role} hero has 2 games yet'. The column keeps its width.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1311",
+            "path": "client/src/pages/Prematch.tsx:1300",
             "grep": "grep -n -F -- 'data-inspect-id=\"prematch-hero-picker-role-empty\"' client/src/pages/Prematch.tsx"
           }
         },
@@ -1514,7 +1484,7 @@ const DATA = {
           "kind": "meter",
           "description": "Hero row progress: fills the bottom of the row as far as the open 60-minute block (or legacy games at this sens) has gone, with a straight vertical end (was a 20deg slant until 2026-09-30). Full strength on a tapped row, on hover otherwise.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1499",
+            "path": "client/src/pages/Prematch.tsx:1488",
             "grep": "grep -n -F -- 'prematch-hero-picker-gauge' client/src/pages/Prematch.tsx"
           }
         },
@@ -1524,7 +1494,7 @@ const DATA = {
           "kind": "badge",
           "description": "Large faded pick-order number (1, 2 or 3) centred behind a selected hero row, in the slot the stage watermark used to fill. Full bottom-up glow like the mode cards' watermark. Selected rows only.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1451",
+            "path": "client/src/pages/Prematch.tsx:1440",
             "grep": "grep -n -F -- 'prematch-hero-picker-pick-watermark' client/src/pages/Prematch.tsx"
           },
           "expectedMatches": 1
@@ -1535,7 +1505,7 @@ const DATA = {
           "kind": "badge",
           "description": "Two stacked A/B tabs on the left edge of a hero row with an active 2-stage test (not Designated Fallback). Current stage (chunk label letter, or cur_stage 1=A/2=B) is filled in the role colour; the other is the same letter unfilled; the fill is the only differentiator. Sits inside the row's left padding, so row size is unchanged.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1423",
+            "path": "client/src/pages/Prematch.tsx:1412",
             "grep": "grep -n -F -- 'prematch-hero-picker-stage-tab' client/src/pages/Prematch.tsx"
           },
           "expectedMatches": 1
@@ -1546,7 +1516,7 @@ const DATA = {
           "kind": "badge",
           "description": "Shown on a hero row in Select Your Hero when that hero belongs to the current DPI/sens testing phase's roster but has already finished it (no active test, blind_stage_sets completed=true for that phase) \u2014 lets the whole phase roster stay visible instead of dropping a hero the moment its test completes.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1525",
+            "path": "client/src/pages/Prematch.tsx:1514",
             "grep": "grep -n -F -- 'prematch-hero-picker-done-badge' client/src/pages/Prematch.tsx"
           }
         },
@@ -1556,7 +1526,7 @@ const DATA = {
           "kind": "banner",
           "description": "Empty-state message shown when no games have been logged for the current map/filter, prompting the user to pick a map or log a match.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1552",
+            "path": "client/src/pages/Prematch.tsx:1541",
             "grep": "grep -n -F -- 'dataInspectId=\"prematch-empty-state-banner\"' client/src/pages/Prematch.tsx"
           }
         },
@@ -1566,7 +1536,7 @@ const DATA = {
           "kind": "stat-tile",
           "description": "In-game sens paired with the trending hero pick, derived from that hero's own best-tested DPI scale.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1179",
+            "path": "client/src/pages/Prematch.tsx:1168",
             "grep": "grep -n -F -- 'prematch-recommended-sens-' client/src/pages/Prematch.tsx"
           }
         },
@@ -1576,7 +1546,7 @@ const DATA = {
           "kind": "stat-tile",
           "description": "In-game sens paired with the trending hero pick, derived from that hero's own best-tested DPI scale.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1179",
+            "path": "client/src/pages/Prematch.tsx:1168",
             "grep": "grep -n -F -- 'prematch-recommended-sens-' client/src/pages/Prematch.tsx"
           }
         },
@@ -1586,7 +1556,7 @@ const DATA = {
           "kind": "button",
           "description": "One hero row in the Select Your Hero picker. Click toggles it into the match's pick order. Selected and hover states both use the ROLE's colour, not the brand accent \u2014 teal in the DPS column, pink in the Support column \u2014 via --sel set inline on every chip so hover and selection agree. Matches the order badge, which already coloured by role. The heroes the Next test card points at (nextTest.picks: the open-block hero, else the least-minutes hero of the queued role; one in a role queue, two in open queue) get .test-glow, a pulsing role-coloured halo. Styled like Log Match's mode tiles since 2026-09-27: selected = border-2 .is-selected.mode-fill with the name in .lit-text.lit-strong; resting = .hero-pane, the lobby slider's unlit rank-pane look in the role hue (1px border at 35%/15% light/dark + bottom tint), with 1px extra padding so selecting doesn't shift the row; --muted name (was --faint; games --faint, was --faint-2; brightened 2026-09-28) with NO hover brightening (removed 2026-09-27 as jarring). 4px corners both states. Name, win rate and games use the app's standard upright .hero-name face (Chakra Petch; italic dropped 2026-09-28). Win rate/games show this map's numbers once a map is picked and all maps' before that (GET /api/stats/prematch returns all-maps byHero when no map is sent); hidden only for a hero with 0 games. On a selected test card every letter (arrow, name, sens tag, win rate, games) glows only as far as the gauge reaches (.lit-fill); coloured numbers keep their own hue via .lit-hue.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1384",
+            "path": "client/src/pages/Prematch.tsx:1373",
             "grep": "grep -n -F -- 'prematch-hero-picker-button' client/src/pages/Prematch.tsx"
           }
         },
@@ -1596,7 +1566,7 @@ const DATA = {
           "kind": "text",
           "description": "\" @ <sens>\" after a hero's name in Select Your Hero: the sens this hero's test is running at, or (emerald) the best sens its own testing settled on. Shown only when the hero has a sens test.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1359",
+            "path": "client/src/pages/Prematch.tsx:1348",
             "grep": "grep -n -F -- 'data-inspect-id=\"prematch-hero-picker-sens-tag\"' client/src/pages/Prematch.tsx"
           }
         },
@@ -1606,7 +1576,7 @@ const DATA = {
           "kind": "container",
           "description": "Wrapper after the arrow, rendered only with 3 roles and the sens study on (lg+). Holds line 1 (hero name) and line 2 (row-stats). Not positioned, so the row stays the offsetParent of the lit text.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1460",
+            "path": "client/src/pages/Prematch.tsx:1449",
             "grep": "grep -n -F -- 'data-inspect-id=\"prematch-hero-picker-row-lines\"' client/src/pages/Prematch.tsx"
           }
         },
@@ -1616,7 +1586,7 @@ const DATA = {
           "kind": "container",
           "description": "Second line of the two-line hero row: sens tag on the left, win rate and games right-aligned in their fixed boxes.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1464",
+            "path": "client/src/pages/Prematch.tsx:1453",
             "grep": "grep -n -F -- 'data-inspect-id=\"prematch-hero-picker-row-stats\"' client/src/pages/Prematch.tsx"
           }
         },
@@ -1636,7 +1606,7 @@ const DATA = {
           "kind": "container",
           "description": "Role time card, the right third of the Hero advice row. Title 'Role time' with 'Comp only \u00b7 resets at 4h' beside it, then one row per role (Tank, DPS, Support). Three independent clocks from /api/role-timer; each resets to 0 at 4h.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1235",
+            "path": "client/src/pages/Prematch.tsx:1224",
             "grep": "grep -n -F -- 'data-inspect-id=\"prematch-role-timers-card\"' client/src/pages/Prematch.tsx"
           }
         },
@@ -1646,7 +1616,7 @@ const DATA = {
           "kind": "container",
           "description": "The Tank clock row: role name, readout, bar. Hover shows matches since reset and resets so far.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1250",
+            "path": "client/src/pages/Prematch.tsx:1239",
             "grep": "grep -n -F -- 'prematch-role-timer-row-${k}' client/src/pages/Prematch.tsx"
           }
         },
@@ -1656,7 +1626,7 @@ const DATA = {
           "kind": "container",
           "description": "The DPS clock row: role name, readout, bar. Hover shows matches since reset and resets so far.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1250",
+            "path": "client/src/pages/Prematch.tsx:1239",
             "grep": "grep -n -F -- 'prematch-role-timer-row-${k}' client/src/pages/Prematch.tsx"
           }
         },
@@ -1666,7 +1636,7 @@ const DATA = {
           "kind": "container",
           "description": "The Support clock row: role name, readout, bar. Hover shows matches since reset and resets so far.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1250",
+            "path": "client/src/pages/Prematch.tsx:1239",
             "grep": "grep -n -F -- 'prematch-role-timer-row-${k}' client/src/pages/Prematch.tsx"
           }
         },
@@ -1676,7 +1646,7 @@ const DATA = {
           "kind": "display",
           "description": "Progress bar of the Tank clock, filled in the role colour (ROLE_SEL_RGB), capped at 100%.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1259",
+            "path": "client/src/pages/Prematch.tsx:1248",
             "grep": "grep -n -F -- 'prematch-role-timer-bar-${k}' client/src/pages/Prematch.tsx"
           }
         },
@@ -1686,7 +1656,7 @@ const DATA = {
           "kind": "display",
           "description": "Progress bar of the DPS clock, filled in the role colour (ROLE_SEL_RGB), capped at 100%.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1259",
+            "path": "client/src/pages/Prematch.tsx:1248",
             "grep": "grep -n -F -- 'prematch-role-timer-bar-${k}' client/src/pages/Prematch.tsx"
           }
         },
@@ -1696,7 +1666,7 @@ const DATA = {
           "kind": "display",
           "description": "Progress bar of the Support clock, filled in the role colour (ROLE_SEL_RGB), capped at 100%.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1259",
+            "path": "client/src/pages/Prematch.tsx:1248",
             "grep": "grep -n -F -- 'prematch-role-timer-bar-${k}' client/src/pages/Prematch.tsx"
           }
         },
@@ -1706,7 +1676,7 @@ const DATA = {
           "kind": "display",
           "description": "'3h 36m / 4h' for Tank, plus '(+Nm est.)' only when estimated minutes exist.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1254",
+            "path": "client/src/pages/Prematch.tsx:1243",
             "grep": "grep -n -F -- 'prematch-role-timer-readout-${k}' client/src/pages/Prematch.tsx"
           }
         },
@@ -1716,7 +1686,7 @@ const DATA = {
           "kind": "display",
           "description": "'3h 36m / 4h' for DPS, plus '(+Nm est.)' only when estimated minutes exist.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1254",
+            "path": "client/src/pages/Prematch.tsx:1243",
             "grep": "grep -n -F -- 'prematch-role-timer-readout-${k}' client/src/pages/Prematch.tsx"
           }
         },
@@ -1726,7 +1696,7 @@ const DATA = {
           "kind": "display",
           "description": "'3h 36m / 4h' for Support, plus '(+Nm est.)' only when estimated minutes exist.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1254",
+            "path": "client/src/pages/Prematch.tsx:1243",
             "grep": "grep -n -F -- 'prematch-role-timer-readout-${k}' client/src/pages/Prematch.tsx"
           }
         },
@@ -1956,7 +1926,7 @@ const DATA = {
           "kind": "card",
           "description": "One continuous 4px line flush on the Today stats box's bottom border, the box's full inner width, split into equal segments, one per game today, most recent left, flat emerald/red. Empty grey track when no games. Clipped to the box's rounded corners.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1015",
+            "path": "client/src/pages/Prematch.tsx:1004",
             "grep": "grep -n -F -- 'data-inspect-id=\"prematch-today-dots-strip\"' client/src/pages/Prematch.tsx"
           }
         },
@@ -1966,7 +1936,7 @@ const DATA = {
           "kind": "badge",
           "description": "One game's segment of the Today results line; hover shows result, hero and map.",
           "locate": {
-            "path": "client/src/pages/Prematch.tsx:1019",
+            "path": "client/src/pages/Prematch.tsx:1008",
             "grep": "grep -n -F -- 'data-inspect-id=\"prematch-today-dot\"' client/src/pages/Prematch.tsx"
           }
         }
@@ -7140,6 +7110,7 @@ const DATA = {
     }
   ]
 };
+
 
 
 
