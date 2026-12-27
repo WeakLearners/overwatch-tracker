@@ -1687,7 +1687,7 @@ export default function Prematch() {
                     : nextTest.justClosed ? `block done · switch to ${low(nextTest.picks?.[0]?.hero)}`
                     : `queue ${low(nextTest.recommendedRole)}`;
                   const all = nextTest.heroes ?? [];
-                  const rows = (['Tank', 'DPS', 'Support'] as const).filter(r => r !== 'Tank' || all.some(h => h.role === 'Tank'));
+                  const rows = (['Tank', 'DPS', 'Support'] as const).filter(r => all.some(h => h.role === r));
                   return (
                     <>
                       <div className="flex items-baseline gap-2 mb-3 min-w-0">
