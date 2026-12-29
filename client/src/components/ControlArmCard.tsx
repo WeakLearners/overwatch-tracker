@@ -50,7 +50,7 @@ export default function ControlArmCard() {
       </div>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <div className="flex items-center gap-2" data-inspect-id="sl-control-arm-sens-field">
-          <label className="text-[10px] uppercase tracking-wider text-[var(--muted)]" htmlFor="control-arm-sens">Home sens (in-game, DPI {data.dpi})</label>
+          <label className="text-xs uppercase tracking-wider text-[var(--muted)]" htmlFor="control-arm-sens">Home sens (in-game, DPI {data.dpi})</label>
           <input
             id="control-arm-sens" type="number" step="0.01" min="0" inputMode="decimal"
             value={sens} onChange={e => setSens(e.target.value)}

@@ -101,13 +101,13 @@ export default function LutPlot({ rows, onChange }: { rows: Row[]; onChange: (ro
         {xt.map(v => (
           <g key={`x${v}`}>
             <line x1={px(v)} x2={px(v)} y1={MT} y2={H - MB} stroke="rgb(var(--ow-border))" strokeWidth={0.5} />
-            <text x={px(v)} y={H - 6} textAnchor="middle" fontSize={9} fill="var(--faint-2)">{tick(v)}</text>
+            <text x={px(v)} y={H - 6} textAnchor="middle" fontSize={12} fill="var(--faint-2)">{tick(v)}</text>
           </g>
         ))}
         {yt.map(v => (
           <g key={`y${v}`}>
             <line x1={ML} x2={W - MR} y1={py(v)} y2={py(v)} stroke="rgb(var(--ow-border))" strokeWidth={0.5} />
-            <text x={ML - 4} y={py(v) + 3} textAnchor="end" fontSize={9} fill="var(--faint-2)">{tick(v)}</text>
+            <text x={ML - 4} y={py(v) + 3} textAnchor="end" fontSize={12} fill="var(--faint-2)">{tick(v)}</text>
           </g>
         ))}
         <rect
@@ -135,12 +135,12 @@ export default function LutPlot({ rows, onChange }: { rows: Row[]; onChange: (ro
           </g>
         ))}
         {shown && (
-          <text x={W - MR - 2} y={MT + 9} textAnchor="end" fontSize={10} fill="var(--ink)" pointerEvents="none">
+          <text x={W - MR - 2} y={MT + 9} textAnchor="end" fontSize={12} fill="var(--ink)" pointerEvents="none">
             {shown.x}, {shown.y}
           </text>
         )}
       </svg>
-      <p className="text-[10px] text-[var(--faint-2)] mb-2">Drag to move · click empty space to add · double-click a point to remove</p>
+      <p className="text-xs text-[var(--faint-2)] mb-2">Drag to move · click empty space to add · double-click a point to remove</p>
     </div>
   );
 }

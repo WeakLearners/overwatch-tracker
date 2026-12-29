@@ -181,13 +181,13 @@ export default function SensLog() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-x-6 gap-y-1" data-inspect-id="sl-phase-overview-hero-grid">
             {nextTest.heroes?.map(h => (
-              <div key={h.hero} className="flex items-center gap-2 text-xs" data-inspect-id="sl-phase-overview-hero-row">
-                <span className="hero-name flex-1 truncate">{h.hero}</span>
-                <span className="text-[10px] text-[var(--faint-2)]">
+              <div key={h.hero} className="flex items-center gap-1 text-xs" data-inspect-id="sl-phase-overview-hero-row">
+                <span className="hero-name tracking-normal flex-1 truncate">{h.hero}</span>
+                <span className="text-xs text-[var(--faint-2)]">
                   {h.daysSinceLastPlayed == null ? 'never played' : `${h.daysSinceLastPlayed}d ago`}
                 </span>
                 {!h.completed && h.daysSinceLastPlayed != null && h.daysSinceLastPlayed >= COLD_DAYS && (
-                  <span className="text-[10px] font-bold uppercase tracking-wide text-blue-500">cold</span>
+                  <span className="text-xs font-bold uppercase tracking-wide text-blue-500">cold</span>
                 )}
                 <span className={`num-display ${h.completed ? 'text-emerald-700 dark:text-emerald-400' : ''}`}>
                   {h.completed ? 'Done' : h.targetMinutes != null ? `${h.playedMinutes ?? 0}/${h.targetMinutes} min` : `${h.credited}/${h.target}`}
@@ -333,7 +333,7 @@ function LutEditor({ data }: { data: CurveParams }) {
 
   return (
     <div data-inspect-id="sl-lut-editor">
-      <p className="text-[10px] uppercase tracking-wide text-[var(--faint-2)] mb-1">speed (counts/ms), multiplier</p>
+      <p className="text-xs uppercase tracking-wide text-[var(--faint-2)] mb-1">speed (counts/ms), multiplier</p>
       <LutPlot rows={rows} onChange={setRows} />
       {/* Two rows (Speed over Mult), one column per point. A 26rem card fits about 7 columns
           before a cell is narrower than its own digits, so a longer table wraps into further
@@ -347,7 +347,7 @@ function LutEditor({ data }: { data: CurveParams }) {
               <colgroup><col className="w-10" />{idx.map(i => <col key={i} />)}</colgroup>
               <tbody>
                 <tr>
-                  <th className="border border-ow-border text-left font-normal text-[10px] text-[var(--faint-2)] px-1 py-0.5">Speed</th>
+                  <th className="border border-ow-border text-left font-normal text-xs text-[var(--faint-2)] px-1 py-0.5">Speed</th>
                   {idx.map(i => (
                     <td key={i} className="relative group border border-ow-border bg-ow-darker p-0 focus-within:border-gray-500">
                       <input
@@ -367,7 +367,7 @@ function LutEditor({ data }: { data: CurveParams }) {
                   ))}
                 </tr>
                 <tr>
-                  <th className="border border-ow-border text-left font-normal text-[10px] text-[var(--faint-2)] px-1 py-0.5">Mult</th>
+                  <th className="border border-ow-border text-left font-normal text-xs text-[var(--faint-2)] px-1 py-0.5">Mult</th>
                   {idx.map(i => (
                     <td key={i} className="border border-ow-border bg-ow-darker p-0 focus-within:border-gray-500">
                       <input
@@ -388,33 +388,33 @@ function LutEditor({ data }: { data: CurveParams }) {
         <button
           type="button" data-inspect-id="sl-lut-add-row-btn"
           onClick={() => setRows(rs => [...rs, { x: String(Number(rs[rs.length - 1]?.x || 0) + 10), y: rs[rs.length - 1]?.y ?? '1' }])}
-          disabled={rows.length >= 32} className={`${btnSecondary} px-2 py-0.5 text-[10px]`}
+          disabled={rows.length >= 32} className={`${btnSecondary} px-2 py-0.5 text-xs`}
         >+ Add point</button>
         <button
           type="button" onClick={() => setPasting(v => !v)}
-          data-inspect-id="sl-lut-paste-toggle-btn" className={`${btnSecondary} px-2 py-0.5 text-[10px]`}
+          data-inspect-id="sl-lut-paste-toggle-btn" className={`${btnSecondary} px-2 py-0.5 text-xs`}
         >{pasting ? 'Close paste' : 'Paste from Rawaccel'}</button>
         <button
           type="button" onClick={copyTable} disabled={!points}
           title={points ? "Copy in Rawaccel's format" : 'Fix the table first'}
-          data-inspect-id="sl-lut-copy-btn" className={`${btnSecondary} px-2 py-0.5 text-[10px]`}
+          data-inspect-id="sl-lut-copy-btn" className={`${btnSecondary} px-2 py-0.5 text-xs`}
         >{copied ? 'Copied' : 'Copy'}</button>
         {dirty && (
           <button
             type="button" onClick={save} disabled={saving || !points}
-            data-inspect-id="sl-lut-save-btn" className={`${btnSecondary} px-2 py-0.5 text-[10px] text-ow-accent`}
+            data-inspect-id="sl-lut-save-btn" className={`${btnSecondary} px-2 py-0.5 text-xs text-ow-accent`}
           >{saving ? '…' : 'Save table'}</button>
         )}
         {dirty && data.lutPoints && (
           <button
             type="button" onClick={() => { setRows(rowsFromPoints(data.lutPoints)); setError(null); }} disabled={saving}
-            data-inspect-id="sl-lut-revert-btn" className="text-[10px] text-[var(--faint-2)] hover:text-[var(--ink)] px-1"
+            data-inspect-id="sl-lut-revert-btn" className="text-xs text-[var(--faint-2)] hover:text-[var(--ink)] px-1"
           >Revert</button>
         )}
         {data.lutPoints && !dirty && (
           <button
             type="button" onClick={() => put({ lutPoints: null })} disabled={saving}
-            data-inspect-id="sl-lut-clear-btn" className="text-[10px] text-[var(--faint-2)] hover:text-red-400 px-1 ml-auto"
+            data-inspect-id="sl-lut-clear-btn" className="text-xs text-[var(--faint-2)] hover:text-red-400 px-1 ml-auto"
           >Clear table</button>
         )}
       </div>
@@ -428,14 +428,14 @@ function LutEditor({ data }: { data: CurveParams }) {
           />
           <button
             type="button" onClick={applyPaste} disabled={!paste.trim()}
-            data-inspect-id="sl-lut-paste-apply-btn" className={`${btnSecondary} px-2 py-0.5 text-[10px]`}
+            data-inspect-id="sl-lut-paste-apply-btn" className={`${btnSecondary} px-2 py-0.5 text-xs`}
           >Fill the rows</button>
         </div>
       )}
 
       {parseError
         ? <p className="text-xs text-red-400" data-inspect-id="sl-lut-parse-error">{parseError}</p>
-        : points && <p className="text-[10px] text-[var(--faint-2)]" data-inspect-id="sl-lut-summary">
+        : points && <p className="text-xs text-[var(--faint-2)]" data-inspect-id="sl-lut-summary">
             {points.length} points, up to {Math.max(...points.map(([x]) => x))} counts/ms
             {dirty && <span className="text-amber-600 dark:text-amber-400"> — unsaved</span>}
           </p>}
@@ -471,8 +471,8 @@ function CurveParamsCard() {
       <div className="flex items-start justify-between mb-3">
         <h2 className="text-sm card-title">Rawaccel lookup table</h2>
         {data.lutPoints
-          ? <span data-inspect-id="sl-lut-on-file-badge" className="text-[10px] text-[var(--faint-2)]">{data.lutPoints.length} points on file</span>
-          : <span data-inspect-id="sl-lut-missing-badge" className="text-[10px] text-amber-600 dark:text-amber-400">no table on file</span>}
+          ? <span data-inspect-id="sl-lut-on-file-badge" className="text-xs text-[var(--faint-2)]">{data.lutPoints.length} points on file</span>
+          : <span data-inspect-id="sl-lut-missing-badge" className="text-xs text-amber-600 dark:text-amber-400">no table on file</span>}
       </div>
       <LutEditor data={data} />
     </div>
@@ -1213,7 +1213,7 @@ function PlanCard({ tabs, state }: { tabs: readonly PlanTab[]; state: DpiTestSta
       </div>
       <p className="text-xs text-[var(--faint)] mb-3">
         {tabCurveEnabled && (
-          <span data-inspect-id="sl-plan-curve-enabled-badge" className="inline-block mr-1.5 px-1.5 py-0.5 rounded bg-ow-accent/15 text-orange-800 dark:text-ow-accent text-[10px] font-semibold align-middle">
+          <span data-inspect-id="sl-plan-curve-enabled-badge" className="inline-block mr-1.5 px-1.5 py-0.5 rounded bg-ow-accent/15 text-orange-800 dark:text-ow-accent text-xs font-semibold align-middle">
             Mouse Accel ON
           </span>
         )}
@@ -1239,7 +1239,7 @@ function PlanCard({ tabs, state }: { tabs: readonly PlanTab[]; state: DpiTestSta
             data-inspect-id="sl-plan-fallback-order"
             className="mb-3 chamfer-sm border border-ow-border bg-ow-darker px-3 py-2"
           >
-            <div className="text-[10px] uppercase tracking-wide text-[var(--faint-2)] mb-1.5">
+            <div className="text-xs uppercase tracking-wide text-[var(--faint-2)] mb-1.5">
               Banned or taken? Drop to the next name in your role
             </div>
             <div className="flex items-start gap-4">
@@ -1249,7 +1249,7 @@ function PlanCard({ tabs, state }: { tabs: readonly PlanTab[]; state: DpiTestSta
                 const nextUp = list.find(h => { const st = statuses.get(h.hero)?.status; return st !== 'completed' && st !== 'paused'; });
                 return (
                   <div key={role} className="flex items-center gap-2 flex-wrap">
-                    <span className={`text-[10px] font-semibold text-white px-1.5 py-0.5 rounded shrink-0 ${ROLE_PILL_CLASS[role] ?? ROLE_PILL_CLASS.Support}`}>
+                    <span className={`text-xs font-semibold text-white px-1.5 py-0.5 rounded shrink-0 ${ROLE_PILL_CLASS[role] ?? ROLE_PILL_CLASS.Support}`}>
                       {role}
                     </span>
                     {list.map((h, i) => {
@@ -1324,7 +1324,7 @@ function PlanCard({ tabs, state }: { tabs: readonly PlanTab[]; state: DpiTestSta
             {candData && candData.heroes.some(c => c.qp_matches > 0) && (
               <div className="mt-2 text-xs text-[var(--muted)] truncate" data-inspect-id="sl-plan-candidates"
                 title={`Heroes you play that are not in the roster. A hero needs ${candMin} Quick Play matches to join testing.`}>
-                <span className="text-[10px] uppercase tracking-wider text-[var(--faint-2)] mr-2">Candidates (Quick Play)</span>
+                <span className="text-xs uppercase tracking-wider text-[var(--faint-2)] mr-2">Candidates (Quick Play)</span>
                 {candData.heroes.filter(c => c.qp_matches > 0).slice(0, 8).map((c, i) => (
                   <span key={c.hero} className={c.eligible ? 'text-[var(--ink-2)]' : undefined}>{i > 0 && ' · '}{c.hero} {c.qp_matches}/{candMin}</span>
                 ))}
@@ -1371,26 +1371,26 @@ function PlanCard({ tabs, state }: { tabs: readonly PlanTab[]; state: DpiTestSta
                     <input type="number" step="0.01" min={0.01} placeholder="Low" value={editRow.low} disabled={locked} onChange={e => setEditRow({ ...editRow, low: e.target.value })} className={`${compactField} col-span-3 disabled:opacity-60`} aria-label="Low sens" />
                     <input type="number" step="0.01" placeholder="High" value={editRow.high} disabled={locked} onChange={e => setEditRow({ ...editRow, high: e.target.value })} className={`${compactField} col-span-3 disabled:opacity-60`} aria-label="High sens" />
                     <input placeholder="Note (optional)" value={editRow.note} onChange={e => setEditRow({ ...editRow, note: e.target.value })} className={`${compactField} col-span-6`} aria-label="Note" />
-                    {locked && <p className="col-span-6 text-[10px] text-[var(--faint-2)]">Sens and hero lock once a test set exists.</p>}
+                    {locked && <p className="col-span-6 text-xs text-[var(--faint-2)]">Sens and hero lock once a test set exists.</p>}
                     <button type="button" onClick={() => saveEdit(h, locked)} className="btn-primary col-span-3 py-1 text-xs">Save</button>
                     <button type="button" onClick={() => { setEditHero(null); setEditRow(null); }} className={`${btnSecondary} col-span-3 py-1 text-xs`}>Cancel</button>
                   </div>
                 );
               })() : (<>
               <div className={s.status === 'paused' ? 'opacity-60' : s.status === 'completed' ? 'opacity-30' : ''}>
-                <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="text-xs hero-name text-[var(--ink)] truncate">{h.hero}</span>
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 mb-1">
+                  <span className="text-xs hero-name tracking-normal text-[var(--ink)] truncate">{h.hero}</span>
                   <span className="flex items-center gap-1.5 shrink-0">
                     {tabKey.startsWith('custom-') && (
                       <button
                         type="button" onClick={() => openEdit(h)}
                         data-inspect-id="sl-plan-edit-btn"
-                        className="text-[10px] text-[var(--faint)] hover:text-[var(--ink)] underline underline-offset-2"
+                        className="text-xs text-[var(--faint)] hover:text-[var(--ink)] underline underline-offset-2"
                       >
                         Edit
                       </button>
                     )}
-                    <span className="text-[9px] text-[var(--faint-2)] uppercase">{h.archetype}</span>
+                    <span className="text-xs text-[var(--faint-2)] uppercase">{h.archetype}</span>
                   </span>
                 </div>
                 {/* The sens values being tested are the whole point of the card —
@@ -1412,7 +1412,7 @@ function PlanCard({ tabs, state }: { tabs: readonly PlanTab[]; state: DpiTestSta
                   })}
                 </div>
                 {!isMinutesPhase(tabKey) && (
-                  <p className="text-[10px] text-[var(--faint-2)] text-center mb-1">× <b className="font-bold">{h.gamesPerSlot}</b>/slot</p>
+                  <p className="text-xs text-[var(--faint-2)] text-center mb-1">× <b className="font-bold">{h.gamesPerSlot}</b>/slot</p>
                 )}
                 {h.note && (
                   <p className="text-xs text-[var(--faint)] truncate mb-1" title={h.note}>{h.note}</p>
@@ -1424,14 +1424,14 @@ function PlanCard({ tabs, state }: { tabs: readonly PlanTab[]; state: DpiTestSta
                   const a = s.active;
                   const blocksLeft = a.chunk ? a.chunk.stageBlocksTarget - a.chunk.stageBlocks : 0;
                   return (
-                    <div className="text-[10px] text-[var(--faint-2)] text-center mb-1 flex items-center justify-center gap-1.5 flex-wrap" data-inspect-id="sl-plan-live-line">
+                    <div className="text-xs text-[var(--faint-2)] text-center mb-1 flex items-center justify-center gap-1.5 flex-wrap" data-inspect-id="sl-plan-live-line">
                       {a.needSwitch ? (
                         <>
                           <span className="text-amber-500 font-semibold" data-inspect-id="sl-switch-banner">
                             {a.chunk ? 'Chunk done: switch to the lit sens' : 'Batch done: switch stages'}
                           </span>
                           {!a.chunk && (
-                            <button type="button" onClick={() => advanceActive(a)} data-inspect-id="sl-advance-stage-btn" className={`${btnSecondary} px-2 py-0.5 text-[10px]`}>Get next stage →</button>
+                            <button type="button" onClick={() => advanceActive(a)} data-inspect-id="sl-advance-stage-btn" className={`${btnSecondary} px-2 py-0.5 text-xs`}>Get next stage →</button>
                           )}
                         </>
                       ) : a.chunk ? (
@@ -1445,17 +1445,17 @@ function PlanCard({ tabs, state }: { tabs: readonly PlanTab[]; state: DpiTestSta
                     </div>
                   );
                 })()}
-                <div className="h-5 flex items-center" data-inspect-id="sl-plan-status-footer">
+                <div className={`${s.status === 'testing' ? 'min-h-5' : 'h-5'} flex items-center`} data-inspect-id="sl-plan-status-footer">
                   {s.status === 'testing' && (
-                    <div className="flex items-center gap-2 w-full justify-between">
-                      <span className="text-[10px] font-bold uppercase tracking-wide text-amber-500 truncate">{progress}</span>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 w-full justify-between">
+                      <span className="text-xs font-bold uppercase tracking-wide text-amber-500">{progress}</span>
                       <button
                         type="button"
                         onClick={() => s.setId != null && setPoolState(s.setId, 'pause')}
                         disabled={poolBusy === s.setId || s.setId == null}
                         data-inspect-id="sl-plan-remove-btn"
                         title="Take this hero out of the test pool. Nothing is deleted; add it back to resume."
-                        className="text-[10px] text-[var(--faint)] hover:text-[var(--ink)] underline underline-offset-2 disabled:opacity-40 shrink-0 ml-auto"
+                        className="text-xs text-[var(--faint)] hover:text-[var(--ink)] underline underline-offset-2 disabled:opacity-40 shrink-0 ml-auto"
                       >
                         Remove
                       </button>
@@ -1464,7 +1464,7 @@ function PlanCard({ tabs, state }: { tabs: readonly PlanTab[]; state: DpiTestSta
                         onClick={() => s.setId != null && cancelActiveSet(s.setId, h.hero, s.totalGames)}
                         disabled={cancelling || s.setId == null}
                         data-inspect-id="sl-plan-cancel-btn"
-                        className="text-[10px] text-red-400 hover:text-red-300 underline underline-offset-2 disabled:opacity-40 shrink-0"
+                        className="text-xs text-red-400 hover:text-red-300 underline underline-offset-2 disabled:opacity-40 shrink-0"
                       >
                         Cancel test
                       </button>
@@ -1472,13 +1472,13 @@ function PlanCard({ tabs, state }: { tabs: readonly PlanTab[]; state: DpiTestSta
                   )}
                   {s.status === 'paused' && (
                     <div className="flex items-center gap-2 w-full justify-between">
-                      <span className="text-[10px] font-bold uppercase tracking-wide text-[var(--faint)] truncate">Removed · {progress}</span>
+                      <span className="text-xs font-bold uppercase tracking-wide text-[var(--faint)] truncate">Removed · {progress}</span>
                       <button
                         type="button"
                         onClick={() => s.setId != null && setPoolState(s.setId, 'resume')}
                         disabled={poolBusy === s.setId || s.setId == null}
                         data-inspect-id="sl-plan-resume-btn"
-                        className={`${btnSecondary} px-2 py-0.5 text-[10px] shrink-0`}
+                        className={`${btnSecondary} px-2 py-0.5 text-xs shrink-0`}
                       >
                         Add back
                       </button>
@@ -1504,7 +1504,7 @@ function PlanCard({ tabs, state }: { tabs: readonly PlanTab[]; state: DpiTestSta
                   >
                     Completed
                   </span>
-                  <span className="text-[10px] font-semibold num-display text-[var(--ink)] drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">{progress}</span>
+                  <span className="text-xs font-semibold num-display text-[var(--ink)] drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">{progress}</span>
                 </div>
               )}
               </>)}
@@ -1547,7 +1547,7 @@ function PlanCard({ tabs, state }: { tabs: readonly PlanTab[]; state: DpiTestSta
                       onClick={() => setPhaseCurveEnabled(v)}
                       data-inspect-id={`sl-add-phase-curve-enabled-${v ? 'on' : 'off'}`}
                       aria-pressed={phaseCurveEnabled === v}
-                      className={`py-1.5 rounded border-2 text-[10px] font-semibold transition-all ${
+                      className={`py-1.5 rounded border-2 text-xs font-semibold transition-all ${
                         phaseCurveEnabled === v
                           ? 'is-selected text-orange-800 dark:text-ow-accent'
                           : 'border-transparent text-[var(--faint)] hover:text-[var(--ink)] bg-ow-darker'
@@ -1563,7 +1563,7 @@ function PlanCard({ tabs, state }: { tabs: readonly PlanTab[]; state: DpiTestSta
             {/* No scroll: past 8 heroes the modal widens and the rows split into two columns. */}
             <div className={rows.length > 8 ? 'grid md:grid-cols-2 gap-x-4' : ''}>
               {(rows.length > 8 ? [0, 1] : [0]).map(k => (
-                <div key={k} className={`grid grid-cols-12 gap-1.5 mb-1 px-1 text-[10px] uppercase tracking-wide text-[var(--faint-2)] ${k === 1 ? 'hidden md:grid' : ''}`}>
+                <div key={k} className={`grid grid-cols-12 gap-1.5 mb-1 px-1 text-xs uppercase tracking-wide text-[var(--faint-2)] ${k === 1 ? 'hidden md:grid' : ''}`}>
                   <span className="col-span-3">Hero</span>
                   <span className="col-span-3">Archetype</span>
                   <span className="col-span-2">Low sens</span>
@@ -1582,7 +1582,7 @@ function PlanCard({ tabs, state }: { tabs: readonly PlanTab[]; state: DpiTestSta
                         className={compactField} aria-label={`Row ${i + 1} hero`}
                       />
                       {r.locked && !r.reliable && (
-                        <span className="absolute -right-0.5 -top-1 text-amber-500 text-[10px]" title={r.basis}>⚠</span>
+                        <span className="absolute -right-0.5 -top-1 text-amber-500 text-xs" title={r.basis}>⚠</span>
                       )}
                     </div>
                     <input
