@@ -2,13 +2,15 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Micro type scale (UI-consistency pass, 2026-09-06): compressed cards that
-   can't use standard Tailwind steps (text-xs and up) without overflowing —
-   HUD counters, stat labels, badges — are sized with `text-[Npx]` arbitrary
-   values drawn from one fixed set only: 7 / 8 / 9 / 10 / 11px for micro
-   copy, and 27px for the odometer-style numeral displays (Prematch DPI-HUD).
-   Treat any px value outside this set as a new outlier to fold back in,
-   not a precedent for another one-off. */
+/* Type scale (text clean-up, 2026-12-29): six sizes, 12px minimum for any
+   text that carries information (design language 2.22). Label 12px
+   (text-xs), Body 14px (text-sm), Heading 18px (text-lg), Title 24px
+   (text-2xl), Mark numeral 30px (text-3xl), Hero numeral 36px (text-4xl).
+   No `text-[Npx]` values below 12px. Exceptions that are not text sizes:
+   decoration (watermarks), odometer digits (they follow the `size` prop),
+   glyphs and icons, and the wordmark. The two sensitivity pages (Sens Log,
+   Sensitivity Analysis) still use the older 9 / 10 / 11px sizes until their
+   own slices are built; do not copy those sizes into new work. */
 
 @layer base {
   /* ── Lifted-panel theme (default/"light") — a raised slate surface, not a
