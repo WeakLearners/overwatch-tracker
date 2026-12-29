@@ -305,7 +305,7 @@ function DrawerForm({ match }: { match: TrendPoint }) {
                 }`}
               >
                 <div>{MODE_COMPACT[m.value].top}</div>
-                <div className="text-[10px] font-normal opacity-80">{MODE_COMPACT[m.value].bot}</div>
+                <div className="text-xs font-normal opacity-80">{MODE_COMPACT[m.value].bot}</div>
               </button>
             );
           })}
@@ -338,7 +338,7 @@ function DrawerForm({ match }: { match: TrendPoint }) {
             (matches.ts's `sensProvided`). The warning below is informational
             only — it never blocks Save. */}
         <div className="mt-2">
-          <label className="block text-[10px] text-[var(--faint)] mb-1">Sens — {form.hero || 'slot 1'}</label>
+          <label className="block text-xs text-[var(--faint)] mb-1">Sens — {form.hero || 'slot 1'}</label>
           <input
             type="number"
             step="0.01"
@@ -348,9 +348,9 @@ function DrawerForm({ match }: { match: TrendPoint }) {
             data-inspect-id="matchEditDrawer-slot1-sens-input"
             className={`w-full field px-3 py-2 text-sm ${!sensValid(slot1Sens) ? 'border-red-500' : ''}`}
           />
-          {!sensValid(slot1Sens) && <p className="text-[10px] text-red-600 mt-0.5">Sens must be a positive number.</p>}
+          {!sensValid(slot1Sens) && <p className="text-xs text-red-600 mt-0.5">Sens must be a positive number.</p>}
           {slot1Credited && slot1OriginalSens != null && num(slot1Sens) !== slot1OriginalSens && (
-            <p data-inspect-id="matchEditDrawer-slot1-sens-credit-warning" className="text-[10px] text-ow-accent mt-0.5">
+            <p data-inspect-id="matchEditDrawer-slot1-sens-credit-warning" className="text-xs text-ow-accent mt-0.5">
               Test game — credit stays on its stage.
             </p>
           )}
@@ -358,7 +358,7 @@ function DrawerForm({ match }: { match: TrendPoint }) {
 
         {extraHeroes.length > 0 && (
           <div data-inspect-id="matchEditDrawer-extra-heroes" className="mt-3 space-y-2">
-            <div className="text-[10px] text-[var(--faint)]">Also played (switched mid-match)</div>
+            <div className="text-xs text-[var(--faint)]">Also played (switched mid-match)</div>
             {extraHeroes.map((h, i) => {
               const r = HEROES[h];
               const sensStr = extraSens[i] ?? '';
@@ -401,7 +401,7 @@ function DrawerForm({ match }: { match: TrendPoint }) {
                     </button>
                   </div>
                   {extraCredited[i] && extraOriginalSens[i] != null && num(sensStr) !== extraOriginalSens[i] && (
-                    <p data-inspect-id={`matchEditDrawer-extra-hero-sens-credit-warning-${i}`} className="text-[10px] text-ow-accent">
+                    <p data-inspect-id={`matchEditDrawer-extra-hero-sens-credit-warning-${i}`} className="text-xs text-ow-accent">
                       Test game — credit stays on its stage.
                     </p>
                   )}
@@ -490,13 +490,13 @@ function DrawerForm({ match }: { match: TrendPoint }) {
           <div className="text-xs text-[var(--muted)] mb-1.5">Personal page stats</div>
           {[...new Set(heroStats.map(r => r.hero))].map(hero => (
             <div key={hero} className="mb-2 last:mb-0">
-              <div className="text-[10px] uppercase tracking-wide text-[var(--faint)] mb-0.5">{hero}</div>
+              <div className="text-xs uppercase tracking-wide text-[var(--faint)] mb-0.5">{hero}</div>
               <dl className="text-xs">
                 {heroStats.filter(r => r.hero === hero).map(r => (
                   <div key={r.stat} className="flex items-baseline gap-2 py-0.5 border-b border-ow-border/50 last:border-0">
                     <dt className="flex-1 text-[var(--muted)] truncate">{r.label.toLowerCase().replace(/\b\w/g, c => c.toUpperCase())}</dt>
-                    <dd className="font-semibold text-[var(--ink)]">{fmtStat(r)}{r.career_best ? <span className="ml-1 text-[10px] text-ow-accent">best</span> : null}</dd>
-                    <dd className="w-14 text-right text-[10px] text-[var(--faint)]">{r.per10 != null ? `${r.per10}/10m` : ''}</dd>
+                    <dd className="font-semibold text-[var(--ink)]">{fmtStat(r)}{r.career_best ? <span className="ml-1 text-xs text-ow-accent">best</span> : null}</dd>
+                    <dd className="w-14 text-right text-xs text-[var(--faint)]">{r.per10 != null ? `${r.per10}/10m` : ''}</dd>
                   </div>
                 ))}
               </dl>

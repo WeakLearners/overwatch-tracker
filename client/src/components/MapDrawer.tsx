@@ -41,7 +41,7 @@ function AllMapsTable({ current }: { current: string }) {
   return (
     <div data-inspect-id="mapDrawer-all-maps-table">
       <div className="text-xs text-[var(--faint)] uppercase tracking-wider mb-2">All maps</div>
-      <div className="flex items-center gap-2 pb-1 text-[10px] uppercase tracking-wider text-[var(--muted)]">
+      <div className="flex items-center gap-2 pb-1 text-xs uppercase tracking-wider text-[var(--muted)]">
         <span className="flex-1">Map</span>
         <span className="w-14 text-right">Games</span>
         <span className="w-14 text-right">Win rate</span>
@@ -53,7 +53,7 @@ function AllMapsTable({ current }: { current: string }) {
           return (
             <div key={r.map}>
               {firstThin && (
-                <div className="text-[10px] uppercase tracking-wider text-[var(--muted)] pt-2 border-t border-ow-border">Below 10 games — not yet reliable</div>
+                <div className="text-xs uppercase tracking-wider text-[var(--muted)] pt-2 border-t border-ow-border">Below 10 games — not yet reliable</div>
               )}
               <button
                 onClick={() => openMap(r.map)}
@@ -180,7 +180,7 @@ export default function MapDrawer() {
       ids={{ backdrop: 'mapDrawer-backdrop', panel: 'mapDrawer-panel', close: 'mapDrawer-close-button' }}
       header={
         <div>
-          <h2 data-inspect-id="mapDrawer-title" className="text-xl map-name text-[var(--ink)] leading-tight">{activeMap ? withMapCount(activeMap, mapCounts) : ''}</h2>
+          <h2 data-inspect-id="mapDrawer-title" className="text-lg map-name text-[var(--ink)] leading-tight">{activeMap ? withMapCount(activeMap, mapCounts) : ''}</h2>
           {mapType && <span data-inspect-id="mapDrawer-type-badge" className={`pill mt-1 ${TYPE_COLORS[mapType] ?? ''}`}>{mapType}</span>}
         </div>
       }

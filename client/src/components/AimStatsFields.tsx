@@ -178,7 +178,7 @@ export function StatFields({ s, upd, updHeroAcc, showHealing, firstDurationRef, 
           {combatFields.map(([key, lbl]) => (
             <div key={key}>
               <input type="number" min="0" step="1" inputMode="numeric" value={s[key]} onChange={t(key)} className="w-full field px-2 py-2 text-sm num-display" placeholder="0" aria-label={lbl} />
-              <div className="text-[10px] text-[var(--faint-2)] text-center mt-1">{lbl}</div>
+              <div className="text-xs text-[var(--faint-2)] text-center mt-1">{lbl}</div>
             </div>
           ))}
         </div>

@@ -171,7 +171,7 @@ export default function HeroDrawer() {
       header={<>
         {activeHero && <HeroPortraitBg hero={activeHero} inspectId="hero-drawer-portrait-bg" />}
         <div className="flex items-center gap-2.5">
-          <h2 data-inspect-id="hero-drawer-title-header" className="text-xl hero-name text-[var(--ink)] leading-tight">{activeHero ? withHeroCount(activeHero, heroCounts) : ''}</h2>
+          <h2 data-inspect-id="hero-drawer-title-header" className="text-lg hero-name text-[var(--ink)] leading-tight">{activeHero ? withHeroCount(activeHero, heroCounts) : ''}</h2>
         </div>
       </>}
     >

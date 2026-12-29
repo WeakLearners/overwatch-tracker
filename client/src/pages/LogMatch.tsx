@@ -316,7 +316,7 @@ function TodayMatchEditForm({ match, heroCounts, mapCounts, onDone }: {
             warning is informational only and never blocks Save. */}
         <div className="grid grid-cols-3 gap-2 mt-2">
           <div>
-            <label className="block text-[10px] text-[var(--faint)] mb-1">Sens{hero ? ` — ${hero}` : ''}</label>
+            <label className="block text-xs text-[var(--faint)] mb-1">Sens{hero ? ` — ${hero}` : ''}</label>
             <input
               type="number"
               step="0.01"
@@ -327,7 +327,7 @@ function TodayMatchEditForm({ match, heroCounts, mapCounts, onDone }: {
               className={`w-full field px-2 py-2 text-sm ${!sensValid(slot1Sens) ? 'border-red-500' : ''}`}
             />
             {slot1Credited && slot1OriginalSens != null && num(slot1Sens) !== slot1OriginalSens && (
-              <p data-inspect-id="logmatch-inline-edit-slot1-sens-credit-warning" className="text-[9px] text-ow-accent mt-0.5 leading-tight">
+              <p data-inspect-id="logmatch-inline-edit-slot1-sens-credit-warning" className="text-xs text-ow-accent mt-0.5 leading-tight">
                 Test game — credit stays on its stage.
               </p>
             )}
@@ -336,7 +336,7 @@ function TodayMatchEditForm({ match, heroCounts, mapCounts, onDone }: {
             const h = switchHeroes[i];
             return (
               <div key={i}>
-                <label className="block text-[10px] text-[var(--faint)] mb-1">Sens{h ? ` — ${h}` : ''}</label>
+                <label className="block text-xs text-[var(--faint)] mb-1">Sens{h ? ` — ${h}` : ''}</label>
                 <input
                   type="number"
                   step="0.01"
@@ -348,7 +348,7 @@ function TodayMatchEditForm({ match, heroCounts, mapCounts, onDone }: {
                   className={`w-full field px-2 py-2 text-sm disabled:opacity-40 ${!sensValid(extraSens[i]) ? 'border-red-500' : ''}`}
                 />
                 {extraCredited[i] && extraOriginalSens[i] != null && num(extraSens[i]) !== extraOriginalSens[i] && (
-                  <p data-inspect-id={`logmatch-inline-edit-extra-sens-credit-warning-${i + 2}`} className="text-[9px] text-ow-accent mt-0.5 leading-tight">
+                  <p data-inspect-id={`logmatch-inline-edit-extra-sens-credit-warning-${i + 2}`} className="text-xs text-ow-accent mt-0.5 leading-tight">
                     Test game — credit stays on its stage.
                   </p>
                 )}
@@ -398,7 +398,7 @@ function TodayMatchEditForm({ match, heroCounts, mapCounts, onDone }: {
           gapClass="gap-3"
         />
         {match.short_board_conflict === 1 && !leaverSide && !leaverUnknown && (
-          <p data-inspect-id="logmatch-inline-edit-short-board-note" className="mt-1.5 text-[10px] text-ow-accent">
+          <p data-inspect-id="logmatch-inline-edit-short-board-note" className="mt-1.5 text-xs text-ow-accent">
             Scoreboard shows a short team.
           </p>
         )}
@@ -433,7 +433,7 @@ function TodayMatchEditForm({ match, heroCounts, mapCounts, onDone }: {
             </div>
           )}
           {rankOutcome !== origOutcome && (
-            <p className="text-[10px] text-[var(--faint)] mt-1">Later games on {match.account ?? 'this account'} {ladderSlotOf(match.queue_mode, match.role)}, and the live rank, shift to match.</p>
+            <p className="text-xs text-[var(--faint)] mt-1">Later games on {match.account ?? 'this account'} {ladderSlotOf(match.queue_mode, match.role)}, and the live rank, shift to match.</p>
           )}
         </div>
       )}
@@ -1577,7 +1577,7 @@ export default function LogMatch() {
                       aria-pressed={selected}
                       data-inspect-id="logmatch-result-option"
                       style={{ '--sel': sel } as React.CSSProperties}
-                      className={`h-[3.25rem] rounded-md border-2 font-display italic font-black text-xl uppercase tracking-wider transition-all ${
+                      className={`h-[3.25rem] rounded-md border-2 font-display italic font-black text-lg uppercase tracking-wider transition-all ${
                         selected
                           ? `is-selected ${text}`
                           : 'border-ow-border text-[var(--faint)] hover-sel hover:text-[var(--ink)]'
@@ -1635,7 +1635,7 @@ export default function LogMatch() {
                         Feel <span className="text-[var(--ink)] font-bold">— {h}{heroSens != null ? ` @ ${heroSens.toFixed(2)}` : ''}</span>
                         <span className="text-[var(--faint-2)]"> — floaty is too slow, snappy is right, jittery is too fast</span>
                       </span>
-                      {!answered && <span className="text-[10px] font-bold text-ow-accent shrink-0">required</span>}
+                      {!answered && <span className="text-xs font-bold text-ow-accent shrink-0">required</span>}
                     </label>
                     <RegistryField
                       field={registryField('feel')!}
@@ -1644,7 +1644,7 @@ export default function LogMatch() {
                       ariaLabel={`Feel — floaty, snappy or jittery — ${h}`}
                       dataInspectId="logmatch-feel-slider"
                     />
-                    {!answered && <p className="text-[10px] text-[var(--faint-2)] mt-0.5">Not answered yet. Left alone, this match records no feel for {h} rather than a silent 50.</p>}
+                    {!answered && <p className="text-xs text-[var(--faint-2)] mt-0.5">Not answered yet. Left alone, this match records no feel for {h} rather than a silent 50.</p>}
                   </div>
                 );
               })}
@@ -1714,7 +1714,7 @@ export default function LogMatch() {
                   className="w-full flex items-baseline justify-between gap-2 px-3 py-2 text-left"
                 >
                   <span className="text-xs text-[var(--ink)] font-semibold">Add aim stats now <span className="text-[var(--faint-2)] font-normal">(optional)</span></span>
-                  <span className="text-[10px] text-[var(--faint-2)] shrink-0">{aimOpen ? 'hide' : 'skip = awaiting stats'}</span>
+                  <span className="text-xs text-[var(--faint-2)] shrink-0">{aimOpen ? 'hide' : 'skip = awaiting stats'}</span>
                 </button>
                 {aimOpen && (
                   <div className="border-t border-ow-border px-3 py-3 space-y-4" data-inspect-id="logmatch-aim-stats-body">
@@ -1729,7 +1729,7 @@ export default function LogMatch() {
                       onPickTile={pickTile}
                     />
                     {aimIncomplete && (
-                      <p data-inspect-id="logmatch-aim-stats-hint" className="text-[10px] text-ow-accent">
+                      <p data-inspect-id="logmatch-aim-stats-hint" className="text-xs text-ow-accent">
                         Needs a duration for every hero and the first hero's accuracy. Clear the fields to send this match to Awaiting Stats instead.
                       </p>
                     )}

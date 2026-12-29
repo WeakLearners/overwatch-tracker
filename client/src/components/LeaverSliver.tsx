@@ -59,7 +59,7 @@ export default function LeaverSliver({ value, onToggle, unknown, dataInspectPref
       {/* One label under each bar. A historical row with no side recorded
           keeps a single centred note instead, since neither label applies. */}
       {unknown ? (
-        <div className="text-center text-[9px] text-[var(--faint-2)] mt-1 uppercase tracking-wide" data-inspect-id={`${dataInspectPrefix}-label`}>
+        <div className="text-center text-xs text-[var(--faint-2)] mt-1 uppercase tracking-wide" data-inspect-id={`${dataInspectPrefix}-label`}>
           Leaver — side not recorded
         </div>
       ) : (
@@ -70,7 +70,7 @@ export default function LeaverSliver({ value, onToggle, unknown, dataInspectPref
               // The picked caption sits UNDER its lit bar, so its light comes
               // from above: --lit-dir flips .lit-text to brighten the top.
               style={value === side ? ({ ...SIDE_HUES[side], '--lit-dir': 'to bottom' } as unknown as React.CSSProperties) : undefined}
-              className={`text-center text-[9px] uppercase tracking-wide ${value === side ? 'lit-text' : 'text-[var(--faint-2)]'}`}
+              className={`text-center text-xs uppercase tracking-wide ${value === side ? 'lit-text' : 'text-[var(--faint-2)]'}`}
             >
               {side === 'theirs' ? 'Enemy Leaver - Free win?' : 'Friendly Leaver - GG go next'}
             </div>

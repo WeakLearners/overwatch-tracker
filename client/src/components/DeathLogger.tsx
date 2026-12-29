@@ -58,7 +58,7 @@ export default function DeathLogger() {
       <div className="px-2 pb-2">
         {mru.length > 0 && (
           <div className="mb-1.5">
-            <p className="text-[10px] text-[var(--faint-2)] uppercase tracking-wide mb-1">This match</p>
+            <p className="text-xs text-[var(--faint-2)] uppercase tracking-wide mb-1">This match</p>
             <div data-inspect-id="deathLogger-mruRow" className="flex flex-wrap gap-1">
               {mru.map(hero => (
                 <button
