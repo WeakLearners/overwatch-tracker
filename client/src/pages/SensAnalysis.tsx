@@ -20,7 +20,7 @@ import { critSlotShort, extraSlotShort, hasCrit } from '../lib/heroStatLabels';
 // matches as one period. eraNotes is non-empty when the matches span a patch,
 // and carries the patch description (server: lib/patchEra.ts PATCH_LABELS).
 const EraSplit = ({ eraN, eraNotes }: { eraN: number[]; eraNotes: string[] }) => (
-  <span className="text-[10px] font-normal text-[var(--faint-2)] ml-1" title="Matches before / after the 2026-10-06 patch. All matches are pooled in the comparisons.">
+  <span className="text-xs font-normal text-[var(--faint-2)] ml-1" title="Matches before / after the 2026-10-06 patch. All matches are pooled in the comparisons.">
     {eraN.join('/')} pre/post{eraNotes.length > 0 && <> · {eraNotes.join('; ')}</>}
   </span>
 );
@@ -236,7 +236,7 @@ function Section({ title, hint, children, dataInspectId }: { title: string; hint
   );
 }
 
-const axisStyle = { fontSize: 11, fill: 'var(--faint)' };
+const axisStyle = { fontSize: 12, fill: 'var(--faint)' };
 
 // Mirrors the server's MIN_SCALE_N (routes/aim.ts). Kept equal on purpose:
 // "enough games at a scale to trust it" should mean one thing app-wide, and
@@ -458,7 +458,7 @@ function MiniCurveChart({ fit, points, label }: { fit: CurveFit | null; points: 
     return (
       <div className="border border-ow-border chamfer p-2.5" data-inspect-id="sensAnalysis-mini-curve-chart">
         <div className="text-xs font-bold text-[var(--ink)] mb-1 truncate" title={label}>{label}</div>
-        <p className="text-[10px] text-[var(--faint-2)]">Needs 3+ reliable scales.</p>
+        <p className="text-xs text-[var(--faint-2)]">Needs 3+ reliable scales.</p>
       </div>
     );
   }
@@ -470,7 +470,7 @@ function MiniCurveChart({ fit, points, label }: { fit: CurveFit | null; points: 
     <div className="border border-ow-border chamfer p-2.5" data-inspect-id="sensAnalysis-mini-curve-chart">
       <div className="flex items-baseline justify-between gap-2 mb-1">
         <span className="text-xs font-bold text-[var(--ink)] truncate" title={label}>{label}</span>
-        <span className={`text-[10px] font-bold shrink-0 ${r2Class}`}>R²={fit.r2.toFixed(2)}</span>
+        <span className={`text-xs font-bold shrink-0 ${r2Class}`}>R²={fit.r2.toFixed(2)}</span>
       </div>
       <ResponsiveContainer width="100%" height={100}>
         <ComposedChart margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
@@ -481,7 +481,7 @@ function MiniCurveChart({ fit, points, label }: { fit: CurveFit | null; points: 
           <Scatter data={points} dataKey="y" fill="var(--ink)" />
         </ComposedChart>
       </ResponsiveContainer>
-      <div className="text-[10px] text-[var(--faint-2)] mt-1" title={rel.reason ?? undefined}>
+      <div className="text-xs text-[var(--faint-2)] mt-1" title={rel.reason ?? undefined}>
         {fit.points} scales · {fit.totalN} games
         {weak && ` · ${rel.reason}`}
         {!weak && fit.hasInteriorPeak && fit.inRange && ` · peak ≈ ${fit.optimalSens?.toFixed(2)}`}
@@ -1038,14 +1038,14 @@ export default function SensAnalysis() {
               <p className="text-xs text-[var(--faint)]">No feel answers logged yet. Answer Feel in Log Match to fill this in.</p>
             ) : (
               <>
-                <div className="flex items-center gap-4 text-[10px] text-[var(--faint)] mb-2">
+                <div className="flex items-center gap-4 text-xs text-[var(--faint)] mb-2">
                   <span className="inline-flex items-center gap-1"><span className="inline-block w-3 h-2 rounded-sm" style={{ background: FEEL_FLOATY }} />Floaty</span>
                   <span className="inline-flex items-center gap-1"><span className="inline-block w-3 h-2 rounded-sm bg-ow-blue" />Snappy</span>
                   <span className="inline-flex items-center gap-1"><span className="inline-block w-3 h-2 rounded-sm" style={{ background: FEEL_JITTERY }} />Jittery</span>
                 </div>
                 {[feelMain, feelThin].map((rows, gi) => rows.length === 0 ? null : (
                   <div key={gi} className={gi === 1 && feelMain.length ? 'mt-2 pt-2 border-t border-ow-border' : ''}>
-                    {gi === 1 && <div className="text-[10px] text-[var(--muted)] mb-1">Below {RELIABLE_N} games, thin and not used in picks</div>}
+                    {gi === 1 && <div className="text-xs text-[var(--muted)] mb-1">Below {RELIABLE_N} games, thin and not used in picks</div>}
                     {rows.map(r => {
                       const c = r.feelCounts;
                       const pctSnappy = Math.round((c.snappy / c.n) * 100);
@@ -1096,7 +1096,7 @@ export default function SensAnalysis() {
                 />
                 <YAxis
                   domain={timelineYDomain} tick={axisStyle} tickLine={{ stroke: 'rgb(var(--ow-border))' }} axisLine={{ stroke: 'rgb(var(--ow-border))' }} width={40}
-                  label={{ value: 'Accuracy vs. avg', angle: -90, position: 'insideLeft', style: { textAnchor: 'middle', fill: 'var(--faint)', fontSize: 11 } }}
+                  label={{ value: 'Accuracy vs. avg', angle: -90, position: 'insideLeft', style: { textAnchor: 'middle', fill: 'var(--faint)', fontSize: 12 } }}
                 />
                 <Tooltip content={<TimelineTooltip />} cursor={{ strokeDasharray: '3 3' }} />
                 <ReferenceLine y={0} stroke="var(--faint-2)" strokeDasharray="4 4" />
@@ -1107,7 +1107,7 @@ export default function SensAnalysis() {
                 <Line type="monotone" dataKey="rollingDelta" stroke={FEEL} strokeWidth={2} dot={false} isAnimationActive={false} connectNulls />
               </ComposedChart>
             </ResponsiveContainer>
-            <div className="flex items-center gap-3 text-[10px] text-[var(--faint-2)] mt-2 flex-wrap">
+            <div className="flex items-center gap-3 text-xs text-[var(--faint-2)] mt-2 flex-wrap">
               {timelineScales.map(s => (
                 <span key={s} className="inline-flex items-center gap-1">
                   <span className="inline-block w-2 h-2 rounded-full" style={{ background: scaleColor(s) }} />
@@ -1156,7 +1156,7 @@ export default function SensAnalysis() {
             <thead>
               <tr className="text-xs text-[var(--muted)] uppercase tracking-wider text-left">
                 <th className="py-1.5 pr-3">{`Sens @${MOUSE_DPI}`}</th><th className="py-1.5 pr-3">eDPI</th><th className="py-1.5 pr-3">Sens</th><th className="py-1.5 pr-3">n</th>
-                <th className="py-1.5 pr-3" title="Reference only — not a factor in any pick or recommendation on this page">Win % <span className="text-[10px] font-normal text-[var(--faint-2)]">(info only)</span></th><th className="py-1.5 pr-3">Overall</th><th className="py-1.5 pr-3">Crit</th><th className="py-1.5 pr-3" title="Feel answers: Floaty (too slow), Snappy (right), Jittery (too fast)">Feel (F·S·J)</th><th className="py-1.5">vs. Avg</th>
+                <th className="py-1.5 pr-3" title="Reference only — not a factor in any pick or recommendation on this page">Win % <span className="text-xs font-normal text-[var(--faint-2)]">(info only)</span></th><th className="py-1.5 pr-3">Overall</th><th className="py-1.5 pr-3">Crit</th><th className="py-1.5 pr-3" title="Feel answers: Floaty (too slow), Snappy (right), Jittery (too fast)">Feel (F·S·J)</th><th className="py-1.5">vs. Avg</th>
               </tr>
             </thead>
             <tbody className="font-bold">
@@ -1172,14 +1172,14 @@ export default function SensAnalysis() {
                   <td className="py-1.5 pr-3">
                     {r.n}<EraSplit eraN={r.eraN} eraNotes={r.eraNotes} />
                     {!r.reliable && (
-                      <span className="text-[10px] font-normal ml-1">thin — not used in picks/fits</span>
+                      <span className="text-xs font-normal ml-1">thin — not used in picks/fits</span>
                     )}
                     {r.absorbedN > 0 && (
-                      <span className="text-[10px] font-normal text-[var(--faint-2)] ml-1">({r.absorbedN} absorbed)</span>
+                      <span className="text-xs font-normal text-[var(--faint-2)] ml-1">({r.absorbedN} absorbed)</span>
                     )}
                     {r.reliable && r.dateSpanDays < 3 && (
                       <span
-                        className="text-[10px] font-normal text-amber-600 dark:text-amber-400 ml-1"
+                        className="text-xs font-normal text-amber-600 dark:text-amber-400 ml-1"
                         title={`Tested across only ${r.distinctDates} distinct date${r.distinctDates === 1 ? '' : 's'} over ${r.dateSpanDays} day${r.dateSpanDays === 1 ? '' : 's'} — may reflect that session more than a stable read`}
                       >
                         ⚠
@@ -1187,7 +1187,7 @@ export default function SensAnalysis() {
                     )}
                     {r.curveVariants.length > 1 && (
                       <span
-                        className="text-[10px] font-normal text-amber-600 dark:text-amber-400 ml-1"
+                        className="text-xs font-normal text-amber-600 dark:text-amber-400 ml-1"
                         title={`Mixes ${r.curveVariants.length} different curve settings: ${r.curveVariants.map(v => `${v.curveEnabled ? (v.lut ? `on LUT ${formatLut(v.lut)}` : `on ${v.smooth}/${v.input}/${v.output}`) : 'off'} (n=${v.n})`).join(', ')} — see Curve Confound above`}
                       >
                         ⎘
@@ -1213,7 +1213,7 @@ export default function SensAnalysis() {
             <thead>
               <tr className="text-xs text-[var(--muted)] uppercase tracking-wider text-left">
                 <th className="py-1.5 pr-3">Hero</th><th className="py-1.5 pr-3">Type</th><th className="py-1.5 pr-3">n</th>
-                <th className="py-1.5 pr-3" title="Reference only — plays no part in picking Best Sens">Win % <span className="text-[10px] font-normal text-[var(--faint-2)]">(info only)</span></th><th className="py-1.5 pr-3">Overall</th><th className="py-1.5 pr-3">Signature Stat</th><th className="py-1.5 pr-3">Best Sens</th>
+                <th className="py-1.5 pr-3" title="Reference only — plays no part in picking Best Sens">Win % <span className="text-xs font-normal text-[var(--faint-2)]">(info only)</span></th><th className="py-1.5 pr-3">Overall</th><th className="py-1.5 pr-3">Signature Stat</th><th className="py-1.5 pr-3">Best Sens</th>
                 <th className="py-1.5 pr-3">Overall vs. Avg</th><th className="py-1.5">Signature vs. Avg</th>
               </tr>
             </thead>
@@ -1237,26 +1237,26 @@ export default function SensAnalysis() {
                     {hasCrit(h.hero) ? (
                       <>
                         {f1(h.avgCrit)}%
-                        <span className="ml-1.5 text-[10px] font-normal text-[var(--faint-2)]">{critSlotShort(h.hero, tilePicks)}</span>
+                        <span className="ml-1.5 text-xs font-normal text-[var(--faint-2)]">{critSlotShort(h.hero, tilePicks)}</span>
                       </>
                     ) : (
-                      <span className="text-[var(--faint-2)] text-[10px] font-normal">no crit stat</span>
+                      <span className="text-[var(--faint-2)] text-xs font-normal">no crit stat</span>
                     )}
                   </td>
                   <td className={!h.bestScaleReliable ? 'py-1.5 pr-3 text-[var(--faint)] font-bold' : 'py-1.5 pr-3 font-bold'}>
                     {h.bestScaleEDPI != null
-                      ? <>{(h.bestScaleEDPI / MOUSE_DPI).toFixed(2)} <span className="text-[10px] text-[var(--faint-2)]">({h.bestScaleN} games)</span></>
-                      : <span className="text-[var(--faint-2)]">— <span className="text-[10px]">(no scale with {RELIABLE_N}+ games)</span></span>}
+                      ? <>{(h.bestScaleEDPI / MOUSE_DPI).toFixed(2)} <span className="text-xs text-[var(--faint-2)]">({h.bestScaleN} games)</span></>
+                      : <span className="text-[var(--faint-2)]">— <span className="text-xs">(no scale with {RELIABLE_N}+ games)</span></span>}
                     {tie.runnerUp && (tie.isNearTie ? (
                       <span
-                        className="ml-1.5 inline-flex items-center rounded px-1 py-0 text-[10px] font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                        className="ml-1.5 inline-flex items-center rounded px-1 py-0 text-xs font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400"
                         title={`Effectively tied with ${(tie.runnerUp.eDPI / MOUSE_DPI).toFixed(2)} sens (accuracy gap ${tie.accGap != null ? tie.accGap.toFixed(2) : '—'} pts${tie.heroStatGap != null ? `, hero-stat gap ${tie.heroStatGap.toFixed(2)} pts` : ''}) — the rank math had to break a near-tie, not identify a clear winner.`}
                       >
                         ≈ tie
                       </span>
                     ) : (
                       <span
-                        className="ml-1.5 text-[10px] text-emerald-600 dark:text-emerald-500"
+                        className="ml-1.5 text-xs text-emerald-600 dark:text-emerald-500"
                         title={`Clearly ahead of runner-up ${(tie.runnerUp.eDPI / MOUSE_DPI).toFixed(2)} sens (accuracy gap ${tie.accGap != null ? tie.accGap.toFixed(2) : '—'} pts${tie.heroStatGap != null ? `, hero-stat gap ${tie.heroStatGap.toFixed(2)} pts` : ''})`}
                       >
                         ✓
@@ -1317,7 +1317,7 @@ export default function SensAnalysis() {
                   return (
                     <span className={n < CHANNEL_MIN_N ? 'text-[var(--faint-2)]' : 'font-bold'}>
                       {value.toFixed(1)}{pct ? '%' : ''}
-                      <span className="ml-1 text-[10px] font-normal text-[var(--faint-2)]">({n})</span>
+                      <span className="ml-1 text-xs font-normal text-[var(--faint-2)]">({n})</span>
                     </span>
                   );
                 };
@@ -1325,11 +1325,11 @@ export default function SensAnalysis() {
                   <div key={h.hero} className="border border-ow-border chamfer p-3" data-inspect-id="sensAnalysis-ability-stat-hero-card">
                     <div className="flex items-baseline justify-between mb-2">
                       <span className="text-xs hero-name text-[var(--ink)]">{withHeroCount(h.hero, heroCounts)}</span>
-                      <span className="text-[10px] text-[var(--faint-2)]">{h.n} games</span>
+                      <span className="text-xs text-[var(--faint-2)]">{h.n} games</span>
                     </div>
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="text-[10px] text-[var(--muted)] uppercase tracking-wider text-left">
+                        <tr className="text-xs text-[var(--muted)] uppercase tracking-wider text-left">
                           <th className="py-1 pr-2">Sens</th>
                           <th className="py-1 pr-2">Overall</th>
                           {hasCritData && <th className="py-1 pr-2">{critName}</th>}
@@ -1342,7 +1342,7 @@ export default function SensAnalysis() {
                           <tr key={sc.cm360} className="border-t border-ow-border text-[var(--ink-2)]">
                             <td className="py-1 pr-2 font-bold text-[var(--ink)]">
                               {(sc.eDPI / MOUSE_DPI).toFixed(2)}
-                              <span className="ml-1 text-[10px] font-normal text-[var(--faint-2)]">({sc.n})</span>
+                              <span className="ml-1 text-xs font-normal text-[var(--faint-2)]">({sc.n})</span>
                             </td>
                             <td className={`py-1 pr-2 ${sc.n < CHANNEL_MIN_N ? 'text-[var(--faint-2)]' : 'font-bold'}`}>
                               {sc.avgOverall != null ? `${sc.avgOverall.toFixed(1)}%` : '—'}
@@ -1428,7 +1428,7 @@ export default function SensAnalysis() {
                     <tr key={t.key} className="border-t border-ow-border text-[var(--ink-2)]">
                       <td className="py-1.5 pr-3 text-[var(--ink)]">
                         {t.label}
-                        {t.lowerIsBetter && <span className="ml-1.5 text-[10px] text-[var(--faint-2)]">(lower is better)</span>}
+                        {t.lowerIsBetter && <span className="ml-1.5 text-xs text-[var(--faint-2)]">(lower is better)</span>}
                       </td>
                       <td className="py-1.5 pr-3 font-bold">{t.totalN}</td>
                       <td className="py-1.5 pr-3">{t.scales}</td>
@@ -1548,26 +1548,26 @@ export default function SensAnalysis() {
                       dataKey="x" type="number" domain={['dataMin', 'dataMax']} allowDuplicatedCategory={false}
                       tickFormatter={(v: number) => v.toFixed(2)} tick={axisStyle}
                       tickLine={{ stroke: 'rgb(var(--ow-border))' }} axisLine={{ stroke: 'rgb(var(--ow-border))' }}
-                      label={{ value: `In-game Sens (@${MOUSE_DPI} dpi)`, position: 'insideBottom', offset: -4, style: { fill: 'var(--faint)', fontSize: 11 } }}
+                      label={{ value: `In-game Sens (@${MOUSE_DPI} dpi)`, position: 'insideBottom', offset: -4, style: { fill: 'var(--faint)', fontSize: 12 } }}
                     />
                     <YAxis
                       dataKey="y" type="number" tick={axisStyle} width={44}
                       tickLine={{ stroke: 'rgb(var(--ow-border))' }} axisLine={{ stroke: 'rgb(var(--ow-border))' }}
-                      label={{ value: 'Accuracy vs. avg', angle: -90, position: 'insideLeft', style: { textAnchor: 'middle', fill: 'var(--faint)', fontSize: 11 } }}
+                      label={{ value: 'Accuracy vs. avg', angle: -90, position: 'insideLeft', style: { textAnchor: 'middle', fill: 'var(--faint)', fontSize: 12 } }}
                     />
                     <Tooltip content={<CurveTooltip />} />
                     <ReferenceLine y={0} stroke="var(--faint-2)" strokeDasharray="4 4" />
                     {data.overallCurveFit?.hasInteriorPeak && data.overallCurveFit.optimalSens != null && (
                       <ReferenceLine
                         x={data.overallCurveFit.optimalSens} stroke={FEEL} strokeDasharray="4 4"
-                        label={{ value: `estimated peak ${data.overallCurveFit.optimalSens.toFixed(2)}`, position: 'top', fill: FEEL, fontSize: 10 }}
+                        label={{ value: `estimated peak ${data.overallCurveFit.optimalSens.toFixed(2)}`, position: 'top', fill: FEEL, fontSize: 12 }}
                       />
                     )}
                     <Line data={curveLine} dataKey="y" stroke={FEEL} strokeWidth={2} dot={false} isAnimationActive={false} name="Estimated curve" />
                     <Scatter data={curveTestedPts} dataKey="y" fill="var(--ink)" name="Tested scales" />
                   </ComposedChart>
                 </ResponsiveContainer>
-                <p className="text-[10px] text-[var(--faint-2)] mt-1">Orange line: the estimated curve. Dark dots: your actual tested scales it's based on (Overall only).</p>
+                <p className="text-xs text-[var(--faint-2)] mt-1">Orange line: the estimated curve. Dark dots: your actual tested scales it's based on (Overall only).</p>
               </div>
             )}
             {/* One grid, two states (audit A8): accuracy curves, or the
@@ -1726,11 +1726,11 @@ export default function SensAnalysis() {
                     <CartesianGrid stroke="rgb(var(--ow-border))" strokeOpacity={0.5} strokeDasharray="3 3" vertical={false} />
                     <XAxis
                       dataKey="label" tick={axisStyle} tickLine={{ stroke: 'rgb(var(--ow-border))' }} axisLine={{ stroke: 'rgb(var(--ow-border))' }}
-                      label={{ value: `In-game Sens (@${MOUSE_DPI} dpi)`, position: 'insideBottom', offset: -8, style: { fill: 'var(--faint)', fontSize: 11 } }}
+                      label={{ value: `In-game Sens (@${MOUSE_DPI} dpi)`, position: 'insideBottom', offset: -8, style: { fill: 'var(--faint)', fontSize: 12 } }}
                     />
                     <YAxis
                       domain={yDomain} tick={axisStyle} tickLine={{ stroke: 'rgb(var(--ow-border))' }} axisLine={{ stroke: 'rgb(var(--ow-border))' }}
-                      label={{ value: 'Accuracy (%)', angle: -90, position: 'insideLeft', style: { textAnchor: 'middle', fill: 'var(--faint)', fontSize: 11 } }}
+                      label={{ value: 'Accuracy (%)', angle: -90, position: 'insideLeft', style: { textAnchor: 'middle', fill: 'var(--faint)', fontSize: 12 } }}
                     />
                     <Tooltip content={<HeroBoxTooltip />} cursor={{ fill: 'var(--faint-2)', fillOpacity: 0.08 }} />
                     {testedHeroes.map(h => (
@@ -1742,7 +1742,7 @@ export default function SensAnalysis() {
                     ))}
                   </ComposedChart>
                 </ResponsiveContainer>
-                <div className="flex items-center gap-4 text-[10px] text-[var(--faint-2)] mt-2 flex-wrap">
+                <div className="flex items-center gap-4 text-xs text-[var(--faint-2)] mt-2 flex-wrap">
                   {testedHeroes.map(h => (
                     <span key={h.hero} className="inline-flex items-center gap-1 name-caps">
                       <span className="inline-block w-2 h-2 rounded-full" style={{ background: heroColor(h.hero) }} />
@@ -1833,12 +1833,12 @@ export default function SensAnalysis() {
                         {v.lut ? (
                           <>
                             On — LUT <span className="num-display">{formatLut(v.lut)}</span>
-                            <span className="ml-1 text-[10px] font-normal text-[var(--faint-2)]">({v.lut.length} points)</span>
+                            <span className="ml-1 text-xs font-normal text-[var(--faint-2)]">({v.lut.length} points)</span>
                           </>
                         ) : (
                           <>
                             On — {v.smooth ?? '—'}/{v.input ?? '—'}/{v.output ?? '—'}
-                            <span className="ml-1 text-[10px] font-normal text-[var(--faint-2)]">
+                            <span className="ml-1 text-xs font-normal text-[var(--faint-2)]">
                               {v.smooth == null && v.input == null && v.output == null
                                 ? '(no table on file — nothing recorded)'
                                 : '(smooth/input/output)'}
