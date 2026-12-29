@@ -39,13 +39,13 @@ const FACTOID_SIZE = 'text-sm sm:text-lg leading-snug';
 
 function FactoidCard({ f }: { f: Factoid }) {
   return (
-    // Square only from sm: up. No-scroll-in-cards rule: overflow is solved by
-    // compression, never a scroll region. Mobile stays aspect-auto (the
-    // square constraint used to clip long factoids mid-sentence with no
-    // ellipsis, since flex's `my-auto` collapses to 0 on overflow). The sm:+
-    // square is kept scroll-free via tighter padding, a smaller category
-    // label, and a longer tail of font-size tiers for the longest factoids.
-    <div className="card !p-3 aspect-auto sm:aspect-square flex flex-col overflow-visible">
+    // From sm: up the card is at least square (min-height = one column width)
+    // and grows taller when the text needs it, so text never leaves the card
+    // (no scroll, no cut text, one font size). aspect-ratio is not used there,
+    // because an aspect-ratio box does not stretch and cards in one row would
+    // get unequal heights. The grid is the size container for the cqw unit.
+    // Mobile stays auto height.
+    <div className="card !p-3 sm:min-h-[calc((100cqw-48px)/4)] flex flex-col">
       <div className="flex items-start justify-between gap-2 mb-1 shrink-0">
         <span className="text-xs text-[var(--muted)] uppercase tracking-wider">{f.category}</span>
         {f.finding && <FindingChip finding={f.finding} />}
@@ -75,7 +75,7 @@ export default function TrendsSummary() {
   if (shown.length === 0) return null;
 
   return (
-    <div data-inspect-id="trendssummary-factoid-grid dash-trends-summary-section" className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+    <div data-inspect-id="trendssummary-factoid-grid dash-trends-summary-section" className="grid grid-cols-2 sm:grid-cols-4 gap-4 [container-type:inline-size]">
       {shown.map(f => (
         <FactoidCard key={f.id} f={f} />
       ))}
