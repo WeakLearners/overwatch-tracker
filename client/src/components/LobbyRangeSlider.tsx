@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { TIER_ABBR } from '../lib/tierAbbr';
 import { RANK_MIN, RANK_MAX, RANK_TIER_COLOR, RANK_TIER_RGB, rankLabel, rankTier, rankDivision, clampRank } from '../types';
 
 // How far either side of Sean's own rank the row reaches. Ten divisions is two
@@ -337,14 +338,17 @@ export default function LobbyRangeSlider({ matchLoggedSignal, playerRank, low, h
         {tierRuns.map(run => (
           <div
             key={run.tier}
-            className="text-[10px] uppercase tracking-wider font-bold text-center truncate rounded-sm"
+            title={run.tier}
+            className="text-xs uppercase tracking-wider font-bold text-center truncate rounded-sm"
             style={{
               gridColumn: `${run.start + 1} / span ${run.span}`,
               color: RANK_TIER_COLOR[run.tier],
               backgroundImage: `linear-gradient(to right, transparent, ${RANK_TIER_COLOR[run.tier]}1f, transparent)`,
             }}
           >
-            {run.span >= 3 ? run.tier : run.tier[0]}
+            {run.span >= 3
+              ? <><span className="sm:hidden">{TIER_ABBR[run.tier]}</span><span className="hidden sm:inline">{run.tier}</span></>
+              : run.tier[0]}
           </div>
         ))}
       </div>
@@ -470,7 +474,7 @@ export default function LobbyRangeSlider({ matchLoggedSignal, playerRank, low, h
           </div>
         ) : (
           <span
-            className="col-span-full text-center text-[10px] text-[var(--faint-2)] pointer-events-none"
+            className="col-span-full text-center text-xs text-[var(--faint-2)] pointer-events-none"
           >
             press here to place the bar
           </span>

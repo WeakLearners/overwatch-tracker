@@ -46,11 +46,11 @@ export default function RankOutcomeControl({ value, onChange }: {
       <RankBadge rank={playerRank} size="sm" abbreviate dataInspectId="logmatch-rank-outcome-badge" />
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2 mb-1.5">
-          <span className="text-[10px] uppercase tracking-wide text-[var(--faint-2)]">
+          <span className="text-xs uppercase tracking-wide text-[var(--faint-2)]">
             {account} {testRole}
             {rankMoved && <span className="text-ow-accent"> · {rankLabel(rankBase!)} → {rankLabel(playerRank!)}</span>}
           </span>
-          {!rankAnswered && <span className="text-[10px] font-bold text-ow-accent shrink-0">required</span>}
+          {!rankAnswered && <span className="text-xs font-bold text-ow-accent shrink-0">required</span>}
         </div>
         {playerRank == null ? (
           <p className="text-xs text-[var(--faint)]">Set a rank on Pre-Match, or this match records none.</p>

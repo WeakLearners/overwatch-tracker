@@ -704,7 +704,7 @@ export default function Prematch() {
             page; the class carries uppercase and tracking, so only size is set. */}
         <div className="col-span-1 sm:col-span-4 min-w-0 flex items-stretch gap-2.5">
           {onLine(<span className="card-title">Playing as</span>)}
-          {onLine(<span className="text-[10px] uppercase tracking-wider text-[var(--faint-2)]" data-inspect-id="prematch-account-label">Account</span>)}
+          {onLine(<span className="text-xs uppercase tracking-wider text-[var(--faint-2)]" data-inspect-id="prematch-account-label">Account</span>)}
           {identityGroup(
             ACCOUNTS,
             account,
@@ -728,7 +728,7 @@ export default function Prematch() {
             its space so nothing shifts between queue modes. */}
         <div className={`col-span-1 sm:col-span-2 min-w-0 items-stretch justify-center gap-2.5 ${isOpenQueue(queueMode) ? 'hidden sm:flex' : 'flex'}`}>
           {!isOpenQueue(queueMode) && (<>
-          {onLine(<span className="text-[10px] uppercase tracking-wider text-[var(--faint-2)]" data-inspect-id="prematch-role-label">Role</span>)}
+          {onLine(<span className="text-xs uppercase tracking-wider text-[var(--faint-2)]" data-inspect-id="prematch-role-label">Role</span>)}
           {/* One chosen role is not a choice: plain text in the same place, on the same baseline. */}
           {ROLE_PICKS.length === 1 ? onLine(<span className="text-xs font-semibold text-[var(--ink-2)]" data-inspect-id="prematch-role-fixed">{ROLE_PICKS[0]}</span>) : identityGroup(
             ROLE_PICKS,
@@ -1017,48 +1017,48 @@ export default function Prematch() {
                     then the value. Only Rank carries a small tag beside its
                     value; every other tile's value says it all. */}
                 <div className="col-start-1 row-start-1 min-w-0 flex flex-col items-center justify-center gap-1.5 px-2 border-ow-border/40 border-r border-b" data-inspect-id="prematch-today-stat-tile">
-                  <div className="text-[10px] uppercase tracking-wider text-[var(--muted)] leading-none">Today</div>
+                  <div className="text-xs uppercase tracking-wider text-[var(--muted)] leading-none">Today</div>
                   <div className="flex items-baseline justify-center gap-1 min-w-0 max-w-full">
                     {todayRows.length > 0 ? (
-                      <span className="text-xl num-display !leading-none whitespace-nowrap"><span className="text-emerald-500">{todayW}</span><span className="text-[var(--muted)]">-</span><span className="text-red-500">{todayL}</span></span>
+                      <span className="text-2xl num-display !leading-none whitespace-nowrap"><span className="text-emerald-500">{todayW}</span><span className="text-[var(--muted)]">-</span><span className="text-red-500">{todayL}</span></span>
                     ) : <span className="text-sm text-[var(--faint)] leading-none">No games</span>}
                   </div>
                 </div>
                 <div className="col-start-2 row-start-1 min-w-0 flex flex-col items-center justify-center gap-1.5 px-2 border-ow-border/40 border-r border-b" data-inspect-id="prematch-streak-stat-tile">
-                  <div className="text-[10px] uppercase tracking-wider text-[var(--muted)] leading-none">Streak</div>
+                  <div className="text-xs uppercase tracking-wider text-[var(--muted)] leading-none">Streak</div>
                   <div className="flex items-baseline justify-center gap-1 min-w-0 max-w-full">
                     {streaksData && streaksData.currentStreak > 0 ? (
-                      <span className={`text-xl num-display !leading-none whitespace-nowrap ${streaksData.currentStreakType === 1 ? 'text-emerald-500' : 'text-red-500'}`}>{streaksData.currentStreak}{streaksData.currentStreakType === 1 ? 'W' : 'L'}</span>
-                    ) : <span className="text-base text-[var(--faint)] leading-none">—</span>}
+                      <span className={`text-2xl num-display !leading-none whitespace-nowrap ${streaksData.currentStreakType === 1 ? 'text-emerald-500' : 'text-red-500'}`}>{streaksData.currentStreak}{streaksData.currentStreakType === 1 ? 'W' : 'L'}</span>
+                    ) : <span className="text-lg text-[var(--faint)] leading-none">—</span>}
                   </div>
                 </div>
                 <div className="col-start-3 row-start-1 min-w-0 flex flex-col items-center justify-center gap-1.5 px-2 border-ow-border/40 border-b" data-inspect-id="prematch-rank-today-stat-tile" title="Divisions gained or lost across today's ranked games, and your current rank">
-                  <div className="text-[10px] uppercase tracking-wider text-[var(--muted)] leading-none">Rank</div>
+                  <div className="text-xs uppercase tracking-wider text-[var(--muted)] leading-none">Rank</div>
                   <div className="flex items-baseline justify-center gap-1 min-w-0 max-w-full">
                     {rankDelta != null ? (<>
-                      <span className={`text-xl num-display !leading-none whitespace-nowrap ${rankDelta > 0 ? 'text-emerald-500' : rankDelta < 0 ? 'text-red-500' : 'text-[var(--ink)]'}`}>{rankDelta > 0 ? `+${rankDelta}` : rankDelta < 0 ? `\u2212${-rankDelta}` : '\u00b10'}</span>
-                      <span className="text-[10px] text-[var(--faint)] leading-none whitespace-nowrap" title={rankLabel(rankedToday[0].player_rank)}>{rankShort(rankedToday[0].player_rank)}</span>
-                    </>) : <span className="text-base text-[var(--faint)] leading-none">—</span>}
+                      <span className={`text-2xl num-display !leading-none whitespace-nowrap ${rankDelta > 0 ? 'text-emerald-500' : rankDelta < 0 ? 'text-red-500' : 'text-[var(--ink)]'}`}>{rankDelta > 0 ? `+${rankDelta}` : rankDelta < 0 ? `\u2212${-rankDelta}` : '\u00b10'}</span>
+                      <span className="text-xs text-[var(--faint)] leading-none whitespace-nowrap" title={rankLabel(rankedToday[0].player_rank)}>{rankShort(rankedToday[0].player_rank)}</span>
+                    </>) : <span className="text-lg text-[var(--faint)] leading-none">—</span>}
                   </div>
                 </div>
                 <div className="col-start-1 row-start-2 min-w-0 flex flex-col items-center justify-center gap-1.5 px-2 border-ow-border/40 border-r" data-inspect-id="prematch-session-stat-tile" title="Time since today's first game started">
-                  <div className="text-[10px] uppercase tracking-wider text-[var(--muted)] leading-none">Session</div>
+                  <div className="text-xs uppercase tracking-wider text-[var(--muted)] leading-none">Session</div>
                   <div className="flex items-baseline justify-center gap-1 min-w-0 max-w-full">
-                    {sessionLen != null ? <span className="text-xl num-display !leading-none whitespace-nowrap text-[var(--ink)]">{sessionLen}</span> : <span className="text-base text-[var(--faint)] leading-none">—</span>}
+                    {sessionLen != null ? <span className="text-2xl num-display !leading-none whitespace-nowrap text-[var(--ink)]">{sessionLen}</span> : <span className="text-lg text-[var(--faint)] leading-none">—</span>}
                   </div>
                 </div>
                 <div className="col-start-2 row-start-2 min-w-0 flex flex-col items-center justify-center gap-1.5 px-2 border-ow-border/40 border-r" data-inspect-id="prematch-top-hero-stat-tile" title="Most-played hero today">
-                  <div className="text-[10px] uppercase tracking-wider text-[var(--muted)] leading-none">Top hero</div>
+                  <div className="text-xs uppercase tracking-wider text-[var(--muted)] leading-none">Top hero</div>
                   <div className="flex items-baseline justify-center gap-1 min-w-0 max-w-full">
                     {topHero ? (
                       <span className="min-w-0 text-sm font-semibold hero-name text-[var(--ink)] leading-6 truncate" title={`${topHero.hero}: ${topHero.wins}-${topHero.games - topHero.wins} today`}>{heroShort(topHero.hero)}</span>
-                    ) : <span className="text-base text-[var(--faint)] leading-none">—</span>}
+                    ) : <span className="text-lg text-[var(--faint)] leading-none">—</span>}
                   </div>
                 </div>
                 <div className="col-start-3 row-start-2 min-w-0 flex flex-col items-center justify-center gap-1.5 px-2 border-ow-border/40 " data-inspect-id="prematch-last-game-stat-tile" title="Time since your last game today was logged">
-                  <div className="text-[10px] uppercase tracking-wider text-[var(--muted)] leading-none">Since last</div>
+                  <div className="text-xs uppercase tracking-wider text-[var(--muted)] leading-none">Since last</div>
                   <div className="flex items-baseline justify-center gap-1 min-w-0 max-w-full">
-                    {sinceLast != null ? <span className="text-xl num-display !leading-none whitespace-nowrap text-[var(--ink)]">{sinceLast}</span> : <span className="text-base text-[var(--faint)] leading-none">—</span>}
+                    {sinceLast != null ? <span className="text-2xl num-display !leading-none whitespace-nowrap text-[var(--ink)]">{sinceLast}</span> : <span className="text-lg text-[var(--faint)] leading-none">—</span>}
                   </div>
                 </div>
               </div>
@@ -1100,7 +1100,7 @@ export default function Prematch() {
             </h2>
             {focusTrial && !isQPMode(queueMode) && (
               <span
-                className="text-[10px] uppercase tracking-wider text-ow-accent truncate"
+                className="text-xs uppercase tracking-wider text-ow-accent truncate"
                 title="Hero focus trial: the roster pick holds for the whole 60-minute block"
                 data-inspect-id="prematch-hero-focus-block"
               >
@@ -1110,9 +1110,9 @@ export default function Prematch() {
             )}
           </div>
           <div className="flex flex-col items-end gap-2">
-            <span className="text-[10px] uppercase tracking-wider text-[var(--muted)]">Advice</span>
+            <span className="text-xs uppercase tracking-wider text-[var(--muted)]">Advice</span>
           {map && (
-            <div className="flex items-center gap-2 text-[10px] uppercase tracking-widest shrink-0 pt-0.5">
+            <div className="flex items-center gap-2 text-xs uppercase tracking-widest shrink-0 pt-0.5">
               <span className="text-[var(--faint)]">{queueLabel}</span>
               <button
                 onClick={refreshRec}
@@ -1141,7 +1141,7 @@ export default function Prematch() {
               return (
                 <div key={role} className="chamfer match-card-bg relative isolate px-4 py-3">
                   {rec && <HeroPortraitBg hero={rec.hero} opacity={0.22} position="50% 70%" inspectId={`prematch-recommended-portrait-bg-${role.toLowerCase()}`} />}
-                  <div className="text-[10px] grad-brand font-bold uppercase tracking-widest mb-1">Recent form {role}</div>
+                  <div className="text-xs grad-brand font-bold uppercase tracking-widest mb-1">Recent form {role}</div>
                   {rec ? (
                     <>
                       <div className="flex items-center gap-3">
@@ -1166,7 +1166,7 @@ export default function Prematch() {
                         </div>
                       </div>
                       <div className="mt-2 pt-2 border-t border-ow-border/40 flex items-center justify-between" data-inspect-id={`prematch-recommended-sens-${role.toLowerCase()}`}>
-                        <span className="text-[10px] text-[var(--muted)] uppercase tracking-wider">{armSens != null ? 'home sens (baseline)' : 'In-game sens'}</span>
+                        <span className="text-xs text-[var(--muted)] uppercase tracking-wider">{armSens != null ? 'home sens (baseline)' : 'In-game sens'}</span>
                         <span className="text-sm num-display font-bold text-[var(--ink)]">
                           {armSens != null ? armSens.toFixed(2) : sensRecFor(rec.hero) != null ? sensRecFor(rec.hero)!.toFixed(2) : 'No data yet'}
                         </span>
@@ -1194,7 +1194,7 @@ export default function Prematch() {
                 {playRoles.map(role => (
                   <div key={role} className="chamfer match-card-bg relative isolate px-4 py-3">
                     {rec[role] && <HeroPortraitBg hero={rec[role].primary} opacity={0.22} position="50% 70%" inspectId={`prematch-coaching-portrait-bg-${role.toLowerCase()}`} />}
-                    <div className="text-[10px] grad-brand font-bold uppercase tracking-widest mb-1">Coaching {role}</div>
+                    <div className="text-xs grad-brand font-bold uppercase tracking-widest mb-1">Coaching {role}</div>
                     {rec[role] ? (
                       <AdvisorCard
                         bare
@@ -1351,10 +1351,10 @@ export default function Prematch() {
                         </span>
                       );
                       const nudge = twoLine ? '' : 'translate-y-[2px] ';
-                      const wrEl = <span ref={litWr?.ref} style={litWr?.style} className={`shrink-0 w-12 ${nudge}text-right text-[13px] hero-name ${showNums ? '' : 'invisible'} ${litWr ? litWr.cls : h.win_rate >= 60 ? 'text-emerald-600' : h.win_rate >= 50 ? 'text-ow-blue' : h.win_rate >= 40 ? 'text-yellow-400' : 'text-red-600'}`}>{h.win_rate}%</span>;
-                      const gamesEl = <span title={`${+h.games.toFixed(1)} games`} ref={litGames?.ref} style={litGames?.style} className={`shrink-0 ${nudge}text-[13px] hero-name w-11 text-right ${showNums ? '' : 'invisible'} ${litGames ? litGames.cls : 'text-[var(--faint)]'}`}>{Math.round(h.games)}g</span>;
+                      const wrEl = <span ref={litWr?.ref} style={litWr?.style} className={`shrink-0 w-12 ${nudge}text-right text-sm hero-name ${showNums ? '' : 'invisible'} ${litWr ? litWr.cls : h.win_rate >= 60 ? 'text-emerald-600' : h.win_rate >= 50 ? 'text-ow-blue' : h.win_rate >= 40 ? 'text-yellow-400' : 'text-red-600'}`}>{h.win_rate}%</span>;
+                      const gamesEl = <span title={`${+h.games.toFixed(1)} games`} ref={litGames?.ref} style={litGames?.style} className={`shrink-0 ${nudge}text-sm hero-name w-11 text-right ${showNums ? '' : 'invisible'} ${litGames ? litGames.cls : 'text-[var(--faint)]'}`}>{Math.round(h.games)}g</span>;
                       const nameText = isDfHero ? withDfBadge(withHeroCount(h.hero, heroCounts), dfMap, h.hero) : withHeroCount(h.hero, heroCounts);
-                      const nameCls = `min-w-0 truncate whitespace-nowrap translate-y-[2px] text-[13px] hero-name transition-colors ${litName ? litName.cls : isClicked ? 'lit-text lit-strong' : 'text-[var(--muted)]'}`;
+                      const nameCls = `min-w-0 truncate whitespace-nowrap translate-y-[2px] text-sm hero-name transition-colors ${litName ? litName.cls : isClicked ? 'lit-text lit-strong' : 'text-[var(--muted)]'}`;
                       return (
                       // role="button" rather than a real <button> because the
                       // row now nests its own "start next phase" button, and a
@@ -1393,8 +1393,8 @@ export default function Prematch() {
                           // 1px padding makes up the width gap with the 2px
                           // selected border, so selecting doesn't shift the row.
                           isClicked
-                            ? `border-2 pl-[18px] pr-3 is-selected mode-fill ${twoLine ? 'py-3.5 lg:py-1.5' : 'py-3.5'}`
-                            : `hero-pane pl-[19px] pr-[13px] hover-sel ${twoLine ? 'py-[15px] lg:py-[7px]' : 'py-[15px]'}`
+                            ? `border-2 pl-[20px] pr-3 is-selected mode-fill ${twoLine ? 'py-3.5 lg:py-1.5' : 'py-3.5'}`
+                            : `hero-pane pl-[21px] pr-[13px] hover-sel ${twoLine ? 'py-[15px] lg:py-[7px]' : 'py-[15px]'}`
                         }`}
                       >
                         <HeroPortraitBg hero={h.hero} opacity={0.22} position="50% 43%" inspectId="prematch-hero-picker-portrait-bg" />
@@ -1407,7 +1407,7 @@ export default function Prematch() {
                           // like the gauge.
                           <span
                             aria-hidden="true"
-                            className="absolute inset-y-0 left-0 w-[10px] flex flex-col gap-px pointer-events-none"
+                            className="absolute inset-y-0 left-0 w-3 flex flex-col gap-px pointer-events-none"
                             title={`Stage ${stageLetterFor(h.hero)}`}
                             data-inspect-id="prematch-hero-picker-stage-tab"
                           >
@@ -1417,7 +1417,7 @@ export default function Prematch() {
                               return (
                                 <span
                                   key={L}
-                                  className={`flex-1 flex items-center justify-center text-[8px] font-black leading-none ${L === 'A' ? (isClicked ? 'rounded-tl-[2px]' : 'rounded-tl-[3px]') : (isClicked ? 'rounded-bl-[2px]' : 'rounded-bl-[3px]')}`}
+                                  className={`flex-1 flex items-center justify-center text-xs font-black leading-none ${L === 'A' ? (isClicked ? 'rounded-tl-[2px]' : 'rounded-tl-[3px]') : (isClicked ? 'rounded-bl-[2px]' : 'rounded-bl-[3px]')}`}
                                   style={cur
                                     ? { background: `rgb(var(--sel) / ${k})`, color: '#14161c' }
                                     : { color: `rgb(var(--sel) / ${k})` }}
@@ -1451,7 +1451,7 @@ export default function Prematch() {
                               {nameText}
                             </span>
                             <div className="flex items-baseline gap-3 leading-[18px]" data-inspect-id="prematch-hero-picker-row-stats">
-                              <span className="flex-1 min-w-0 truncate whitespace-nowrap text-[13px] hero-name">{sensEl}</span>
+                              <span className="flex-1 min-w-0 truncate whitespace-nowrap text-sm hero-name">{sensEl}</span>
                               {wrEl}
                               {gamesEl}
                             </div>
@@ -1591,7 +1591,7 @@ export default function Prematch() {
             // (~23px field + mb-1), so the odometer grid below starts at the
             // same offset whichever branch rendered.
             <div className="h-[23px] flex items-center mb-1">
-              <span className="text-[10px] hero-name text-[var(--faint-2)] truncate">{bt!.hero ?? 'ad-hoc'}</span>
+              <span className="text-xs hero-name text-[var(--faint-2)] truncate">{bt!.hero ?? 'ad-hoc'}</span>
             </div>
           )}
           {/* Two columns (2026-09-30). Left: minutes left in the whole test,
@@ -1608,15 +1608,15 @@ export default function Prematch() {
                 ? <ClockOdometer minutes={btTestLeft} size={clockSize} dataInspectId="prematch-dpi-matches-left-odometer" />
                 : <Odometer value={btTestLeft} size={28} digits={3} narrow dataInspectId="prematch-dpi-matches-left-odometer" />}
               <div className="min-w-0 whitespace-nowrap translate-y-[3px]">
-                <div className="text-[10px] leading-[9px] uppercase tracking-wider text-[var(--muted)]">{btChunk ? 'left' : 'matches left'}</div>
-                <div className="text-[10px] leading-[9px] text-[var(--faint-2)]">in this test</div>
+                <div className="text-xs leading-none uppercase tracking-wider text-[var(--muted)]">{btChunk ? 'left' : 'matches left'}</div>
+                <div className="text-xs leading-none text-[var(--faint-2)]">in this test</div>
               </div>
               {btChunk
                 ? <ClockOdometer minutes={btGamesLeft} size={clockSize} dataInspectId="prematch-dpi-games-left-odometer" />
                 : <Odometer value={btGamesLeft} size={28} digits={3} narrow dataInspectId="prematch-dpi-games-left-odometer" />}
               <div className="min-w-0 whitespace-nowrap translate-y-[3px]">
-                <div className="text-[10px] leading-[9px] uppercase tracking-wider text-[var(--muted)]">{btChunk ? 'left' : 'games left'}</div>
-                <div className="text-[10px] leading-[9px] text-[var(--faint-2)]">in stage <b className="font-bold">{bt.cur_stage}</b></div>
+                <div className="text-xs leading-none uppercase tracking-wider text-[var(--muted)]">{btChunk ? 'left' : 'games left'}</div>
+                <div className="text-xs leading-none text-[var(--faint-2)]">in stage <b className="font-bold">{bt.cur_stage}</b></div>
               </div>
               {/* The open 60-minute block. Chunked sets only; a legacy set
                   counts games and has no blocks. */}
@@ -1624,8 +1624,8 @@ export default function Prematch() {
                 <>
                   <ClockOdometer minutes={Math.max(0, Math.ceil(60 - btChunk.openMinutes))} size={clockSize} dataInspectId="prematch-dpi-block-left-odometer" />
                   <div className="min-w-0 whitespace-nowrap translate-y-[3px]">
-                    <div className="text-[10px] leading-[9px] uppercase tracking-wider text-[var(--muted)]">left</div>
-                    <div className="text-[10px] leading-[9px] text-[var(--faint-2)]">in this block</div>
+                    <div className="text-xs leading-none uppercase tracking-wider text-[var(--muted)]">left</div>
+                    <div className="text-xs leading-none text-[var(--faint-2)]">in this block</div>
                   </div>
                 </>
               )}
@@ -1634,7 +1634,7 @@ export default function Prematch() {
             <div className="grid justify-items-center content-start text-center px-2" data-inspect-id="prematch-dpi-idle-banner">
               <div>
                 <div className="text-xs text-[var(--faint)]">No DPI test running</div>
-                <div className="text-[10px] text-[var(--faint-2)] mt-1">Start one on the Sens page →</div>
+                <div className="text-xs text-[var(--faint-2)] mt-1">Start one on the Sens page →</div>
               </div>
             </div>
           )}
@@ -1646,7 +1646,7 @@ export default function Prematch() {
             <div className="flex flex-col justify-between gap-2 min-w-0 pl-4 border-l border-ow-border/40">
               <div className="flex flex-col items-center gap-0.5">
                 <Odometer value={backlogCount} size={40} digits={1} narrow warn={backlogCount >= BACKLOG_WARN} dataInspectId="prematch-backlog-odometer" />
-                <span className="text-[10px] leading-none uppercase tracking-wider text-[var(--muted)] whitespace-nowrap">in backlog</span>
+                <span className="text-xs leading-none uppercase tracking-wider text-[var(--muted)] whitespace-nowrap">in backlog</span>
               </div>
               <Link
                 to="/sens"

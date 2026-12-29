@@ -1,10 +1,5 @@
-import { RANK_TIER_RGB, rankTier, rankDivision, rankLabel, type RankTier } from '../types';
-
-// Short tier names for the tight log-page badge only (opt-in via `abbreviate`).
-const TIER_ABBR: Record<RankTier, string> = {
-  Bronze: 'Brnz', Silver: 'Silv', Gold: 'Gold', Platinum: 'Plat', Emerald: 'Emld',
-  Diamond: 'Dmnd', Master: 'Mast', Grandmaster: 'GM', Champion: 'Chmp',
-};
+import { RANK_TIER_RGB, rankTier, rankDivision, rankLabel } from '../types';
+import { TIER_ABBR } from '../lib/tierAbbr';
 
 // The rank badge, in one place.
 //
@@ -39,15 +34,15 @@ export default function RankBadge({
       title={rank == null ? 'No rank set' : rankLabel(rank)}
     >
       {rank == null ? (
-        <span className={`text-[10px] uppercase tracking-widest text-[var(--faint-2)] px-1 leading-tight`}>
+        <span className={`text-xs uppercase tracking-widest text-[var(--faint-2)] px-1 leading-tight`}>
           Set<br />rank
         </span>
       ) : (
         <>
-          <span className={`${lg ? 'text-[9px]' : 'text-[10px]'} uppercase tracking-widest font-bold leading-none lit-text`}>
-            {abbreviate ? TIER_ABBR[rankTier(rank)] : rankTier(rank)}
+          <span className={`text-xs uppercase ${lg ? 'tracking-widest' : 'tracking-wider'} font-bold leading-none lit-text`}>
+            {abbreviate || rankTier(rank) === 'Grandmaster' && lg ? TIER_ABBR[rankTier(rank)] : rankTier(rank)}
           </span>
-          <span className={`${lg ? 'text-3xl' : 'text-xl'} num-display font-black leading-none ${lg ? 'mt-1' : 'mt-0.5'} lit-text`}>
+          <span className={`${lg ? 'text-3xl' : 'text-2xl'} num-display font-black leading-none ${lg ? 'mt-1' : 'mt-0.5'} lit-text`}>
             {rankDivision(rank)}
           </span>
         </>

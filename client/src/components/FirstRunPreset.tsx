@@ -35,7 +35,7 @@ export default function FirstRunPreset() {
           >
             <div className="text-sm text-[var(--ink)] font-bold">{p.label}</div>
             <div className="text-xs text-[var(--faint)] mt-0.5">{p.description}</div>
-            <div className="text-[10px] text-[var(--muted)] uppercase tracking-wider mt-2">
+            <div className="text-xs text-[var(--muted)] uppercase tracking-wider mt-2">
               {p.categories.map(id => categories.find(c => c.id === id)?.label ?? id).join(' · ')}
             </div>
           </button>

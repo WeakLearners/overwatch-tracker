@@ -27,7 +27,7 @@ export default function AdvisorCard({ map, queueLabel, rec, loading, error, onRe
         <div className="flex items-center justify-between mb-2">
           <div
             data-inspect-id="advisorCard-header"
-            className="text-[10px] text-emerald-600 uppercase tracking-widest font-semibold"
+            className="text-xs text-emerald-600 uppercase tracking-widest font-semibold"
           >
             {withMapCount(map, mapCounts)}
             <span className="text-[var(--faint-2)] mx-2">·</span>
@@ -37,7 +37,7 @@ export default function AdvisorCard({ map, queueLabel, rec, loading, error, onRe
             data-inspect-id="advisorCard-refreshButton"
             onClick={onRefresh}
             disabled={loading}
-            className="text-[10px] text-[var(--faint)] hover:text-emerald-600 disabled:opacity-40 uppercase tracking-wider"
+            className="text-xs text-[var(--faint)] hover:text-emerald-600 disabled:opacity-40 uppercase tracking-wider"
           >
             {loading ? '…' : '↻'}
           </button>
@@ -59,12 +59,12 @@ export default function AdvisorCard({ map, queueLabel, rec, loading, error, onRe
               {withHeroCount(rec.primary, heroCounts)}
             </button>
             {rec.primary_stats && (
-              <span data-inspect-id="advisorCard-primaryStatsBadge" className="text-[10px] text-[var(--faint)]">
+              <span data-inspect-id="advisorCard-primaryStatsBadge" className="text-xs text-[var(--faint)]">
                 <b className="font-bold">{Number(rec.primary_stats.win_rate).toFixed(1)}</b>% · <b className="font-bold">{rec.primary_stats.games}</b> games
               </span>
             )}
             {rec.focus && (
-              <span data-inspect-id="advisorCard-focusBadge" className="text-[10px] text-ow-accent font-bold uppercase tracking-wide" title="Hero focus trial: this block's roster pick">block pick</span>
+              <span data-inspect-id="advisorCard-focusBadge" className="text-xs text-ow-accent font-bold uppercase tracking-wide" title="Hero focus trial: this block's roster pick">block pick</span>
             )}
             {rec.stretch && (
               <>
@@ -82,7 +82,7 @@ export default function AdvisorCard({ map, queueLabel, rec, loading, error, onRe
                 </button>
                 <span
                   data-inspect-id="advisorCard-stretchBadge"
-                  className="text-[10px] text-[var(--faint-2)] italic"
+                  className="text-xs text-[var(--faint-2)] italic"
                   title={
                     rec.stretch_untested
                       ? "Meta pick you haven't played — not based on your own data"
