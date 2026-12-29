@@ -38,7 +38,7 @@ const shortDate = (iso: string | null) => {
   return m ? `${MONTHS[Number(m[1]) - 1]} ${Number(m[2])}` : '—';
 };
 const roleName = (r: string) => (r === 'dps' ? 'DPS' : r.charAt(0).toUpperCase() + r.slice(1));
-const MICRO = 'text-[10px] uppercase tracking-wider text-[var(--muted)] font-semibold';
+const MICRO = 'text-xs uppercase tracking-wider text-[var(--muted)] font-semibold';
 
 function Block({ title, note, noteTitle, dataInspectId, children }: { title: string; note?: string; noteTitle?: string; dataInspectId: string; children: React.ReactNode }) {
   return (
@@ -131,7 +131,7 @@ function DeathBins({ bins, overall, matches }: { bins: Bin[]; overall: number | 
         <div className="text-right tabular-nums text-[var(--ink)]">{matches}</div>
         <div />
       </div>
-      <div className="mt-2 text-[10px] text-[var(--faint)]">A count per game. Short wins have fewer deaths, so this is a link, not a cause.</div>
+      <div className="mt-2 text-xs text-[var(--faint)]">A count per game. Short wins have fewer deaths, so this is a link, not a cause.</div>
     </Block>
   );
 }

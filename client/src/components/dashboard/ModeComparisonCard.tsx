@@ -99,7 +99,7 @@ function ModeTile({ meta, m, selected, onSelect, openHero, lastLog, spanClass }:
             <b className="font-bold">{m.win_rate.toFixed(1)}</b>% all-time · <b className="font-bold">{m.games}</b> games
           </div>
           <div className="mt-3">
-            <div className="text-[10px] text-[var(--muted)] uppercase tracking-wider mb-1">Most played</div>
+            <div className="text-xs text-[var(--muted)] uppercase tracking-wider mb-1">Most played</div>
             {m.top_hero ? (
               <div className="flex items-center justify-between">
                 <span

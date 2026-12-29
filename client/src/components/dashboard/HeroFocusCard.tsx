@@ -87,13 +87,13 @@ export default function HeroFocusCard() {
       <div className={`grid grid-cols-1 ${ROSTER_COLS[shownRoles.length]} gap-3`} data-inspect-id="dash-hero-focus-roster">
         {shownRoles.map(role => (
           <div key={role} className="min-w-0">
-            <div className="text-[10px] uppercase tracking-wider text-[var(--muted)] mb-1">{role}</div>
+            <div className="text-xs uppercase tracking-wider text-[var(--muted)] mb-1">{role}</div>
             {roster.filter(r => r.role === role).map(r => {
               const isPick = active && t!.picks[role] === r.hero;
               return (
                 <div key={r.hero} className="flex items-baseline gap-2 text-xs py-0.5">
                   <span className={`hero-name truncate ${isPick ? 'text-ow-accent' : ''}`}>{r.hero}</span>
-                  {isPick && <span className="text-[10px] font-bold uppercase tracking-wide text-ow-accent">this block</span>}
+                  {isPick && <span className="text-xs font-bold uppercase tracking-wide text-ow-accent">this block</span>}
                   <span className="ml-auto num-display text-[var(--faint)] whitespace-nowrap">
                     n {r.n} · {pct(r.shrunkWr)}{r.basis === 'fill' ? ' · most played' : ''}
                   </span>
@@ -104,7 +104,7 @@ export default function HeroFocusCard() {
           </div>
         ))}
       </div>
-      <p className="text-[10px] text-[var(--faint-2)] mt-2" data-inspect-id="dash-hero-focus-rule">
+      <p className="text-xs text-[var(--faint-2)] mt-2" data-inspect-id="dash-hero-focus-rule">
         Rule: {data.rule.text} Shown: matches (n) and the adjusted win rate. Blocks are 60 play minutes of the role's roster heroes.
       </p>
 

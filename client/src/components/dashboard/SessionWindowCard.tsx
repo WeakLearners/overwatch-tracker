@@ -40,7 +40,7 @@ export default function SessionWindowCard({ season = '' }: { season?: string }) 
         <div className="grid grid-cols-[auto_repeat(7,minmax(0,1fr))] gap-x-1 gap-y-1 text-center" data-inspect-id="dash-session-window-grid">
           <div />
           {DAYS.map(d => (
-            <div key={d} className="text-[10px] uppercase tracking-wider text-[var(--muted)]">{d.slice(0, 3)}</div>
+            <div key={d} className="text-xs uppercase tracking-wider text-[var(--muted)]">{d.slice(0, 3)}</div>
           ))}
           {rows.map(r => {
             const first = r.hours[0];
@@ -55,7 +55,7 @@ export default function SessionWindowCard({ season = '' }: { season?: string }) 
                   return c ? (
                     <div key={d} className="flex flex-wrap items-baseline justify-center gap-x-1 leading-tight py-0.5" title={`${d} ${label}${held}: ${c.games} ${c.games === 1 ? 'game' : 'games'}, ${c.wins}–${c.games - c.wins}`}>
                       <span className={`text-xs ${c.muted ? 'text-[var(--muted)]' : 'text-[var(--ink)]'}`}>{c.rate.toFixed(1)}%</span>
-                      <span className="text-[10px] text-[var(--faint)]">{c.games}</span>
+                      <span className="text-xs text-[var(--faint)]">{c.games}</span>
                     </div>
                   ) : (
                     <div key={d} className="text-xs text-[var(--faint-2)] self-center">—</div>

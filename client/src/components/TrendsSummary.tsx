@@ -33,21 +33,11 @@ function shuffled<T>(items: T[]): T[] {
   return arr;
 }
 
-// Factoid length varies a lot (70–200 chars) — scale the font so a short
-// one-liner actually fills the square instead of sitting tiny in the middle,
-// while a long one still fits without overflowing. Sized down at the mobile
-// 2-column width (roughly half the desktop 4-column card width) so the same
-// character count doesn't need more lines than an aspect-square card has
-// room for.
-function fontSizeClass(len: number): string {
-  if (len <= 90) return 'text-lg sm:text-2xl leading-snug sm:leading-tight';
-  if (len <= 130) return 'text-base sm:text-lg leading-snug';
-  if (len <= 170) return 'text-sm sm:text-base leading-snug';
-  return 'text-xs sm:text-sm leading-snug';
-}
+// One size for every factoid (14 px on phone, 18 px from sm up): the size
+// no longer follows the text length (design language 2.3, one size per role).
+const FACTOID_SIZE = 'text-sm sm:text-lg leading-snug';
 
 function FactoidCard({ f }: { f: Factoid }) {
-  const len = f.parts.reduce((n, p) => n + p.text.length, 0);
   return (
     // Square only from sm: up. No-scroll-in-cards rule: overflow is solved by
     // compression, never a scroll region. Mobile stays aspect-auto (the
@@ -57,10 +47,10 @@ function FactoidCard({ f }: { f: Factoid }) {
     // label, and a longer tail of font-size tiers for the longest factoids.
     <div className="card !p-3 aspect-auto sm:aspect-square flex flex-col overflow-visible">
       <div className="flex items-start justify-between gap-2 mb-1 shrink-0">
-        <span className="text-[9px] text-[var(--muted)] uppercase tracking-wider">{f.category}</span>
+        <span className="text-xs text-[var(--muted)] uppercase tracking-wider">{f.category}</span>
         {f.finding && <FindingChip finding={f.finding} />}
       </div>
-      <p className={`font-medium text-[var(--ink)] my-auto ${fontSizeClass(len)}`}>
+      <p className={`font-medium text-[var(--ink)] my-auto ${FACTOID_SIZE}`}>
         {f.parts.map((p, i) => p.color
           ? <span key={i} className={PART_COLOR[p.color]}>{p.text}</span>
           : <span key={i}>{p.text}</span>,

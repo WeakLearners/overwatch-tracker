@@ -38,7 +38,7 @@ function RankPanel({ account, series, chW }: { account: string; series: RankSeri
   const CH_W = chW;
   return (
                 <div className="relative" style={{ height: H }} data-inspect-id="dash-rank-strip-panel">
-  <span className="absolute left-0 top-0 z-30 text-[9px] leading-none text-[var(--faint)] pointer-events-none select-none">{account}</span>
+  <span className="absolute left-0 top-0 z-30 text-xs leading-none text-[var(--faint)] pointer-events-none select-none">{account}</span>
   <svg
     viewBox={`0 0 ${CH_W} ${H}`}
     preserveAspectRatio="none"
@@ -194,7 +194,7 @@ const RecentMatchesCard = memo(function RecentMatchesCard({ trends, tilt, accoun
               // preserveAspectRatio="none", which would squash any <text> drawn in
               // it horizontally. Positioning the labels outside that stretch keeps
               // them the right shape at every card width.
-              <div className="relative pl-7">
+              <div className="relative pl-8">
                 <svg
                   viewBox={`0 0 ${CH_W} ${CH_H}`}
                   preserveAspectRatio="none"
@@ -476,19 +476,19 @@ const RecentMatchesCard = memo(function RecentMatchesCard({ trends, tilt, accoun
                     <span
                       key={`ssl${m.start}`}
                       data-inspect-id="dash-form-season-label"
-                      className={`absolute top-0 z-0 pointer-events-none text-[9px] leading-none whitespace-nowrap text-[var(--faint)] ${pct > 88 ? '-translate-x-full pr-0.5' : 'pl-0.5'}`}
-                      style={{ left: `calc(1.75rem + ${pct}% - ${(m.x / CH_W) * 1.75}rem)` }}
+                      className={`absolute top-0 z-0 pointer-events-none text-xs leading-none whitespace-nowrap text-[var(--faint)] ${pct > 88 ? '-translate-x-full pr-0.5' : 'pl-0.5'}`}
+                      style={{ left: `calc(2rem + ${pct}% - ${(m.x / CH_W) * 2}rem)` }}
                     >
                       {m.label}
                     </span>
                   );
                 })}
 
-                {/* Y scale, one label per gridline, sitting in the pl-7 gutter. */}
+                {/* Y scale, one label per gridline, sitting in the pl-8 gutter. */}
                 {yTicks.map(v => (
                   <span
                     key={`yl${v}`}
-                    className="absolute left-0 -translate-y-1/2 text-[9px] leading-none tabular-nums text-[var(--faint)] w-6 text-right pr-1"
+                    className="absolute left-0 -translate-y-1/2 text-xs leading-none tabular-nums text-[var(--faint)] w-7 text-right pr-1"
                     style={{ top: `${(chartY(v) / CH_H) * 100}%` }}
                   >
                     {v > 0 ? `+${v}` : v}
@@ -500,8 +500,8 @@ const RecentMatchesCard = memo(function RecentMatchesCard({ trends, tilt, accoun
                 {dayTicks.map((t, i) => (
                   <span
                     key={`xl${t.date}`}
-                    className={`absolute top-full mt-0.5 text-[9px] leading-none whitespace-nowrap text-[var(--faint)] ${i === 0 ? '' : '-translate-x-1/2'}`}
-                    style={{ left: `calc(1.75rem + ${(slotX(t.j) / CH_W) * 100}% - ${(slotX(t.j) / CH_W) * 1.75}rem)` }}
+                    className={`absolute top-full mt-0.5 text-xs leading-none whitespace-nowrap text-[var(--faint)] ${i === 0 ? '' : '-translate-x-1/2'}`}
+                    style={{ left: `calc(2rem + ${(slotX(t.j) / CH_W) * 100}% - ${(slotX(t.j) / CH_W) * 2}rem)` }}
                   >
                     {format(parseISO(t.date), 'M/d')}
                   </span>
@@ -539,7 +539,7 @@ const RecentMatchesCard = memo(function RecentMatchesCard({ trends, tilt, accoun
                       aria-label={`${m.account ?? ''} ${m.role} ${m.up ? 'up' : 'down'} from ${rankLabel(m.prev)} to ${rankLabel(m.rank)} on ${format(parseISO(m.date), 'MMMM d')}`}
                       className="absolute flex flex-col items-center text-xs leading-none pointer-events-none select-none"
                       style={{
-                        left: `calc(1.75rem + ${(slotX(m.j) / CH_W) * 100}% - ${(slotX(m.j) / CH_W) * 1.75}rem)`,
+                        left: `calc(2rem + ${(slotX(m.j) / CH_W) * 100}% - ${(slotX(m.j) / CH_W) * 2}rem)`,
                         top: `${(y / CH_H) * 100}%`,
                         transform: m.up
                           ? `translate(-50%, -100%) translateY(${-1 - outward}px)`
@@ -567,7 +567,7 @@ const RecentMatchesCard = memo(function RecentMatchesCard({ trends, tilt, accoun
             )}
 
             {/* Ladder strip: rank over time, one stepped line per account and
-                role, directly under the volume bars. A separate relative/pl-7
+                role, directly under the volume bars. A separate relative/pl-8
                 block rather than a taller version of the chart above — see
                 the rankSeries comment for why sharing that svg's own height
                 would have meant re-deriving its gradient math. It shares
@@ -575,13 +575,13 @@ const RecentMatchesCard = memo(function RecentMatchesCard({ trends, tilt, accoun
                 line up between the two even though the two <svg>s are
                 independent. */}
             {candles.length >= 1 && (
-              <div className="relative pl-7 mt-6 pt-3 border-t border-ow-border/60" data-inspect-id="dash-rank-strip">
+              <div className="relative pl-8 mt-6 pt-3 border-t border-ow-border/60" data-inspect-id="dash-rank-strip">
                 <div className="flex flex-col gap-2">
                   {panelAccounts.map(a => (
                     <RankPanel key={`rank-panel-${a}`} account={a} series={rankSeries.filter(s => s.account === a)} chW={CH_W} />
                   ))}
                 </div>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[9px] leading-none text-[var(--faint)] mt-2" data-inspect-id="dash-rank-strip-legend">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-none text-[var(--faint)] mt-2" data-inspect-id="dash-rank-strip-legend">
                   {/* Open, Tank and 6v6 ladders stay out of the legend until they have a rank;
                       empty "(no data)" entries would only add noise. */}
                   {visibleSeries.filter(s => s.role === 'DPS' || s.role === 'Support' || s.steps.length > 0).map(s => {
@@ -605,7 +605,7 @@ const RecentMatchesCard = memo(function RecentMatchesCard({ trends, tilt, accoun
                       data-inspect-id="dash-rank-strip-all-toggle"
                       aria-pressed={showAllAccounts}
                       title={showAllAccounts ? `Show only ${filterAccount}` : 'Show every account on the rank strip'}
-                      className="field px-1.5 py-0.5 text-[9px] leading-none cursor-pointer hover:text-ow-accent transition-colors"
+                      className="field px-1.5 py-0.5 text-xs leading-none cursor-pointer hover:text-ow-accent transition-colors"
                     >
                       {showAllAccounts ? `Only ${filterAccount}` : 'All accounts'}
                     </button>
@@ -622,7 +622,7 @@ const RecentMatchesCard = memo(function RecentMatchesCard({ trends, tilt, accoun
                     figures stay: the band is only useful if the number that goes
                     with it is on screen, since "inside one SD" is the difference
                     between a slump and an ordinary stretch. */}
-                <div className="flex items-center justify-between flex-wrap gap-x-4 gap-y-1 text-[10px] text-[var(--faint)] mt-3" data-inspect-id="dash-recent-form-pace-note">
+                <div className="flex items-center justify-between flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--faint)] mt-3" data-inspect-id="dash-recent-form-pace-note">
                   <span>{candles.length} days · {lastN} ranked</span>
                   <span>
                     best <b className="font-bold text-emerald-600">{bestDay > 0 ? '+' : ''}{bestDay}</b>
@@ -645,7 +645,7 @@ const RecentMatchesCard = memo(function RecentMatchesCard({ trends, tilt, accoun
                     shorter than the sentence it would take to say that. */}
                 <div
                   data-inspect-id="dash-recent-form-legend"
-                  className="flex flex-wrap lg:flex-nowrap items-start gap-x-6 lg:gap-x-4 gap-y-3 text-[10px] leading-[1.6] text-[var(--faint)] mt-4 pt-3 border-t border-ow-border"
+                  className="flex flex-wrap lg:flex-nowrap items-start gap-x-6 lg:gap-x-4 gap-y-3 text-xs leading-[1.6] text-[var(--faint)] mt-4 pt-3 border-t border-ow-border"
                 >
                   {/* Two rules hold this row together.
 

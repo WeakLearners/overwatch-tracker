@@ -9,7 +9,7 @@ import { seasonLabelFor, seasonProblem, type PendingSeason, type SeasonWatch } f
 // shows it in the header and opens a confirm dialog. Nothing is saved until
 // Confirm, which sends the season alone through POST /api/roster/apply.
 // The static demo has no server, so it renders nothing.
-const MICRO = 'text-[10px] uppercase tracking-wider text-[var(--faint)] mb-1';
+const MICRO = 'text-xs uppercase tracking-wider text-[var(--faint)] mb-1';
 
 export default function SeasonNotice() {
   if (import.meta.env.VITE_DEMO === '1') return null;

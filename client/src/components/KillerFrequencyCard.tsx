@@ -70,7 +70,7 @@ export default function KillerFrequencyCard({ season = '' }: { season?: string }
       </div>
       {thin.length > 0 && (
         <div className="mt-3 pt-2 border-t border-ow-border space-y-1" data-inspect-id="dash-killer-frequency-thin-list">
-          <p className="text-[10px] text-[var(--faint-2)] uppercase tracking-wide">Below {data.min_n} deaths — not yet reliable</p>
+          <p className="text-xs text-[var(--faint-2)] uppercase tracking-wide">Below {data.min_n} deaths — not yet reliable</p>
           {thin.map(k => (
             <div key={k.killer} className="flex items-center justify-between text-xs py-0.5 text-[var(--faint-2)]" data-inspect-id="dash-killer-frequency-thin-row">
               <span>{k.killer}</span>
