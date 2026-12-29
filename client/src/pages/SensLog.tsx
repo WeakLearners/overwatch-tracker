@@ -179,10 +179,10 @@ export default function SensLog() {
                 : `No ${nextTest.projection?.unit === 'min' ? 'minutes' : 'games'} credited in the last 14 days — no basis for a finish projection yet.`}
             </p>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-x-6 gap-y-1" data-inspect-id="sl-phase-overview-hero-grid">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1" data-inspect-id="sl-phase-overview-hero-grid">
             {nextTest.heroes?.map(h => (
-              <div key={h.hero} className="flex items-center gap-1 text-xs" data-inspect-id="sl-phase-overview-hero-row">
-                <span className="hero-name tracking-normal flex-1 truncate">{h.hero}</span>
+              <div key={h.hero} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs" data-inspect-id="sl-phase-overview-hero-row">
+                <span className="hero-name tracking-normal flex-auto truncate">{h.hero}</span>
                 <span className="text-xs text-[var(--faint-2)]">
                   {h.daysSinceLastPlayed == null ? 'never played' : `${h.daysSinceLastPlayed}d ago`}
                 </span>
