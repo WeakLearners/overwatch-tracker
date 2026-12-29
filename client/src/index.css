@@ -8,9 +8,7 @@
    (text-2xl), Mark numeral 30px (text-3xl), Hero numeral 36px (text-4xl).
    No `text-[Npx]` values below 12px. Exceptions that are not text sizes:
    decoration (watermarks), odometer digits (they follow the `size` prop),
-   glyphs and icons, and the wordmark. The two sensitivity pages (Sens Log,
-   Sensitivity Analysis) still use the older 9 / 10 / 11px sizes until their
-   own slices are built; do not copy those sizes into new work. */
+   glyphs and icons, and the wordmark (App.tsx, sub-line 10px). */
 
 @layer base {
   /* ── Lifted-panel theme (default/"light") — a raised slate surface, not a
