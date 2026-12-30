@@ -34,7 +34,7 @@ export default function RankBadge({
       title={rank == null ? 'No rank set' : rankLabel(rank)}
     >
       {rank == null ? (
-        <span className={`text-xs uppercase tracking-widest text-[var(--faint-2)] px-1 leading-tight`}>
+        <span className={`text-xs uppercase ${lg ? 'tracking-widest' : 'tracking-wider'} text-[var(--faint-2)] px-1 leading-tight`}>
           Set<br />rank
         </span>
       ) : (

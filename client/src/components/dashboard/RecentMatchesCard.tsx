@@ -102,9 +102,9 @@ function RankPanel({ account, series, chW }: { account: string; series: RankSeri
         aria-hidden="true"
         className="absolute left-0 right-0 overflow-hidden pointer-events-none select-none is-selected mode-fill"
         style={{ top: `${(rankY(b.hi) / H) * 100}%`, height: `${(bandPx / H) * 100}%`, '--sel': RANK_TIER_RGB[b.tier],
-          // A notch thinner than .mode-fill's 3px edge + 10px glow: these
-          // bands are ~30px tall, a third of a mode tile.
-          boxShadow: 'inset 0 -2px 0 0 rgb(var(--sel)), inset 0 -6px 8px -5px rgb(var(--sel) / 0.95)',
+          // A thin, soft edge (OW-0023): the glow must not hide the
+          // rank lines drawn over these ~30px bands.
+          boxShadow: 'inset 0 -1px 0 0 rgb(var(--sel) / 0.7), inset 0 -4px 6px -5px rgb(var(--sel) / 0.4)',
         } as React.CSSProperties}
       >
         <span
