@@ -17,7 +17,13 @@ import { loadSeasons, SEASONS } from '../lib/seasons';
 
 let h: Harness;
 beforeEach(async () => {
-  for (const f of ['roster.json', 'seasons.json']) fs.copyFileSync(path.join(real, f), path.join(tmp, f));
+  fs.copyFileSync(path.join(real, 'roster.json'), path.join(tmp, 'roster.json'));
+  // Pin the season table to "2026 S5 is the open season", so the tests below that
+  // apply 2026 S6 keep working after the live table has moved on.
+  const live = JSON.parse(fs.readFileSync(path.join(real, 'seasons.json'), 'utf8'));
+  const upToS5 = live.slice(0, live.findIndex((x: any) => x.label === '2026 S5') + 1);
+  upToS5[upToS5.length - 1].end = null;
+  fs.writeFileSync(path.join(tmp, 'seasons.json'), JSON.stringify(upToS5, null, 2) + '\n');
   syncRosterViews(); loadSeasons();
   h = await startHarness();
 });
