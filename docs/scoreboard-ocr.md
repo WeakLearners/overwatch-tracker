@@ -22,7 +22,7 @@ The prod checkout (`~/Code/overwatch-prod`, port 3001) needs its own build after
 `rank.ts` reads both layouts (October: RANK PROGRESS bar with chips; December: DRIVE SCORE or FAME SCORE and an n/30 PROGRESS line). Placement pages ("PREDICTED RANK") and any page without the RANK PROGRESS line decline. This page fills `player_rank`, so a wrong value is worse than a decline:
 
 - Rank name, progress, percentile, reward line, bar change chip, points total and points tag are each read twice (whole panel and a crop of their own) and must agree. The division digit in the emblem is a third read. Modifier chips are read in four passes and a chip counts only when two saw it. Chip text that is not a known chip declines.
-- The hero SR list: labels are found in three passes, every SR number needs a label, and the SR digits are counted as near-white blobs (a glare over the number declines). The change number is read by digit shape (`rankDigitTemplates.json`) and by Vision twice; the sign comes from the colour (green gain, red loss) and is checked against the arrow shape and against the result (a gain on a lost match declines).
+- The hero SR list: labels are found in three passes, every SR number needs a label, and the SR digits are counted as blobs (a glare over the number declines). The count must equal the digits read, or be one more when that extra blob is the rank icon: the leftmost blob, about 15x24, at the left edge of the crop. Any other extra blob declines, so a digit dropped by both reads (1133 read as 133) cannot pass. A grey hero (not played) has no near-white blobs; its blobs come from a lower cut-off, and there only MORE blobs than digits decline (digits can merge at that cut-off). Limit: if a grey hero gives no blob at all even at the lower cut-off, only the two Vision reads stand. On the 224 stored boards this check declines no board that the earlier check read (166 read, 58 declined, both before and after). The change number is read by digit shape (`rankDigitTemplates.json`) and by Vision twice; the sign comes from the colour (green gain, red loss) and is checked against the arrow shape and against the result (a gain on a lost match declines).
 - The points tag names its cause ("VICTORY: +10", "NEW MAP: +10", "PROGRESS COMPLETION: +100"). A defeat has no tag: `points_change` is then empty (the stored readings invented "-100" there; the small "100" under the total is a fixed number).
 - A DEMOTION PROTECTION banner has no change chip: `change_text` is empty (the stored readings copied the progress value there).
 
@@ -30,7 +30,7 @@ The prod checkout (`~/Code/overwatch-prod`, port 3001) needs its own build after
 
 `teams.ts` finds every row by its role icon (one icon per player row; shield = tank, three bullets = damage, plus = support), so a missed name or number cannot drop a row. The role comes from the icon shape (size rule and a bitmap match against `roleTemplates.json`, which must agree), never from the row position: stored readings that assume the 1-2-2 / 2-2-2 position pattern are wrong on open-queue boards. The table has two sizes (5v5 and 6v6, found from the header words DMG, H, MIT) and its icon column is found from the icons themselves. The six numbers are read by digit shape (nearest labelled sample, `digitTemplatesLow.json`, cut-off 150) and cross-checked with Vision.
 
-**Other players' names are not read and not stored** (owner decision, 2026-12-31: the app has no use for them). The parser returns `player_name: ''` for every row except the player's own. The own row is the brightest row of the top team AND its name, read four ways (whole panel, a crop at 4x, two de-slanted crops; two must agree, no other account in any read), is one of the known account names. That name is written as the exact account name, because the match to a logged match needs it. No name read runs on any other row, which also made the page about twice as fast (see "Accuracy"). The old guard "two top-team rows read as account names" is gone: it needed the other names. It is not needed, because only the highlighted row is named; on the 294 stored boards no other top-team row has a name within one letter of an account name. `compare.ts` does not compare other names (the parser does not return them); the own name and `is_self` stay compared.
+**Other players' names are not read and not stored** (owner decision, 2026-12-31: the app has no use for them). The parser returns `player_name: ''` for every row except the player's own. The own row is the brightest row of the top team AND its name, read four ways (whole panel, a crop at 4x, two de-slanted crops; two must agree, and one read of another account declines), is one of the known account names. That name is written as the exact account name, because the match to a logged match needs it. No name read runs on any other row, which also made the page about twice as fast (see "Accuracy"). The old guard "two top-team rows read as account names" is gone: it needed the other names. The guard now is the highlight: the own row must be clearly the brightest row of the top team (a margin of 6%), and the name of that row must read as an account. A teammate can have a name equal to an account name (one stored board, a dismissed hand-saved board, has exactly that): with a clear highlight the own row is still the right one, with an unclear highlight the page declines (both cases are tested). `compare.ts` does not compare other names (the parser does not return them); the own name and `is_self` stay compared.
 
 The same rule holds for the Claude plan reader. It must still read names, because it finds the own row by name (its highlight guess is not trusted). `scoreboardNames.ts` (`scrubOtherNames`) removes every other name in `processTeams`, right after the own row is resolved and before anything is stored, so both readers pass the same place. `scoreboard_rows.player_name` is `''` for other rows (the column is NOT NULL) and `raw_json` holds no other name.
 
@@ -39,8 +39,14 @@ What later steps do with blank names:
 - `rematchRecent` (late linking) uses the stored own row (`is_self`) and its name: no change.
 - `recomputeScoreboards` finds the own row again by name: the own name is still stored, so it works. An old board that still has every name works as before.
 - Copy check (`findCopyOf`) compares numbers only.
-- `reresolveSelfErrors` replays `raw_json` of a board whose own row was NOT resolved (a new or misread account name). That board has no stored rows, and its `raw_json` keeps the names until it resolves, because the replay needs them. They are removed when the board resolves, and when the board is settled or dismissed (`settleFailedPages`). So names remain only on a board that is still an unresolved `error`.
-- A board that fails the row-count check stores no name at all (nothing re-resolves it).
+- `reresolveSelfErrors` replays `raw_json` of a board whose own row was NOT resolved (a new or misread account name). That board has no stored rows, and its `raw_json` keeps the names until it resolves, because the replay needs them. Names then remain only on a board that is still an unresolved `error`.
+- Every way the names of such a board are removed (all call `scrubBoardNames` in `scoreboardNames.ts`, the one function for a board that leaves status `error`; each path has a test):
+  1. the board resolves (the replay stores the scrubbed copy);
+  2. Dismiss by hand (`POST /api/scoreboards/:id/dismiss`);
+  3. Reset all (`resetCurrentMatch`);
+  4. a match is saved by hand and its failed pages are settled (`settleFailedPages`);
+  5. the old layout migration script (`scripts/migrateScoreboardLayout.ts`), when it dismisses a board with a missing file.
+  A board that fails the row-count check stores no name at all (nothing re-resolves it). Any other code that moves a board out of `error` must call `scrubBoardNames`.
 - Names already in the database are NOT deleted by this change. Removing them is a separate data decision.
 
 Accuracy of the Teams reading (held-out part, fixed split, 79 boards; 4th use of this part, said here and in the queue item): 74 boards read, 5 declined (6.3%). 7411 fields compared, 7352 equal to the stored readings (99.2%). Differences: role 45, own name 13, one `mit`. After the image check the OCR is wrong on none of them: all 45 role rows were viewed one by one (icon strips at 4x, labels hidden) and the icon agreed with the OCR every time, never with the stored reading (stored readings follow the position pattern); the 13 own-name differences are stored typos of an account name (LINK for LINX, PINK for PINX, WIMX or WINK for WINX), the OCR returns the exact account name; the `mit` value was viewed (18,280, stored 10,280). `is_self` equals the stored rows on all 74 boards. Time on a cold cache with 4 processes (tune part, 198 boards): 3.7 s per image before, 1.7 s after. Re-run `trainTeams.ts` after a game update that changes the table.
@@ -59,23 +65,50 @@ A check that fails is a decline, never a guess. In particular:
 
 Every reading by the OCR reader carries `"reader":"ocr"` in `raw_json` (Claude readings carry no marker). Nothing else reads the key.
 
-Go live, in this order. Each command names the folder it runs in. The prod server (port 3001, launchd job `com.overwatch.prod`) runs from the prod checkout and opens the database file named in its `OVERWATCH_DB_PATH` setting (the plist sets an absolute path; the prod checkout has no `data/overwatch.db` of its own). Back up THAT file.
+Two servers open the SAME database file: the prod server (port 3001, launchd job `com.overwatch.prod`, set by `OVERWATCH_DB_PATH` in its plist) and the dev server (launchd job `com.overwatch.dev`, whose default path is the same file). In every command below, `DB` is that file. Set it in the shell first (it works in any folder, and needs no path written here):
 
-1. Back up the database just before go-live, with SQLite and not a file copy (a copy of `.db`, `-wal` and `-shm` can be out of step while the server writes). Folder: any, with the path of the file from `OVERWATCH_DB_PATH`: `sqlite3 <that file> ".backup '<folder of that file>/backups/overwatch-pre-ocr-YYYY-MM-DD.db'"`. This is the data rewind point.
-2. Deploy the code first (the normal deploy of the prod checkout). Folder: the repo that is deployed from. `SCOREBOARD_READER` stays unset or `ocr`.
-3. Then build the helper in the prod checkout. Folder: the prod checkout (the folder named by the `WorkingDirectory` of `com.overwatch.prod`): `tools/scoreboard-ocr/build.sh`. Until it exists every image goes to the plan reader, which is safe. No restart is needed after this step, because the helper is checked on each image. The order is deploy first, then build: the build needs the deployed `main.swift` and `build.sh`.
-4. Prove OCR is live. After the next screenshot is processed, run in any folder: `sqlite3 -readonly <the same database file> "SELECT id, page_type, status FROM match_scoreboards WHERE raw_json LIKE '%\"reader\":\"ocr\"%' ORDER BY id DESC LIMIT 5"`. The first new row with the marker shows that OCR read it. A Teams row must show `page_type` teams; its other rows must have an empty `player_name`. No marker on a new row means the plan reader read it (see the server log line `OCR declined` or `OCR helper not available`).
+    DB=$(/usr/libexec/PlistBuddy -c 'Print :EnvironmentVariables:OVERWATCH_DB_PATH' ~/Library/LaunchAgents/com.overwatch.prod.plist)
 
-What can be undone, and how. Summary, Rank and Teams rows written by OCR can be undone ONLY with the backup of step 1: the re-read script skips them (a Summary re-read would open a new group; Rank and Teams rows were never covered by it). Restoring the backup loses every row written after it. Only Personal rows can be re-read with the plan reader. The fast stop below changes only what is read from then on.
+Go live, in this order. Each step names its folder.
 
-Rewind:
+1. Back up the database just before go-live, with SQLite and not a file copy (a copy of `.db`, `-wal` and `-shm` can be out of step while the server writes). The name holds the date AND the time, and the command stops if the name exists, so it can never overwrite an earlier rewind point. Folder: any.
 
-- Fastest stop, no code change. Folder: the prod checkout. Set `SCOREBOARD_READER=cli` in `server/.env` and restart the server. New images then go to the plan reader. Rows already written stay.
-- List the rows OCR wrote (read-only; it opens the file read-only and refuses a missing path). Folder: `server` of the checkout: `tsx --experimental-sqlite src/scripts/reparseScoreboards.ts --ocr-marked`.
-- Re-read them with the plan reader, Personal pages only (Summary, Rank and Teams cannot be re-read this way: see above). Folder: `server`: `OVERWATCH_DB_PATH=/path/to/COPY.db tsx --experimental-sqlite src/scripts/reparseScoreboards.ts --ocr-marked --apply`. It refuses to run unless `OVERWATCH_DB_PATH` is set, so it never reaches the live database by default. Run it on a COPY of the database first and compare.
-  - Summary rows (and every other page type) are skipped, and each skipped id is printed with the reason: a Summary re-read would open a new group and leave the other pages of the match in the old one.
+        BK="$(dirname "$DB")/backups/overwatch-pre-ocr-$(date +%Y-%m-%d-%H%M%S).db"
+        mkdir -p "$(dirname "$BK")" && test ! -e "$BK" && sqlite3 "$DB" ".backup '$BK'" && echo "$BK"
+
+   Write down the printed name. It is the data rewind point.
+2. Deploy the code first (the normal deploy of the prod checkout). `SCOREBOARD_READER` stays unset or `ocr`.
+3. Build the helper in the prod checkout, after the deploy (the build needs the deployed `main.swift` and `build.sh`). Folder: the prod checkout (the `WorkingDirectory` of `com.overwatch.prod`): `tools/scoreboard-ocr/build.sh`. Until it exists every image goes to the plan reader, which is safe. No restart is needed after this step, because the helper is checked on each image.
+4. Prove OCR is live. After the next screenshot is processed, run in any folder. It shows the Teams rows OCR wrote and their names: the own row has the account name, every other row has an empty `player_name`.
+
+        sqlite3 -readonly "$DB" "SELECT s.id, s.page_type, s.status, r.team, r.is_self, r.player_name FROM match_scoreboards s LEFT JOIN scoreboard_rows r ON r.scoreboard_id = s.id WHERE s.raw_json LIKE '%\"reader\":\"ocr\"%' AND s.page_type = 'teams' ORDER BY s.id DESC, r.team DESC, r.slot LIMIT 12"
+
+   No row with the marker on a new image means the plan reader read it (see the server log line `OCR declined` or `OCR helper not available`).
+
+What can be undone, and how. OCR Summary, Rank and Teams rows can be undone ONLY by restoring the backup of step 1: the re-read script skips them (a Summary re-read would open a new group, and Rank and Teams rows are not covered by it). The restore loses every row written after the backup. Only Personal rows can be re-read with the plan reader. Names that the change removed from new rows cannot come back (that is its purpose).
+
+Fastest stop, no code change, no data change. Folder: the prod checkout. Set `SCOREBOARD_READER=cli` in `server/.env`, then restart `com.overwatch.prod`. New images go to the plan reader. Rows already written stay.
+
+### Restore the backup (data rewind)
+
+`BK` is the backup file printed in step 1. Folder: any. Check that both variables are set before step 1 (`echo "$DB" "$BK"`).
+
+1. Stop both servers, because both hold the file open: `launchctl bootout gui/$(id -u)/com.overwatch.prod` and `launchctl bootout gui/$(id -u)/com.overwatch.dev`.
+2. Fold the old `-wal` file into the present database, so the copy you keep is complete: `sqlite3 "$DB" "PRAGMA wal_checkpoint(TRUNCATE)"`.
+3. Keep the present database under a dated name. Do not delete it: `mv "$DB" "$DB.before-restore-$(date +%Y-%m-%d-%H%M%S)"`.
+4. Only now remove the old `-wal` and `-shm` files of the moved database: `rm -f "$DB-wal" "$DB-shm"`.
+5. Copy the backup in place: `cp "$BK" "$DB"`.
+6. Check it. The first line must print `ok`; the two counts must equal the counts of the backup: `sqlite3 "$DB" "PRAGMA integrity_check; SELECT COUNT(*) FROM matches; SELECT COUNT(*) FROM match_scoreboards;"` and the same query on `"$BK"`.
+7. Start both servers: `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.overwatch.prod.plist` and `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.overwatch.dev.plist`.
+8. Check one known row: `sqlite3 -readonly "$DB" "SELECT COUNT(*) FROM match_scoreboards WHERE raw_json LIKE '%\"reader\":\"ocr\"%'"` must print the same number as for the backup (0 for a backup made before go-live).
+
+### Re-read Personal rows with the plan reader (optional)
+
+- List the rows OCR wrote (read-only; the script opens the file read-only and refuses a missing path). Folder: `server` of the prod checkout: `OVERWATCH_DB_PATH="$DB" npx tsx --experimental-sqlite src/scripts/reparseScoreboards.ts --ocr-marked`.
+- Re-read them, Personal pages only. Run it on a COPY of the database first and compare. Folder: `server`: `OVERWATCH_DB_PATH=/path/to/COPY.db npx tsx --experimental-sqlite src/scripts/reparseScoreboards.ts --ocr-marked --apply`. It refuses to run unless `OVERWATCH_DB_PATH` is set, so it never reaches the live database by default.
+  - Summary rows (and every other page type) are skipped, and each skipped id is printed with the reason.
   - A Personal row is re-read in its own group and match. The match's `match_hero_stats` rows are rebuilt from the new reading.
-  - It does NOT replace values that were already copied into `aim_stats` (the copy only fills empty columns). Only the backup of step 1 removes those. To undo everything OCR wrote (Summary, Rank, Teams and the copied values), restore that backup (this loses every row written after it).
+  - It does NOT replace values that were already copied into `aim_stats` (the copy only fills empty columns). Only the restore above removes those.
 
 ## Accuracy harness
 

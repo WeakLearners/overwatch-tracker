@@ -19,3 +19,16 @@ export function scrubRawNames(raw: string | null): string | null {
     return JSON.stringify(scrubOtherNames(p, null));
   } catch { return null; }
 }
+
+/**
+ * The ONE function every move of a Teams board out of status 'error' calls (dismiss by hand, Reset, settle after a hand-saved match, the layout migration).
+ * An unresolved board keeps every name in raw_json for reresolveSelfErrors; once it is dismissed nothing re-resolves it, so the names go.
+ * Idempotent. Touches only a Teams page (or an old page with no page type) that still holds a name.
+ */
+export function scrubBoardNames(db: { prepare(sql: string): { get(...a: any[]): any; run(...a: any[]): any } }, boardId: number): boolean {
+  const b = db.prepare(`SELECT raw_json FROM match_scoreboards WHERE id = ? AND (page_type IS NULL OR page_type = 'teams')`).get(boardId) as { raw_json: string | null } | undefined;
+  const clean = b ? scrubRawNames(b.raw_json) : null;
+  if (clean == null) return false;
+  db.prepare(`UPDATE match_scoreboards SET raw_json = ? WHERE id = ?`).run(clean, boardId);
+  return true;
+}

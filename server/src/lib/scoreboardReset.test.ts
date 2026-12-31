@@ -25,6 +25,15 @@ describe('Reset all: scope rule and _trash', () => {
     Number(db.prepare(`INSERT INTO match_scoreboards (file_path, file_mtime, status, match_id, group_id) VALUES (?, ?, ?, ?, ?)`).run(f, iso(60_000), status, matchId, groupId).lastInsertRowid);
   const status = (id: number) => db.prepare(`SELECT status, file_path FROM match_scoreboards WHERE id = ?`).get(id) as { status: string; file_path: string };
 
+  test('Reset all removes the names an unresolved Teams board kept for a re-resolve (invented names)', () => {
+    const f = file('Screenshot (9).png');
+    const id = row(f, 'error', null, null);
+    const raw = JSON.stringify({ is_scoreboard: true, rows: [{ team: 'us', role: 'dps', is_self: true, player_name: 'Quillbert', e: 1, a: 1, d: 1, dmg: 1, h: 0, mit: 0 }, { team: 'them', role: 'dps', is_self: false, player_name: 'Marzipan', e: 1, a: 1, d: 1, dmg: 1, h: 0, mit: 0 }] });
+    db.prepare(`UPDATE match_scoreboards SET raw_json = ?, page_type = 'teams' WHERE id = ?`).run(raw, id);
+    assert.equal(resetCurrentMatch(db, root, undefined, NOW).rowsDismissed, 1);
+    const got = JSON.parse((db.prepare(`SELECT raw_json FROM match_scoreboards WHERE id = ?`).get(id) as any).raw_json).rows.map((r: any) => r.player_name);
+    assert.deepEqual(got, ['', '']);
+  });
   test('moves only the current unsaved match; leaves saved boards, _other, dated folders, other groups and outside files', async () => {
     const m = Number(db.prepare(`INSERT INTO matches (date, hero, role, map, game_type, win, account) VALUES ('2026-10-30','Mizuki','Support','Numbani','Competitive',1,'Linx')`).run().lastInsertRowid);
     const live = group('live'); const oldLive = group('live', 3 * 3_600_000); const linked = group('linked');

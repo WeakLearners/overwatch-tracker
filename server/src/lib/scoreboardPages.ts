@@ -12,7 +12,7 @@
 //  - Accuracy slots: hand map (HERO_TILE_MAP) > saved pick (hero_tile_picks) > derived standard label (heroTileLabels.ts).
 //  - Recovery and submit fills only write NULL columns of rows that already exist.
 //  - A rank page fills matches.player_rank / player_rank_start only where they are NULL.
-import { scrubRawNames } from './scoreboardNames';
+import { scrubBoardNames } from './scoreboardNames';
 import { syncMatchHeroStats } from './matchHeroStats';
 import type { DatabaseSync } from 'node:sqlite';
 import { HEROES_BY_ROLE, MAPS_BY_NAME } from './roster';
@@ -308,8 +308,7 @@ export const SAVED_BY_HAND = 'saved by hand';
  */
 export function settleFailedPages(db: DatabaseSync, groupId: number): number {
   // A Teams page that failed on its own row ("self row: ...") kept every name in raw_json for a re-resolve. A dismissed page is never re-resolved, so the names go now.
-  const open = db.prepare(`SELECT id, raw_json FROM match_scoreboards WHERE group_id = ? AND status = 'error' AND (page_type IS NULL OR page_type = 'teams')`).all(groupId) as { id: number; raw_json: string | null }[];
-  for (const b of open) { const clean = scrubRawNames(b.raw_json); if (clean) db.prepare(`UPDATE match_scoreboards SET raw_json = ? WHERE id = ?`).run(clean, b.id); }
+  for (const b of db.prepare(`SELECT id FROM match_scoreboards WHERE group_id = ? AND status = 'error'`).all(groupId) as { id: number }[]) scrubBoardNames(db, b.id);
   return Number(db.prepare(`
     UPDATE match_scoreboards SET status = 'dismissed', reason = ? || ': ' || COALESCE(reason, 'read failed')
     WHERE group_id = ? AND status = 'error'

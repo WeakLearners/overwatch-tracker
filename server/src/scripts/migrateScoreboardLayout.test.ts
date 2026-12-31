@@ -9,7 +9,7 @@ import { migrate } from './migrateScoreboardLayout';
 test('migrate: moves day folders, deletes _copies/_other, flags missing, is idempotent', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sbmig-'));
   const db = new DatabaseSync(':memory:');
-  db.exec(`CREATE TABLE match_scoreboards (id INTEGER PRIMARY KEY, file_path TEXT NOT NULL UNIQUE, status TEXT, reason TEXT)`);
+  db.exec(`CREATE TABLE match_scoreboards (id INTEGER PRIMARY KEY, file_path TEXT NOT NULL UNIQUE, status TEXT, reason TEXT, page_type TEXT, raw_json TEXT)`);
   const add = (rel: string, status: string, create = true) => {
     const p = path.join(root, rel);
     if (create) { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, 'x'); }

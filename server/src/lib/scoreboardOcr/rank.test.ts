@@ -16,7 +16,7 @@ const arrowBits = (up: boolean): number[] => { const b = new Array(96).fill(0); 
 
 interface Page { items: OcrItem[]; tints: number[][]; glyphs: Record<string, Glyph[]> }
 /** An October-layout victory page with two heroes: one with a gain, one with no change shown. */
-function page(over: { chips?: string[]; change?: string; result?: string; tag?: string | null; tint?: number[]; arrowUp?: boolean; srBlobs?: number } = {}): Page {
+function page(over: { chips?: string[]; change?: string; result?: string; tag?: string | null; tint?: number[]; arrowUp?: boolean; srBlobs?: number; srIcon?: boolean; srDim?: boolean; srValue?: number } = {}): Page {
   const chips = over.chips ?? ['VARIANCE', 'VICTORY'];
   const items = [
     it('COMPETITIVE', 80, 160, 600, 120), it(over.result ?? 'VICTORY!', 86, 238, 275, 89),
@@ -30,11 +30,11 @@ function page(over: { chips?: string[]; change?: string; result?: string; tag?: 
     it('REQUEUE', 1064, 1295, 134, 34),
   ];
   const sr = over.srBlobs ?? 4;
-  const digits = (x1: number, n: number) => Array.from({ length: n }, (_, k) => blob(x1 - 5 - 20 * (n - k), 0, 14, 21));
+  const digits = (x1: number, n: number, icon = false) => [...(icon ? [blob(x1 - 76, 0, 15, 24)] : []), ...Array.from({ length: n }, (_, k) => blob(x1 - 5 - 16 * (n - k), 0, 7, 21))];
   return {
     items,
     tints: [over.tint ?? [220, 0, 6500], [0, 0, 6500]],
-    glyphs: { delta0: [blob(2262, 0, 12, 6, arrowBits(over.arrowUp ?? true)), blob(2280, 0, 12, 16), blob(2297, 0, 12, 16)], delta1: [], sr0: digits(2310, sr), sr1: digits(2310, 4) },
+    glyphs: { delta0: [blob(2262, 0, 12, 6, arrowBits(over.arrowUp ?? true)), blob(2280, 0, 12, 16), blob(2297, 0, 12, 16)], delta1: [], sr0: over.srDim ? [] : digits(2310, sr, over.srIcon), sr0low: over.srDim ? digits(2310, sr, over.srIcon) : [], sr1: digits(2310, 4), sr1low: [] },
   };
 }
 
@@ -43,7 +43,7 @@ function engineOf(p: Page, tamper?: (jobs: OcrJob[], out: OcrResult) => void): O
     const out: OcrResult = {
       panel, colors: [],
       jobs: (jobs.length ? jobs : [{ x: 0, y: 0, w: 2560, h: 1440, scale: 1 }]).map(j => ({ rect: [], items: p.items.filter(i => inside(i, j)) })),
-      glyphs: glyphs.map((_, k) => (k === 0 ? p.glyphs.delta0 : k === 1 ? p.glyphs.delta1 : k === 2 ? p.glyphs.sr0 : p.glyphs.sr1)),
+      glyphs: glyphs.map((_, k) => (k === 0 ? p.glyphs.delta0 : k === 1 ? p.glyphs.delta1 : k === 2 ? p.glyphs.sr0 : k === 3 ? p.glyphs.sr1 : k === 4 ? p.glyphs.sr0low : p.glyphs.sr1low)),
       tints: tints.map((_, k) => p.tints[k] ?? [0, 0, 6500]),
     };
     tamper?.(jobs, out);
@@ -92,7 +92,19 @@ describe('Rank parser', () => {
   });
   test('an SR value whose digit count differs from the blobs declines', async () => {
     const r = await read(page({ srBlobs: 2 }));
-    assert.ok(!r.ok && /digit count/.test(r.reason), r.ok ? 'read' : r.reason);
+    assert.ok(!r.ok && /SR digit blobs/.test(r.reason), r.ok ? 'read' : r.reason);
+  });
+  test('the rank icon is accepted as the one extra blob only when it sits left of the digits with the icon size', async () => {
+    assert.ok((await read(page({ srBlobs: 4, srIcon: true }))).ok, 'icon + 4 digits');
+  });
+  test('1133 read as 133 by both reads, four digit blobs: declines', async () => {
+    const r = await read(page({ srBlobs: 4 }), (jobs, out) => jobs.forEach((j, n) => { if (j.mode === 3) out.jobs[n].items = out.jobs[n].items.map(i => (/1421/.test(i.t) ? { ...i, t: '• 421' } : i)); }));
+    assert.ok(!r.ok && /SR digit blobs/.test(r.reason), r.ok ? 'read' : r.reason);
+  });
+  test('a grey (dim) hero: the lower cut-off blobs get the same check', async () => {
+    assert.ok((await read(page({ srBlobs: 4, srDim: true }))).ok, 'dim, 4 blobs, 4 digits');
+    const r = await read(page({ srBlobs: 5, srDim: true }));
+    assert.ok(!r.ok && /SR digit blobs/.test(r.reason), r.ok ? 'read' : r.reason);
   });
   test('an arrow whose shape disagrees with the colour declines', async () => {
     const r = await read(page({ arrowUp: false }));

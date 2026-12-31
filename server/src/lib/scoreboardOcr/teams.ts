@@ -128,7 +128,7 @@ export async function parseTeams(run: OcrRun, ctx: TeamsCtx = {}): Promise<Parse
   const accounts = ctx.accounts ?? [];
   if (!accounts.length) return decline('no account names to match the own row');
   // The own name is read four ways (whole panel, a crop at 4x, and two crops with the italic slant taken out). The account that at least two reads give,
-  // with no other account in any read, is the name. The four account names differ by one letter, so a single read is never enough.
+  // with NO other account in any read (one read of another account declines), is the name. The four account names differ by one letter, so a single read is never enough.
   const selfR = rows[selfIdx];
   const nameJobs = [[3, 0], [4, 0], [3, 6], [3, 7]].map(([scale, mode]) => ({ x: nx0 + 119 * L.s, y: selfR.y - 40 * L.s, w: 370 * L.s, h: 80 * L.s, scale, mode }));
   const nr = await run(nameJobs);
@@ -137,10 +137,11 @@ export async function parseTeams(run: OcrRun, ctx: TeamsCtx = {}): Promise<Parse
   nr.jobs.forEach(j => tally(j.items));
   tally(names.filter(i => Math.abs(cy(i) - selfR.y) < 32 * L.s));
   const ranked2 = [...votes].sort((a, b) => b[1] - a[1]);
-  if (!ranked2.length || ranked2[0][1] < 2 || (ranked2[1] && ranked2[1][1] >= ranked2[0][1])) return decline('the highlighted row does not read as one known account name');
+  if (!ranked2.length || ranked2[0][1] < 2 || ranked2.length > 1) return decline('the highlighted row does not read as one known account name');
   const acc = ranked2[0][0];
-  // No check for a second top-team row with an account name: other names are not read, so none can be returned. On the 294 stored boards no top-team
-  // row besides the own row has a name within one letter of an account name, so the highlight plus the name of the highlighted row is enough.
+  // No check for a second top-team row with an account name: other names are not read, so none can be returned. The guard is the highlight margin
+  // above (the own row must be clearly the brightest of the top team) plus the name of that row. A teammate can have a name equal to an account name
+  // (one stored board has that): with a clear highlight the own row is still the right one, with an unclear highlight the page declines.
   out[selfIdx] = { ...out[selfIdx], player_name: acc, is_self: true };
   void foldUp; void classifyGlyph; void isDigitBlob; void (null as unknown as OcrItem);
   return ok(out);

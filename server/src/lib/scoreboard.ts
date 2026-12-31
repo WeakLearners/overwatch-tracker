@@ -295,7 +295,7 @@ export function recomputeScoreboards(db: DatabaseSync): { id: number; status: st
     // Release every match first so a board does not block its own re-attach.
     for (const b of boards) db.prepare(`UPDATE match_scoreboards SET match_id = NULL, status = 'unmatched' WHERE id = ?`).run(b.id);
     for (const b of boards) {
-      // Read is_self BEFORE it is cleared: a board stored since 2026-12-31 keeps only the own row's name, which resolveSelf still finds. An old board has every name.
+      // A board stored since 2026-12-31 keeps only the own row's name, and resolveSelf finds the own row by that name. An old board has every name. Both work.
       const rows = db.prepare(`SELECT team, slot, role, player_name, e, a, d, dmg, h FROM scoreboard_rows WHERE scoreboard_id = ? ORDER BY team DESC, slot`).all(b.id) as any[];
       db.prepare(`UPDATE scoreboard_rows SET hero = NULL, is_self = 0 WHERE scoreboard_id = ?`).run(b.id);
       const found = resolveSelf(rows, accounts);

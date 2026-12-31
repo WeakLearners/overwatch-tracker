@@ -33,14 +33,14 @@ function numberBlobs(n: number, xRight: number, y: number): Glyph[] {
   return out;
 }
 
-interface Opt { roles?: readonly string[]; selfName?: string; highlight?: number; accounts?: string[] }
+interface Opt { roles?: readonly string[]; selfName?: string; highlight?: number; accounts?: string[]; /** one name read (the mode 6 crop) returns this other name */ altRead?: string; /** a teammate (row 2) whose name is exactly an account name */ teammate?: string; /** every row equally bright */ flat?: boolean }
 function engineOf(o: Opt = {}): OcrEngine {
   const nums = (i: number) => [20 + i, 3, 7, 12000 + i, 40, 5000];
   const cols = [1250, 1323, 1396, 1555, 1688, 1820]; // right edges of the six columns
   const first: OcrItem[] = [it('DMG', 1488, 283, 52, 22), it('MIT', 1759, 283, 41, 22), it('VS', 1250, 770, 80, 80),
-    ...ys.map((y, i) => it(i === 1 ? (o.selfName ?? 'VEXA') : `PLAYER${i}`, 900, y - 14, 140, 33))];
+    ...ys.map((y, i) => it(i === 1 ? (o.selfName ?? 'VEXA') : i === 2 && o.teammate ? o.teammate : `PLAYER${i}`, 900, y - 14, 140, 33))];
   return async (_img, jobs: OcrJob[], colors: Rect[], glyphs: Rect[] = []): Promise<OcrResult> => {
-    const res: OcrResult = { panel: { x: 0, y: 0, w: 2560, h: 1440 }, jobs: jobs.length ? jobs.map(j => ({ rect: [], items: j.mode === 0 && j.scale >= 3 && j.h === 80 && Math.abs(j.y - (selfY() - 40)) < 5 ? [it(o.selfName ?? 'VEXA', 900, selfY() - 14, 140, 33)] : [] })) : [{ rect: [], items: first }], colors: colors.map((_, i) => (i === (o.highlight ?? 1) ? [220, 220, 20] : [150, 150, 15])) };
+    const res: OcrResult = { panel: { x: 0, y: 0, w: 2560, h: 1440 }, jobs: jobs.length ? jobs.map(j => ({ rect: [], items: j.h === 80 && j.scale >= 3 && Math.abs(j.y - (selfY() - 40)) < 5 && (j.mode === 0 || j.mode === 6) ? [it(j.mode === 6 && o.altRead ? o.altRead : (o.selfName ?? 'VEXA'), 900, selfY() - 14, 140, 33)] : [] })) : [{ rect: [], items: first }], colors: colors.map((_, i) => (!o.flat && i === (o.highlight ?? 1) ? [220, 220, 20] : [150, 150, 15])) };
     if (glyphs.length === 1 && glyphs[0].h > 1000) res.glyphs = [iconBlobs(o.roles ?? ROLES)];
     else if (glyphs.length) res.glyphs = glyphs.map((_, r) => cols.flatMap((c, k) => numberBlobs(nums(r)[k], c, ys[r])));
     return res;
@@ -83,6 +83,17 @@ describe('Teams parser', () => {
     const nameCrops = jobs.filter(j => j.w === 370);
     assert.equal(nameCrops.length, 4, 'four reads, all of the own row');
     assert.ok(nameCrops.every(j => j.y === 446 - 40));
+  });
+  test('one read of another account declines, even when the own account has most reads', async () => {
+    const r = await parseTeams(bindRun('x.png', engineOf({ altRead: 'ZORP' })), { accounts: ['Vexa', 'Zorp'] });
+    assert.ok(!r.ok && /known account/.test(r.reason), r.ok ? 'read' : r.reason);
+  });
+  test('a teammate named exactly like an account: a clear highlight still picks the own row; no highlight margin declines', async () => {
+    const a = await parseTeams(bindRun('x.png', engineOf({ teammate: 'ZORP' })), { accounts: ['Vexa', 'Zorp'] });
+    assert.ok(a.ok);
+    if (a.ok) { assert.equal(a.value[1].is_self, true); assert.equal(a.value[2].is_self, false); assert.equal(a.value[2].player_name, ''); }
+    const b = await parseTeams(bindRun('x.png', engineOf({ teammate: 'ZORP', flat: true })), { accounts: ['Vexa', 'Zorp'] });
+    assert.ok(!b.ok && /highlight/.test(b.reason));
   });
   test('an own row that is not the highlighted row declines', async () => {
     const r = await parseTeams(bindRun('x.png', engineOf({ highlight: 3 })), { accounts: ['Vexa', 'Zorp'] });

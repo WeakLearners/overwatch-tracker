@@ -6,7 +6,7 @@
 import type { RawRank } from '../scoreboardPages';
 import { RANK_TIERS } from '../scoreboardPages';
 import { HEROES_BY_ROLE } from '../roster';
-import type { OcrItem, OcrRun } from './engine';
+import type { Glyph, OcrItem, OcrRun } from './engine';
 import { foldUp, snap, cy, cx } from './text';
 import { type Parsed, ok, decline } from './types';
 import { isDigitBlob, classifyGlyph, loadTemplates } from './digits';
@@ -89,6 +89,19 @@ export async function findHeroLabels(run: OcrRun, first: OcrItem[]): Promise<Par
   }
   return ok(clusters);
 }
+
+/**
+ * The SR digits seen as blobs (left to right): as many as the digits read, or one more that is the rank icon. The icon is the LEFTMOST blob, about 15x24, at the
+ * left edge of the crop (`left` = the crop's x; the digits start further right, a 4-digit value's first digit at 6 or more); any other extra blob (for example a digit that both reads dropped: 1133 read as 133) is a problem.
+ * `fewerOk`: blobs of a low cut-off (grey heroes) can merge two digits, so fewer blobs than digits is not a problem there; more still is.
+ * Returns a reason, or null when the count fits or there is no blob to count.
+ */
+export function srBlobProblem(blobs: Glyph[], len: number, left: number, fewerOk = false): string | null {
+  if (!blobs.length || blobs.length === len || (fewerOk && blobs.length < len)) return null;
+  if (blobs.length === len + 1 && isIconLike(blobs[0], left)) return null;
+  return `${blobs.length} blobs for ${len} digits: ${blobs.map(g => g.w + 'x' + g.h).join(' ')}`;
+}
+const isIconLike = (g: Glyph, left: number) => g.w >= 13 && g.w <= 18 && g.h >= 22 && g.h <= 25 && g.x - left <= 5;
 
 export async function parseRank(run: OcrRun): Promise<Parsed<RawRank>> {
   const first = (await run()).jobs[0].items;
@@ -215,18 +228,23 @@ export async function parseRank(run: OcrRun): Promise<Parsed<RawRank>> {
     ]);
     const tints = labels.map(deltaRect);
     const srRect = (l: { x1: number; y: number }) => ({ x: l.x1 - 76, y: l.y + 26, w: 88, h: 52 });
-    const r = await run(jobs, [], [...labels.map(deltaGlyphRect), ...labels.map(srRect)], tints);
+    const r = await run(jobs, [], [...labels.map(deltaGlyphRect), ...labels.map(srRect), ...labels.map(l => ({ ...srRect(l), low: 110 }))], tints);
     const tpl = existsSync(path.join(__dirname, RANK_TEMPLATE_FILE)) ? loadTemplates(RANK_TEMPLATE_FILE) : null;
     for (let k = 0; k < labels.length; k++) {
       const read = (j: number) => { const items = r.jobs[k * 4 + j].items; return items.length ? items.map(i => i.t).join(' ') : ''; };
       const sr1 = num(read(0)), sr2 = num(read(1));
       if (sr1 == null || sr1 !== sr2 || sr1 < 100 || sr1 > 5000) return decline(`hero ${k}: SR reads disagree or unclear [${read(0)}|${read(1)}] x1=${Math.round(labels[k].x1)} y=${Math.round(labels[k].y)}`);
-      // The SR digits are also counted as near-white blobs: the count must equal the digits read, and a blob too wide or too tall (a glare over the number) is a decline.
-      // A dim screenshot has no near-white blob at all; then only the two reads stand.
-      const srBlobs = r.glyphs![labels.length + k];
+      // The SR digits are also counted as blobs: the count must equal the digits read, and a blob too wide or too tall (a glare over the number) is a decline.
+      // The rank icon beside the number (about 15x24, at the left end of the crop) can be one more blob, and only a blob with the icon's size and place is
+      // accepted as that extra one: a dropped digit read the same way by both reads (1133 read as 133) leaves a narrow digit blob in that place and declines.
+      // Heroes not played are grey and dim: the near-white blobs are empty, so a lower cut-off (the last glyph rectangles) gives the blobs.
+      const srBlobs = r.glyphs![labels.length + k], srLow = r.glyphs![2 * labels.length + k];
       if (srBlobs.some(g => g.w > 30 || g.h > 40)) return decline(`hero ${k}: something bright covers the SR number`);
-      const digitBlobs = srBlobs.filter(g => g.h >= 18 && g.h <= 24 && g.w >= 4); // the digits are 20 to 23 px tall; the rank icon beside them (15x24) can fall inside the crop as one more blob
-      if (digitBlobs.length && digitBlobs.length !== String(sr1).length && digitBlobs.length !== String(sr1).length + 1) return decline(`hero ${k}: SR digit count ${digitBlobs.length} differs from the value ${sr1} blobs=${srBlobs.map(g => g.w + "x" + g.h + "@" + g.x).join(",")}`);
+      const digitBlobsOf = (bl: Glyph[]) => bl.filter(g => g.h >= 18 && g.h <= 24 && g.w >= 4).sort((a, b) => a.x - b.x);
+      const bright = digitBlobsOf(srBlobs);
+      const cropLeft = labels[k].x1 - 76;
+      const srBad = bright.length ? srBlobProblem(bright, String(sr1).length, cropLeft) : srBlobProblem(digitBlobsOf(srLow), String(sr1).length, cropLeft, true);
+      if (srBad) return decline(`hero ${k}: SR digit blobs (${srBad}) against the value ${sr1}`);
       const [green, red] = r.tints![k];
       const marked = green + red;
       let change = '';
