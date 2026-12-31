@@ -154,6 +154,14 @@ describe('Personal hero tile and unproven values', () => {
   });
 });
 
+describe('time tiles', () => {
+  test('a time tile whose average lost its minutes declines', async () => {
+    const eng: OcrEngine = async (_i, jobs, colors) => (colors.length ? res([], [[200, 110, 20]]) : jobs.length === 3 ? res([[it('SOJOURN', 758, 320), it('50%', 755, 380), it('PERCENT PLAYED', 755, 424), it('10:00', 755, 476), it('PLAY TIME', 759, 510)], [it('00:00', 1433, 700), it('OBJ CONTEST TIME', 1429, 750), it('AVG PER 10 MIN: 01', 1429, 790)], []]) : jobs.length === 1 ? res([[it('SOJOURN', 758, 320), it('50%', 755, 380), it('PERCENT PLAYED', 755, 424), it('10:00', 755, 476), it('PLAY TIME', 759, 510)]]) : res(jobs.map(() => [])));
+    const r = await parsePersonal(bindRun('x.png', eng));
+    assert.ok(!r.ok && /time tile/.test(r.reason), r.ok ? 'read' : r.reason);
+  });
+});
+
 describe('Summary totals with no proof and the score check', () => {
   test('a total whose AVG PER 10 MIN line is not read declines', async () => {
     const base = summaryEngine();

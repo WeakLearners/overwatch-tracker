@@ -134,6 +134,8 @@ export async function parsePersonal(run: OcrRun): Promise<Parsed<RawPersonal>> {
   const tiles: Tile[] = [];
   for (const d of drafts) {
     if (d.value == null) return decline(`${d.label}: value not read`);
+    // A time tile (value mm:ss) has a time average. A number cut out of "00:01" (read as "01") is not accepted.
+    if (CLOCK.test(d.value) && d.per10 != null && !CLOCK.test(d.per10)) return decline(`${d.label}: time tile whose average is not a time`);
     // Every tile except the ratio tiles has an average line, and that line is what proves the value. No average read: the plan reader reads the page.
     if (d.per10 == null && !NOT_PER_TIME.has(foldUp(d.label)) && !NO_AVG_BY_DESIGN.has(foldUp(d.label))) return decline(`${d.label}: average line not read`);
     tiles.push({ label: d.label, value: d.value, per10: d.per10 ?? '', career_best: d.career_best, x: d.x, y: d.y, col: d.col });

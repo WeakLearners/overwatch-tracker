@@ -62,7 +62,7 @@ export function comparePersonal(o: { hero: string; tiles: { label: string; value
   out.push(d('raw:hero', t(o.hero), t(st.hero)));
   const hk = (h: string) => foldUp(rosterHero(h) ?? h);
   out.push(d('hero', hk(o.hero), hk(st.hero)));
-  const cut = (v: unknown) => t(v).replace(/^.*?:\s*/, '');
+  const cut = (v: unknown) => t(v).replace(/^AVG PER 10 MIN:\s*/i, '');
   // Tiles are matched by label, not by position: nothing reads their order (syncMatchHeroStats keys by stat).
   const key = (l: string) => foldUp(l);
   const oBy = new Map(o.tiles.map(x => [key(x.label), x])), sBy = new Map(st.tiles.map(x => [key(x.label), x]));
