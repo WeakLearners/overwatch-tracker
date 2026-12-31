@@ -116,6 +116,15 @@ export function compareRank(o: RawRank, s: any): FieldDiff[] {
   const a = normRank(o), b = normRank(st);
   const out: FieldDiff[] = [];
   for (const k of ['rankInt', 'progressPct', 'deltaPct', 'result', 'percentile', 'cpTotal', 'cpDelta', 'rewardProgress', 'rewardTotal'] as const) out.push(d(k, a[k], b[k]));
+  const t = (v: unknown) => String(v ?? '').trim();
+  // raw: the exact stored text (trimmed), nothing normalised except folding case and spaces of the chip names (their order on screen is not read by anything)
+  for (const f of ['result', 'rank_text', 'progress_text', 'change_text', 'percentile_text', 'points_total', 'points_change', 'reward_progress'] as const) out.push(d(`raw:${f}`, foldUp(t(o[f])), foldUp(t(st[f]))));
+  for (let i = 0; i < Math.max(o.heroes.length, st.heroes.length); i++) {
+    const x = o.heroes[i], y = st.heroes[i];
+    out.push(d('raw:hero_name', x ? foldUp(t(x.name)) : null, y ? foldUp(t(y.name)) : null));
+    out.push(d('raw:hero_sr', x ? t(x.sr) : null, y ? t(y.sr) : null));
+    out.push(d('raw:hero_change', x ? t(x.change) : null, y ? t(y.change) : null));
+  }
   const mods = (m: string[]) => m.map(foldUp).sort().join('|');
   out.push(d('modifiers', mods(o.modifiers ?? []), mods(st.modifiers ?? [])));
   out.push(d('hero_count', a.heroes.length, b.heroes.length));

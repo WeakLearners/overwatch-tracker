@@ -84,7 +84,7 @@ export async function findHeroLabels(run: OcrRun, first: OcrItem[]): Promise<Par
   for (let k = 1; k < clusters.length; k++) { const gap = clusters[k].y - clusters[k - 1].y; if (gap < 150 || gap > 240) return decline('hero list spacing unusual (a hero may be missed)'); }
   // a big number (an SR value) that no label explains
   for (const i of [...first, ...strip2.jobs[0].items]) {
-    if (i.x < 2190 || i.x > 2380 || i.y < 470 || i.y > 1180 || i.h < 28 || !/\d{3,4}\s*$/.test(i.t)) continue;
+    if (i.x < 2190 || i.x > 2300 || i.y < 470 || i.y > 1180 || i.h < 28 || !/\d{3,4}\s*$/.test(i.t)) continue;
     if (!clusters.some(c => i.y - c.y > 15 && i.y - c.y < 60) && !clusters.some(c => i.y - c.y >= 60 && i.y - c.y < 110)) return decline('an SR number has no hero label');
   }
   return ok(clusters);
@@ -96,29 +96,47 @@ export async function parseRank(run: OcrRun): Promise<Parsed<RawRank>> {
   if (!words.some(w => /RANK PROGRESS/.test(w))) return decline('no RANK PROGRESS line (unknown layout)');
   if (!words.some(w => /HIGHER RANKED THAN/.test(w))) return decline('no HIGHER RANKED THAN line (unknown layout)');
 
+  // ---- every value below is read twice: in the whole-panel read and in a larger crop of its own. Two reads must give the same text.
+  const crops = await run([
+    { x: 1100, y: 840, w: 420, h: 150, scale: 3 },   // rank name under the emblem
+    { x: 700, y: 1050, w: 420, h: 60, scale: 3 },    // RANK PROGRESS: n%
+    { x: 1470, y: 1065, w: 460, h: 50, scale: 3 },   // HIGHER RANKED THAN n% OF PLAYERS
+    { x: 1900, y: 335, w: 640, h: 70, scale: 3 },    // n/30 PROGRESS
+    { x: 1195, y: 700, w: 170, h: 170, scale: 3 },   // the division digit in the emblem
+  ]);
+  const [cName, cProg, cHigher, cReward, cEmblem] = crops.jobs.map(j => j.items);
+
   // ---- rank name: TIER + division under the emblem
-  const rankItems = first.filter(i => i.x > 1000 && i.x < 1700 && i.y > 820 && i.y < 1010).map(i => ({ i, m: foldUp(i.t).match(/^(\w+)\s*([1-5])$/) })).filter(r => r.m);
   const tiers = RANK_TIERS.map(t => t.toUpperCase());
-  const rt = rankItems.map(r => ({ tier: snap(r.m![1], tiers, () => 1), div: Number(r.m![2]), item: r.i })).filter(r => r.tier);
-  if (rt.length !== 1) return decline('rank name not found');
-  const rankText = `${rt[0].tier!.charAt(0)}${rt[0].tier!.slice(1).toLowerCase()} ${rt[0].div}`;
+  const rankOf = (items: OcrItem[], x0: number, x1: number, y0: number, y1: number) => {
+    const found = items.filter(i => i.x > x0 && i.x < x1 && i.y > y0 && i.y < y1).map(i => ({ m: foldUp(i.t).match(/^(\w+)\s*([1-5])$/) })).filter(r => r.m)
+      .map(r => ({ tier: snap(r.m![1], tiers, () => 1), div: Number(r.m![2]) })).filter(r => r.tier);
+    return found.length === 1 ? `${found[0].tier!.charAt(0)}${found[0].tier!.slice(1).toLowerCase()} ${found[0].div}` : null;
+  };
+  const rankText = rankOf(first, 1000, 1700, 820, 1010), rank2 = rankOf(cName, 1000, 1700, 820, 1010);
+  if (!rankText || rankText !== rank2) return decline(`rank name reads disagree [${rankText}|${rank2}]`);
+  // the big digit in the emblem is a third read of the division (when it is read, it must agree)
+  const emb = cEmblem.map(i => i.t.replace(/\s/g, '')).filter(t => /^[1-5]$/.test(t));
+  if (emb.length > 1 || (emb.length === 1 && emb[0] !== rankText.slice(-1))) return decline('rank emblem digit disagrees with the rank name');
 
   // ---- progress, percentile, reward
-  const prog = first.map(i => ({ i, t: foldUp(i.t) })).find(r => /RANK PROGRESS/.test(r.t));
-  const progressText = prog ? (prog.i.t.match(/(-?\s*\d{1,3}\s*%)/)?.[1] ?? '').replace(/\s/g, '') : '';
-  if (!/^-?\d{1,3}%$/.test(progressText)) return decline('progress value not read');
-  const higher = first.find(i => /HIGHER RANKED THAN/.test(foldUp(i.t)));
-  const percentileText = higher ? (higher.t.match(/(\d{1,3})\s*%/)?.[0] ?? '').replace(/\s/g, '') : '';
-  const rewardItem = first.find(i => i.x > 1850 && i.y > 330 && i.y < 390 && /PROGRESS/.test(foldUp(i.t)));
-  const rewardText = rewardItem ? (rewardItem.t.match(/(\d{1,2})\s*\/\s*(\d{1,3})/)?.[0] ?? '').replace(/\s/g, '') : '';
-  if (rewardItem && !rewardText) return decline('reward progress not read');
+  const progOf = (items: OcrItem[]) => { const p = items.find(i => /RANK PROGRESS/.test(foldUp(i.t))); return p ? (p.t.match(/(-?\s*\d{1,3}\s*%)/)?.[1] ?? '').replace(/\s/g, '') : ''; };
+  const progressText = progOf(first);
+  if (!/^-?\d{1,3}%$/.test(progressText) || progOf(cProg) !== progressText) return decline('progress value reads disagree or unclear');
+  const pctOf2 = (items: OcrItem[]) => { const h = items.find(i => /HIGHER RANKED THAN/.test(foldUp(i.t))); return h ? (h.t.match(/(\d{1,3})\s*%/)?.[0] ?? '').replace(/\s/g, '') : ''; };
+  const percentileText = pctOf2(first);
+  if (percentileText !== pctOf2(cHigher)) return decline(`percentile reads disagree [${percentileText}|${pctOf2(cHigher)}]`);
+  const rewardOf = (items: OcrItem[], minY: number) => { const r = items.find(i => i.x > 1850 && i.y > minY && /PROGRESS/.test(foldUp(i.t))); return r ? (r.t.match(/(\d{1,2})\s*\/\s*(\d{1,3})/)?.[0] ?? '').replace(/\s/g, '') : ''; };
+  const rewardText = rewardOf(first.filter(i => i.y > 330 && i.y < 390), 0);
+  if (rewardText !== rewardOf(cReward, 0)) return decline(`reward progress reads disagree [${rewardText}|${rewardOf(cReward, 0)}]`);
 
   // ---- result: the title word (when read) and the VICTORY/DEFEAT/DRAW chip must agree
   const titleItem = first.find(i => i.x < 420 && i.y > 200 && i.y < 340 && i.w > 120 && !/COMPET/.test(foldUp(i.t)));
   const title = titleItem ? snap(titleItem.t.replace(/[!]/g, ''), ['VICTORY', 'DEFEAT', 'DRAW'], l => Math.floor(l / 4)) : null;
 
+  const barRead = await run([{ x: 600, y: 1100, w: 1350, h: 75, scale: 3 }]);
   // ---- chips: the band under the bar. Read twice (whole panel and a 2x crop of the band) and compare.
-  // Three reads (the whole panel, the band at 2x and at 3x). A chip counts when two reads saw it; a chip only one read saw is a decline.
+  // Three reads (the whole panel, the band at 2x and at 3x). A chip counts when two of four reads saw it (the bar crop is the fourth); a chip only one read saw is a decline.
   const band = await run([{ x: 560, y: 1095, w: 1440, h: 165, scale: 2 }, { x: 560, y: 1095, w: 1440, h: 165, scale: 3 }]);
   const chipsOf = (items: OcrItem[]) => {
     const found = new Set<string>(), unknown: string[] = [];
@@ -132,7 +150,7 @@ export async function parseRank(run: OcrRun): Promise<Parsed<RawRank>> {
     }
     return { found, unknown };
   };
-  const reads = [chipsOf(first), chipsOf(band.jobs[0].items), chipsOf(band.jobs[1].items)];
+  const reads = [chipsOf(first), chipsOf(band.jobs[0].items), chipsOf(band.jobs[1].items), chipsOf(barRead.jobs[0].items)];
   // unknown text that is only a clipped piece of a chip in one read is not trusted either way; unknown text in two reads is an unknown layout
   const unk = reads.flatMap(r => r.unknown);
   if (unk.length >= 2) return decline(`unknown chip text "${unk[0]}"`);
@@ -149,26 +167,39 @@ export async function parseRank(run: OcrRun): Promise<Parsed<RawRank>> {
   const result = resChips[0];
   if (title && title !== result) return decline('title and result chip disagree');
 
-  // ---- change chip on the bar: "+33%" / "-31%", its sign checked against the bar colour
-  const bar = first.filter(i => i.y > 1100 && i.y < 1170 && i.x > 600 && i.x < 1950 && /\d\s*%/.test(i.t) && !/RANK PROGRESS/.test(foldUp(i.t)));
-  for (const i of bar) if (!CHANGE_TAIL.test(i.t)) return decline('bar value without a sign');
-  if (bar.length > 1) return decline('more than one change value on the bar');
-  let changeText = '';
-  if (bar.length === 1) {
-    const m = bar[0].t.replace(/[−–—]/g, '-').match(/([+-])\s*(\d{1,3})\s*%[\s›>»]*$/);
-    if (!m) return decline('change value has no sign');
-    changeText = `${m[1]}${m[2]}%`;
-  }
+  // ---- change chip on the bar: "+33%" / "-31%". Read twice; both reads must give the same value, or both none (some pages show no chip).
+  const changeOf = (items: OcrItem[]): string[] | null => {
+    const out: string[] = [];
+    for (const i of items) {
+      if (i.y < 1100 || i.y > 1170 || i.x < 600 || i.x > 1950 || !/\d\s*%/.test(i.t) || /RANK PROGRESS/.test(foldUp(i.t))) continue;
+      const m = i.t.replace(/[−–—]/g, '-').match(/([+-])\s*(\d{1,3})\s*%[\s›>»]*$/);
+      if (!m) return null;
+      out.push(`${m[1]}${m[2]}%`);
+    }
+    return out;
+  };
+  const ch1 = changeOf(first), ch2 = changeOf(barRead.jobs[0].items);
+  if (!ch1 || !ch2 || ch1.length > 1 || ch1.join() !== ch2.join()) return decline(`bar change reads disagree [${ch1}|${ch2}]`);
+  const changeText = ch1[0] ?? '';
+  // a gain on a lost match, or a loss on a won one, is a misread
+  if (changeText && result !== 'DRAW' && (changeText[0] === '+') !== (result === 'VICTORY')) return decline('change sign does not fit the result');
 
   // ---- points: the big total top right, and the tag beside it ("VICTORY: +10"), which only a win shows (the small "100" under it is a fixed number).
-  const pts = await run([{ x: 2270, y: 195, w: 270, h: 110, scale: 2 }, { x: 2040, y: 222, w: 240, h: 60, scale: 3 }]);
+  const pts = await run([{ x: 2270, y: 195, w: 270, h: 110, scale: 2 }, { x: 1500, y: 222, w: 780, h: 60, scale: 3 }]);
   const totalOf = (items: OcrItem[]) => items.map(i => i.t.match(/(\d{3,5})\s*$/)?.[1]).filter(Boolean) as string[];
   const t1 = totalOf(first.filter(i => i.x > 2250 && i.y > 195 && i.y < 300 && i.h > 55)), t2 = totalOf(pts.jobs[0].items.filter(i => i.h > 40));
   if (t1.length !== 1 || t2.length !== 1 || t1[0] !== t2[0]) return decline(`points total reads disagree [${t1}|${t2}]`);
   const pointsTotal = t1[0];
-  const tagOf = (items: OcrItem[]) => items.map(i => i.t.replace(/[−–—]/g, '-').match(/(VICTORY|DEFEAT|DRAW)\s*:\s*([+\-]\d+)/i)).filter(Boolean).map(m => m![2]);
-  const g1 = tagOf(first.filter(i => i.x > 1950 && i.x < 2300 && i.y > 215 && i.y < 275)), g2 = tagOf(pts.jobs[1].items);
-  if (g1.length !== g2.length || (g1.length && g1[0] !== g2[0]) || g1.length > 1) return decline(`points tag reads disagree [${g1}|${g2}]`);
+  // The tag names its cause: "VICTORY: +10", "NEW MAP: +10", "PROGRESS COMPLETION: +100". Any text in the tag zone must parse as such a tag, else decline.
+  let tagBad = false;
+  const tagOf = (items: OcrItem[]) => items.filter(i => i.x > 1500 && i.x < 2300 && i.y > 215 && i.y < 285 && /[A-Za-z]{3}/.test(i.t)).map(i => {
+    const m = i.t.replace(/[−–—]/g, '-').match(/^[A-Za-z ]+:\s*([+\-]\d+)\s*$/);
+    if (!m) tagBad = true;
+    return m ? m[1] : '';
+  });
+  const g1 = tagOf(first), g2 = tagOf(pts.jobs[1].items);
+  if (tagBad) return decline('text in the points tag zone is not a signed tag');
+  if (g1.length !== g2.length || g1.length > 1 || (g1.length && g1[0] !== g2[0])) return decline(`points tag reads disagree [${g1}|${g2}]`);
   const pointsChange = g1[0] ?? '';
 
   const found = await findHeroLabels(run, first);
@@ -183,12 +214,19 @@ export async function parseRank(run: OcrRun): Promise<Parsed<RawRank>> {
       { ...deltaRect(l), scale: 2, mode: 2 },
     ]);
     const tints = labels.map(deltaRect);
-    const r = await run(jobs, [], labels.map(deltaGlyphRect), tints);
+    const srRect = (l: { x1: number; y: number }) => ({ x: l.x1 - 76, y: l.y + 26, w: 88, h: 52 });
+    const r = await run(jobs, [], [...labels.map(deltaGlyphRect), ...labels.map(srRect)], tints);
     const tpl = existsSync(path.join(__dirname, RANK_TEMPLATE_FILE)) ? loadTemplates(RANK_TEMPLATE_FILE) : null;
     for (let k = 0; k < labels.length; k++) {
       const read = (j: number) => { const items = r.jobs[k * 4 + j].items; return items.length ? items.map(i => i.t).join(' ') : ''; };
       const sr1 = num(read(0)), sr2 = num(read(1));
       if (sr1 == null || sr1 !== sr2 || sr1 < 100 || sr1 > 5000) return decline(`hero ${k}: SR reads disagree or unclear [${read(0)}|${read(1)}] x1=${Math.round(labels[k].x1)} y=${Math.round(labels[k].y)}`);
+      // The SR digits are also counted as near-white blobs: the count must equal the digits read, and a blob too wide or too tall (a glare over the number) is a decline.
+      // A dim screenshot has no near-white blob at all; then only the two reads stand.
+      const srBlobs = r.glyphs![labels.length + k];
+      if (srBlobs.some(g => g.w > 30 || g.h > 40)) return decline(`hero ${k}: something bright covers the SR number`);
+      const digitBlobs = srBlobs.filter(g => g.h >= 18 && g.h <= 24 && g.w >= 4); // the digits are 20 to 23 px tall; the rank icon beside them (15x24) can fall inside the crop as one more blob
+      if (digitBlobs.length && digitBlobs.length !== String(sr1).length && digitBlobs.length !== String(sr1).length + 1) return decline(`hero ${k}: SR digit count ${digitBlobs.length} differs from the value ${sr1} blobs=${srBlobs.map(g => g.w + "x" + g.h + "@" + g.x).join(",")}`);
       const [green, red] = r.tints![k];
       const marked = green + red;
       let change = '';
@@ -204,9 +242,17 @@ export async function parseRank(run: OcrRun): Promise<Parsed<RawRank>> {
         if (shapeNum != null) { const agree = v.filter(x => x === shapeNum).length; if (!v.length || (agree >= 1 && agree >= v.length - agree)) d1 = shapeNum; }
         else if (v.length === 2 && v[0] === v[1]) d1 = v[0];
         if (d1 == null || d1 < 1 || d1 > 999) return decline(`hero ${k}: change reads disagree or unclear [${read(2)}|${read(3)}] shape=${shape?.join('') ?? 'none'} g${green} r${red}`);
+        // The sign comes from the colour (green gain, red loss) and is checked against the arrow shape: a gain arrow points up, a loss arrow down.
+        const arrow = r.glyphs![k].filter(g => !isDigitBlob(g) && g.w >= 8 && g.h >= 3 && g.h <= 11).sort((a, b) => a.x - b.x)[0];
+        if (!arrow) return decline(`hero ${k}: change arrow not found`);
+        // extent (leftmost to rightmost lit cell) of the first and the last three rows of the arrow blob: a "v" is wide on top, a "^" wide at the bottom
+        const extent = (from: number, to: number) => { let lo = 8, hi = -1; for (let y = from; y < to; y++) for (let x = 0; x < 8; x++) if (arrow.bits[y * 8 + x] > 100) { lo = Math.min(lo, x); hi = Math.max(hi, x); } return hi < lo ? 0 : hi - lo + 1; };
+        const top = extent(0, 3), bottom = extent(9, 12);
+        const arrowUp = bottom > top;
+        if (top === bottom || arrowUp !== (green > red)) return decline(`hero ${k}: arrow shape and colour disagree top=${top} bottom=${bottom} green=${green} red=${red}`);
         change = `${green > red ? '+' : '-'}${d1}`;
       } else if (marked > 8) return decline(`hero ${k}: change mark unclear`);
-      heroes.push({ name: labels[k].name, sr: String(sr1), change });
+      heroes.push({ name: labels[k].name.toUpperCase(), sr: String(sr1), change });
     }
   }
 

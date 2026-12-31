@@ -17,4 +17,4 @@ export const PAGE_READERS: Record<PageKind, (run: OcrRun) => Promise<Parsed<any>
  * Page types that read by OCR in the live reader: the ones that passed the 99% gate on the held-out boards
  * (docs/scoreboard-ocr.md). Every other page type, and every board the parser declines, goes to the Claude plan reader.
  */
-export const OCR_PASSED_PAGES: ReadonlySet<PageKind> = new Set<PageKind>(['summary', 'personal']);
+export const OCR_PASSED_PAGES: ReadonlySet<PageKind> = new Set<PageKind>(['summary', 'personal', 'rank']);

@@ -61,7 +61,7 @@ export function makeOcrReader(deps: OcrReaderDeps): VisionFn {
     try {
       const first = await run();
       const page = await detectPage(run, first);
-      if (page === 'other' || page === 'rank' || !passed.has(page)) return deps.fallback(filePath);
+      if (page === 'other' || !passed.has(page)) return deps.fallback(filePath);
       const res = await PAGE_READERS[page](run);
       if (!res.ok) { log(`[scoreboard] OCR declined a ${page} page (${res.reason}); reading with the Claude plan reader`); return deps.fallback(filePath); }
       return toParsed(page, res.value);
