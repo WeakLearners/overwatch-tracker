@@ -53,9 +53,9 @@ export function makeOcrReader(deps: OcrReaderDeps): VisionFn {
     }
     const t0 = Date.now(), budget = deps.budgetMs ?? OCR_IMAGE_BUDGET_MS;
     // The limit is real: each helper call gets only the time that is left of the budget (never more than OCR_TIMEOUT_MS).
-    const timed: OcrEngine = (img, jobs, colors, glyphs) => {
+    const timed: OcrEngine = (img, jobs, colors, glyphs, tints) => {
       const left = budget - (Date.now() - t0);
-      return left <= 0 ? Promise.reject(new Error(`time limit of ${Math.round(budget / 1000)} s for one image`)) : engine(img, jobs, colors, glyphs, left);
+      return left <= 0 ? Promise.reject(new Error(`time limit of ${Math.round(budget / 1000)} s for one image`)) : engine(img, jobs, colors, glyphs, tints, left);
     };
     const run = bindRun(filePath, timed);
     try {
