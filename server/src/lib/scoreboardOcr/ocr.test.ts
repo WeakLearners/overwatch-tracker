@@ -349,6 +349,6 @@ describe('reader marker, fresh objects, time limit and reader choice', () => {
     const { OCR_PASSED_PAGES } = await import('./index');
     assert.ok(OCR_PASSED_PAGES.has('summary'));
     assert.ok(OCR_PASSED_PAGES.has('rank'));
-    assert.ok(!OCR_PASSED_PAGES.has('teams'));
+    assert.ok(OCR_PASSED_PAGES.has('teams'), 'Teams passed the held-out gate on 2026-12-31');
   });
 });

@@ -12,6 +12,7 @@
 //  - Rule 1: a board whose rows equal a stored board is a copy -> 'dismissed'.
 //  - Rule 2: with zero candidates in the window, link by exact stats (one hit only).
 import { getDb } from '../db/schema';
+import { scrubOtherNames } from './scoreboardNames';
 import { syncMatchHeroStats } from './matchHeroStats';
 import { emitTrackerWrite } from './trackerEvents';
 import fs from 'fs';
@@ -294,8 +295,9 @@ export function recomputeScoreboards(db: DatabaseSync): { id: number; status: st
     // Release every match first so a board does not block its own re-attach.
     for (const b of boards) db.prepare(`UPDATE match_scoreboards SET match_id = NULL, status = 'unmatched' WHERE id = ?`).run(b.id);
     for (const b of boards) {
-      db.prepare(`UPDATE scoreboard_rows SET hero = NULL, is_self = 0 WHERE scoreboard_id = ?`).run(b.id);
+      // Read is_self BEFORE it is cleared: a board stored since 2026-12-31 keeps only the own row's name, which resolveSelf still finds. An old board has every name.
       const rows = db.prepare(`SELECT team, slot, role, player_name, e, a, d, dmg, h FROM scoreboard_rows WHERE scoreboard_id = ? ORDER BY team DESC, slot`).all(b.id) as any[];
+      db.prepare(`UPDATE scoreboard_rows SET hero = NULL, is_self = 0 WHERE scoreboard_id = ?`).run(b.id);
       const found = resolveSelf(rows, accounts);
       if ('error' in found) {
         const reason = `self row: ${found.error}`;
@@ -786,10 +788,14 @@ function processTeams(db: DatabaseSync, parsed: ParsedScoreboard, store: Store, 
   const gid = g?.id ?? null;
   const pageType: PageType = 'teams';
   const problem = validateParsed(parsed);
-  if (problem) return store({ status: 'error', reason: problem, raw: parsed, matchId: null, rows: [], pageType, groupId: gid });
+  // No own row is known here and nothing re-resolves this board (reresolveSelfErrors takes only "self row:" errors), so every name goes.
+  if (problem) return store({ status: 'error', reason: problem, raw: scrubOtherNames(parsed, null), matchId: null, rows: [], pageType, groupId: gid });
   const found = resolveSelf(parsed.rows, loadAccounts(db));
+  // The own row is not known: the names stay in raw_json ONLY for this board, because reresolveSelfErrors needs them (a new or misread account name).
+  // They go when the board resolves (the next processTeams call stores the scrubbed copy), or when the board is settled or dismissed.
   if ('error' in found) return store({ status: 'error', reason: `self row: ${found.error}`, raw: parsed, matchId: null, rows: [], pageType, groupId: gid });
-  const rows = parsed.rows.map((r, i) => ({ ...r, is_self: i === found.index }));
+  const clean = scrubOtherNames(parsed, found.index);
+  const rows = clean.rows.map((r, i) => ({ ...r, is_self: i === found.index }));
   const selfRow = rows[found.index];
   if (g) touchGroup(db, g.id, mtimeMs);
 
@@ -805,7 +811,7 @@ function processTeams(db: DatabaseSync, parsed: ParsedScoreboard, store: Store, 
   const copyOf = findCopyOf(db, rows);
   if (copyOf != null) {
     const of = db.prepare(`SELECT match_id FROM match_scoreboards WHERE id = ?`).get(copyOf) as { match_id: number | null } | undefined;
-    store({ status: 'dismissed', reason: `copy of board ${copyOf}`, raw: parsed, matchId: null, rows, pageType, groupId: gid });
+    store({ status: 'dismissed', reason: `copy of board ${copyOf}`, raw: clean, matchId: null, rows, pageType, groupId: gid });
     if (of?.match_id != null) becomeRecovery(of.match_id, `recovery of match ${of.match_id}`);
     return 'dismissed';
   }
@@ -814,17 +820,17 @@ function processTeams(db: DatabaseSync, parsed: ParsedScoreboard, store: Store, 
   if (g && g.match_id != null) {
     // The group is already linked: this page belongs to the group's match, unless that match has a Teams page.
     const has = db.prepare(`SELECT 1 FROM match_scoreboards s WHERE s.match_id = ? AND ${TEAMS_ONLY}`).get(g.match_id);
-    if (has) return store({ status: 'unmatched', reason: 'that match already has a scoreboard', raw: parsed, matchId: null, rows, pageType, groupId: gid });
-    return store({ status: 'matched', reason: g.state === 'recovery' ? `recovery of match ${g.match_id}` : 'group page', raw: parsed, matchId: g.match_id, rows, pageType, groupId: gid });
+    if (has) return store({ status: 'unmatched', reason: 'that match already has a scoreboard', raw: clean, matchId: null, rows, pageType, groupId: gid });
+    return store({ status: 'matched', reason: g.state === 'recovery' ? `recovery of match ${g.match_id}` : 'group page', raw: clean, matchId: g.match_id, rows, pageType, groupId: gid });
   }
   const decision = decideFull(db, mtimeMs, stats, selfRow.role);
   if (decision.matchId != null && mapOk(decision.matchId)) {
-    store({ status: 'matched', reason: decision.reason, raw: parsed, matchId: decision.matchId, rows, pageType, groupId: gid });
+    store({ status: 'matched', reason: decision.reason, raw: clean, matchId: decision.matchId, rows, pageType, groupId: gid });
     if (g && g.state === 'live') linkGroup(db, g.id, decision.matchId, 'recovery', 'recovery by teams page');
     return 'matched';
   }
   const reason = g && g.state === 'live' ? 'waiting for the match log' : decision.reason;
-  return store({ status: 'unmatched', reason, raw: parsed, matchId: null, rows, pageType, groupId: gid });
+  return store({ status: 'unmatched', reason, raw: clean, matchId: null, rows, pageType, groupId: gid });
 }
 
 export function isImageName(name: string): boolean {

@@ -95,8 +95,9 @@ export function comparePersonal(o: { hero: string; tiles: { label: string; value
 }
 
 /**
- * Teams, row by row in the on-screen order (us, then them). Nothing is skipped: team, role, is_self, the name (own row and other players
- * apart, because the app needs them differently), and the six numbers.
+ * Teams, row by row in the on-screen order (us, then them): team, role, is_self, the own row's name, and the six numbers.
+ * Other players' names are NOT compared: the parser does not read or return them (Sean, 2026-12-31: no need for them), so the stored
+ * names of other players are not a reference for anything. The own name and is_self stay compared (a row that is own on either side is compared).
  */
 export function compareTeams(o: any[], s: any): FieldDiff[] {
   const out: FieldDiff[] = [];
@@ -105,7 +106,7 @@ export function compareTeams(o: any[], s: any): FieldDiff[] {
   for (let i = 0; i < Math.min(o.length, so.length); i++) {
     const a = o[i], b = so[i];
     out.push(d('team', a.team, b.team));
-    out.push({ ...d(b.is_self || a.is_self ? 'name_self' : 'name_other', foldUp(a.player_name), foldUp(b.player_name)), row: i });
+    if (b.is_self || a.is_self) out.push({ ...d('name_self', foldUp(a.player_name), foldUp(b.player_name)), row: i });
     out.push(d('role', a.role, b.role));
     out.push(d('is_self', !!a.is_self, !!b.is_self));
     for (const k of ['e', 'a', 'd', 'dmg', 'h', 'mit']) out.push(d(k, a[k], b[k]));

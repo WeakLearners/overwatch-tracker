@@ -2,7 +2,8 @@
 // missed because its name or a number was not read. The role is matched from the icon shape (shield = tank, three bullets = damage,
 // plus = support), never from the row position. The six numbers of a row are read by the shape of the game's digits.
 // The player's own row is the highlighted (brighter) row whose name matches one of the player's known account names; its name is returned
-// as that account name (the matching of a page to a logged match needs it exact). Other players' names are read by Vision only.
+// as that account name (the matching of a page to a logged match needs it exact). Other players' names are NOT read and NOT returned (Sean,
+// 2026-12-31: no need for them): their player_name is ''. The own name is read only on the highlighted row.
 import fs from 'fs';
 import path from 'path';
 import type { ParsedRow } from '../scoreboard';
@@ -104,7 +105,6 @@ export async function parseTeams(run: OcrRun, ctx: TeamsCtx = {}): Promise<Parse
   // numbers: the digit shapes, cross-checked by Vision where it sees a number
   const second = await run(rows.map(r => ({ x: X(L, 1170), y: r.y - 34 * L.s, w: 700 * L.s, h: 68 * L.s, scale: 3, mode: 1 })), rows.map(r => rowColorRect(L, r)), rows.map(r => rowGlyphRect(L, r)));
   const out: ParsedRow[] = [];
-  const nameReads = await run(rows.flatMap(r => [0, 6].map(mode => ({ x: r.x0 + 119 * L.s, y: r.y - 34 * L.s, w: 370 * L.s, h: 68 * L.s, scale: 3, mode }))));
   const nx0 = icons[0].x0;
   const names = first.filter(i => i.x > nx0 + 99 * L.s && i.x < nx0 + 409 * L.s && i.h >= 27 * L.s && !/^[A▲•+]\s/.test(i.t));
   const lums = second.colors.map(lum);
@@ -117,12 +117,7 @@ export async function parseTeams(run: OcrRun, ctx: TeamsCtx = {}): Promise<Parse
     const joined = vals.join('');
     const seen = second.jobs[r].items.flatMap(i => i.t.trim().split(/\s+/)).map(w => w.replace(/[‚،٫.,]/g, '')).filter(w => /^\d+$/.test(w));
     for (const w of seen) if (!joined.includes(w)) return decline(`row ${r}: shape reading and Vision disagree (shape ${vals.join(' ')} vision ${seen.join(' ')})`);
-    const nm = names.filter(i => Math.abs(cy(i) - rows[r].y) < 32 * L.s).sort((a, b) => b.h - a.h)[0];
-    // name text: the de-slanted read of the name crop (the game's font is italic), else the plain read of it, else the whole-panel read
-    // a player name has no spaces, so a short word beside it is an icon read as a letter ("O NAME"): keep the longest word
-    const longest = (s: string) => s.split(/\s+/).reduce((a, b) => (b.length > a.length ? b : a), '');
-    const crop = (job: number) => { const its = nameReads.jobs[r * 2 + job].items.filter(i => i.h > 8); return its.length ? longest(its.reduce((a, b) => (b.h > a.h ? b : a)).t.trim()) : ''; };
-    out.push({ team: rows[r].team, role: rows[r].role!, is_self: false, player_name: crop(1) || crop(0) || (nm ? nm.t.trim() : ''), e: vals[0]!, a: vals[1]!, d: vals[2]!, dmg: vals[3]!, h: vals[4]!, mit: vals[5]! });
+    out.push({ team: rows[r].team, role: rows[r].role!, is_self: false, player_name: '', e: vals[0]!, a: vals[1]!, d: vals[2]!, dmg: vals[3]!, h: vals[4]!, mit: vals[5]! });
   }
 
   // own row: the brightest row of the top team (a clear margin), and its name must be one of the known account names
@@ -144,9 +139,8 @@ export async function parseTeams(run: OcrRun, ctx: TeamsCtx = {}): Promise<Parse
   const ranked2 = [...votes].sort((a, b) => b[1] - a[1]);
   if (!ranked2.length || ranked2[0][1] < 2 || (ranked2[1] && ranked2[1][1] >= ranked2[0][1])) return decline('the highlighted row does not read as one known account name');
   const acc = ranked2[0][0];
-  // another top-team row whose text is exactly an account name would make the app see two own rows
-  const exact = new Set(accounts.map(a => a.trim().toLowerCase()));
-  for (const i of usIdx) if (i !== selfIdx && exact.has(out[i].player_name.trim().toLowerCase())) return decline('two top-team rows read as account names');
+  // No check for a second top-team row with an account name: other names are not read, so none can be returned. On the 294 stored boards no top-team
+  // row besides the own row has a name within one letter of an account name, so the highlight plus the name of the highlighted row is enough.
   out[selfIdx] = { ...out[selfIdx], player_name: acc, is_self: true };
   void foldUp; void classifyGlyph; void isDigitBlob; void (null as unknown as OcrItem);
   return ok(out);

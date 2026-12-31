@@ -40,7 +40,7 @@ function engineOf(o: Opt = {}): OcrEngine {
   const first: OcrItem[] = [it('DMG', 1488, 283, 52, 22), it('MIT', 1759, 283, 41, 22), it('VS', 1250, 770, 80, 80),
     ...ys.map((y, i) => it(i === 1 ? (o.selfName ?? 'VEXA') : `PLAYER${i}`, 900, y - 14, 140, 33))];
   return async (_img, jobs: OcrJob[], colors: Rect[], glyphs: Rect[] = []): Promise<OcrResult> => {
-    const res: OcrResult = { panel: { x: 0, y: 0, w: 2560, h: 1440 }, jobs: jobs.length ? jobs.map(j => ({ rect: [], items: j.mode === 0 && j.scale >= 3 && j.h === 80 ? [it(o.selfName ?? 'VEXA', 900, selfY() - 14, 140, 33)] : [] })) : [{ rect: [], items: first }], colors: colors.map((_, i) => (i === (o.highlight ?? 1) ? [220, 220, 20] : [150, 150, 15])) };
+    const res: OcrResult = { panel: { x: 0, y: 0, w: 2560, h: 1440 }, jobs: jobs.length ? jobs.map(j => ({ rect: [], items: j.mode === 0 && j.scale >= 3 && j.h === 80 && Math.abs(j.y - (selfY() - 40)) < 5 ? [it(o.selfName ?? 'VEXA', 900, selfY() - 14, 140, 33)] : [] })) : [{ rect: [], items: first }], colors: colors.map((_, i) => (i === (o.highlight ?? 1) ? [220, 220, 20] : [150, 150, 15])) };
     if (glyphs.length === 1 && glyphs[0].h > 1000) res.glyphs = [iconBlobs(o.roles ?? ROLES)];
     else if (glyphs.length) res.glyphs = glyphs.map((_, r) => cols.flatMap((c, k) => numberBlobs(nums(r)[k], c, ys[r])));
     return res;
@@ -71,8 +71,18 @@ describe('Teams parser', () => {
     assert.deepEqual([r.value[1].e, r.value[1].a, r.value[1].d, r.value[1].dmg, r.value[1].h, r.value[1].mit], [21, 3, 7, 12001, 40, 5000]);
     assert.equal(r.value[1].is_self, true);
     assert.equal(r.value[1].player_name, 'Vexa');
+    assert.ok(r.value.filter(x => !x.is_self).every(x => x.player_name === ''), 'other players\' names are not returned');
     assert.equal(r.value.filter(x => x.is_self).length, 1);
     assert.equal(r.value[5].team, 'them');
+  });
+  test('only the highlighted row is read for a name: four name reads of it, no name crop of any other row', async () => {
+    const jobs: { y: number; w: number; h: number }[] = [];
+    const eng = engineOf();
+    const r = await parseTeams(bindRun('x.png', async (img, j, c, g, t) => { jobs.push(...j.map(x => ({ y: x.y, w: x.w, h: x.h }))); return eng(img, j, c, g, t); }), { accounts: ['Vexa', 'Zorp'] });
+    assert.ok(r.ok);
+    const nameCrops = jobs.filter(j => j.w === 370);
+    assert.equal(nameCrops.length, 4, 'four reads, all of the own row');
+    assert.ok(nameCrops.every(j => j.y === 446 - 40));
   });
   test('an own row that is not the highlighted row declines', async () => {
     const r = await parseTeams(bindRun('x.png', engineOf({ highlight: 3 })), { accounts: ['Vexa', 'Zorp'] });

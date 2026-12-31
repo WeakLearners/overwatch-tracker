@@ -170,6 +170,73 @@ describe('processFile + rematch on a temp DB', () => {
     // nothing left to re-resolve
     assert.deepEqual(await reresolveSelfErrors(db), []);
   });
+  // ---- other players' names are not kept (Sean, 2026-12-31). Names below are invented and far from every account name.
+  const otherNames = ['Quillbert', 'Marzipan', 'Tobiasz', 'Yggdrasil', 'Fennimore', 'Oleander', 'Brunhilde', 'Kestrelo', 'Vaporwave', 'Dumbledorf', 'Ignatz'];
+  const named = (): ParsedScoreboard => { const b = board(6); let k = 0; b.rows.forEach(r => { if (!r.is_self) r.player_name = otherNames[k++ % otherNames.length]; }); return b; };
+  const hasOtherName = (text: string) => otherNames.some(n => text.includes(n));
+  test('plan reader board: own row named, every other row blank, raw_json holds no other name', async () => {
+    addMatch(at(5));
+    assert.equal(await processFile(db, '/x/n.png', MTIME, async () => named()), 'matched');
+    const rows = db.prepare(`SELECT is_self, player_name FROM scoreboard_rows`).all() as any[];
+    assert.equal(rows.length, 12);
+    assert.deepEqual(rows.filter(r => r.is_self).map(r => r.player_name), ['LINX']);
+    assert.ok(rows.filter(r => !r.is_self).every(r => r.player_name === ''), 'other names blank (the column is NOT NULL)');
+    const raw = (db.prepare(`SELECT raw_json FROM match_scoreboards`).get() as any).raw_json;
+    assert.ok(!hasOtherName(raw));
+    assert.equal(JSON.parse(raw).rows.filter((r: any) => r.player_name).length, 1);
+  });
+  test('OCR reader board (other names already blank): the same result', async () => {
+    addMatch(at(5));
+    const b = board(6); b.rows.forEach(r => { if (!r.is_self) r.player_name = ''; });
+    assert.equal(await processFile(db, '/x/o.png', MTIME, async () => b), 'matched');
+    assert.deepEqual((db.prepare(`SELECT player_name FROM scoreboard_rows WHERE is_self = 1`).all() as any[]).map(r => r.player_name), ['LINX']);
+  });
+  test('every store branch scrubs: copy, group page, unmatched', async () => {
+    addMatch(at(5));
+    assert.equal(await processFile(db, '/x/1.png', MTIME, async () => named()), 'matched');
+    assert.equal(await processFile(db, '/x/2.png', MTIME + 60_000, async () => named()), 'dismissed'); // exact copy
+    assert.equal(await processFile(db, '/x/3.png', MTIME + 3 * 3600_000, async () => { const b = named(); b.rows[0].e = 99; return b; }), 'unmatched');
+    for (const r of db.prepare(`SELECT raw_json FROM match_scoreboards`).all() as any[]) assert.ok(!hasOtherName(r.raw_json));
+    assert.equal((db.prepare(`SELECT COUNT(*) n FROM scoreboard_rows WHERE is_self = 0 AND player_name <> ''`).get() as any).n, 0);
+  });
+  test('a bad row count stores no name at all', async () => {
+    const b = named(); b.rows = b.rows.filter(r => r.team === 'them');
+    assert.equal(await processFile(db, '/x/v.png', MTIME, async () => b), 'error');
+    assert.ok(!hasOtherName((db.prepare(`SELECT raw_json FROM match_scoreboards`).get() as any).raw_json));
+  });
+  test('an own row that is not resolved keeps the names in raw_json only; the re-resolve links it and scrubs them', async () => {
+    addMatch(at(5), 'Linx');
+    const b = named(); b.rows.forEach(r => { if (r.is_self) r.player_name = 'Zzyzx'; });
+    assert.equal(await processFile(db, '/x/u.png', MTIME, async () => b), 'error');
+    const id = (db.prepare(`SELECT id FROM match_scoreboards`).get() as any).id;
+    assert.equal((db.prepare(`SELECT COUNT(*) n FROM scoreboard_rows`).get() as any).n, 0, 'no row stored for an unresolved board');
+    assert.ok(hasOtherName((db.prepare(`SELECT raw_json FROM match_scoreboards WHERE id = ?`).get(id) as any).raw_json), 'names kept for this board only');
+    db.prepare(`UPDATE matches SET account = 'Zzyzx'`).run();
+    assert.deepEqual((await reresolveSelfErrors(db)).map(r => r.after), ['matched']);
+    assert.ok(!hasOtherName((db.prepare(`SELECT raw_json FROM match_scoreboards WHERE id = ?`).get(id) as any).raw_json), 'names gone once it resolved');
+    assert.equal((db.prepare(`SELECT COUNT(*) n FROM scoreboard_rows WHERE is_self = 0 AND player_name <> ''`).get() as any).n, 0);
+  });
+  test('a board stored with blank names still re-resolves (recompute) and still links late (rematchRecent)', async () => {
+    addMatch(at(120)); // makes the account known; far outside the window
+    assert.equal(await processFile(db, '/x/l.png', MTIME, async () => named()), 'unmatched'); // no match in the window yet
+    const id = (db.prepare(`SELECT id FROM match_scoreboards`).get() as any).id;
+    const m = addMatch(at(8));
+    assert.equal(rematchRecent(db, MTIME + 20 * 60_000), 1);
+    assert.equal((db.prepare(`SELECT match_id FROM match_scoreboards WHERE id = ?`).get(id) as any).match_id, m);
+    db.prepare(`UPDATE match_scoreboards SET match_id = NULL, status = 'unmatched'`).run();
+    const out = recomputeScoreboards(db);
+    assert.deepEqual(out.map(o => [o.id, o.status, o.matchId, o.reason]), [[id, 'matched', m, out[0]?.reason]]);
+    assert.deepEqual((db.prepare(`SELECT player_name FROM scoreboard_rows WHERE is_self = 1`).all() as any[]).map(r => r.player_name), ['LINX']);
+  });
+  test('an old board with every name stored still re-resolves, and its names are left alone', () => {
+    const m = addMatch(at(1));
+    const b = named(); b.rows.forEach(r => { r.is_self = false; if (r.player_name === 'LINX') r.player_name = 'Moved'; });
+    b.rows.find(r => r.team === 'us')!.player_name = 'LINX';
+    const id = storeScoreboard(db, { filePath: '/x/old.png', mtimeMs: MTIME, status: 'unmatched', reason: 'old', raw: b, matchId: null, rows: b.rows });
+    const out = recomputeScoreboards(db);
+    assert.deepEqual(out.map(o => [o.id, o.status, o.matchId]), [[id, 'matched', m]]);
+    assert.ok((db.prepare(`SELECT COUNT(*) n FROM scoreboard_rows WHERE scoreboard_id = ? AND player_name <> ''`).get(id) as any).n > 1, 'the old names are not deleted');
+  });
   test('no candidate -> unmatched with a reason; matches table untouched', async () => {
     addMatch(at(120));
     const before = (db.prepare(`SELECT COUNT(*) n FROM matches`).get() as any).n;

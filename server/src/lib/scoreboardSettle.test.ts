@@ -26,6 +26,16 @@ describe('settleFailedPages + organizeGroup', () => {
     Number(db.prepare(`INSERT INTO match_scoreboards (file_path, file_mtime, status, group_id, page_type, reason) VALUES (?, ?, ?, ?, ?, ?)`).run(f, old, status, groupId, pageType, reason).lastInsertRowid);
   const get = (id: number) => db.prepare(`SELECT status, reason, match_id, file_path FROM match_scoreboards WHERE id = ?`).get(id) as { status: string; reason: string; match_id: number | null; file_path: string };
 
+  test('settling a Teams page that failed on its own row removes the names kept for the re-resolve (only that group)', () => {
+    const g = group(); const other = group();
+    const raw = JSON.stringify({ is_scoreboard: true, rows: [{ team: 'us', role: 'dps', is_self: true, player_name: 'Zzyzx', e: 1, a: 1, d: 1, dmg: 1, h: 0, mit: 0 }, { team: 'them', role: 'dps', is_self: false, player_name: 'Quillbert', e: 1, a: 1, d: 1, dmg: 1, h: 0, mit: 0 }] });
+    const a = row(file('a.png'), 'error', g, 'teams', 'self row: no row'); const b = row(file('b.png'), 'error', other, 'teams', 'self row: no row');
+    db.prepare(`UPDATE match_scoreboards SET raw_json = ?`).run(raw);
+    assert.equal(settleFailedPages(db, g), 1);
+    const names = (id: number) => (JSON.parse((db.prepare(`SELECT raw_json FROM match_scoreboards WHERE id = ?`).get(id) as any).raw_json).rows as any[]).map(r => r.player_name);
+    assert.deepEqual(names(a), ['', ''], 'all names gone: the page is dismissed and never re-resolved');
+    assert.deepEqual(names(b), ['Zzyzx', 'Quillbert'], 'another group is untouched');
+  });
   test('moves only the linked group failed pages to the date folder; keeps other pending pages; never deletes', () => {
     const m = Number(db.prepare(`INSERT INTO matches (date, hero, role, map, game_type, win, account) VALUES ('2026-11-11','Mizuki','Support','Numbani','Competitive',1,'Linx')`).run().lastInsertRowid);
     const g = group(); const other = group();
