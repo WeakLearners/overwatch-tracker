@@ -20,6 +20,7 @@ import { execFile } from 'child_process';
 import Anthropic from '@anthropic-ai/sdk';
 import type { DatabaseSync } from 'node:sqlite';
 import { PATCH_BOUNDARIES } from './patchEra';
+import { makeOcrReader } from './scoreboardOcr/reader';
 import {
   TEAMS_ONLY, parseDbUtc, normSummary, rosterHero, isAllHeroes, findOpenGroup, createGroup, touchGroup, linkGroup, groupSummaryMap, groupSummaryHeroes, syncLeaverFromBoard,
   adoptLoosePages, buildFill, logSourceConflicts, reconcileSourceConflicts, fillEmptyAim, recoveryCandidates, finalizeGroups, normRank, storeRank, findGroupAfterRank, fillRankFromGroup,
@@ -570,9 +571,21 @@ export function makeCallVisionCli(run: CliRunner = runCliProcess, timeoutMs: num
 }
 export const callVisionCli: VisionFn = makeCallVisionCli();
 
-/** SCOREBOARD_READER=cli (default, Claude plan) or api (Anthropic API, costs credit). Read at call time. */
-export const readScoreboard: VisionFn = (filePath) =>
-  (process.env.SCOREBOARD_READER || 'cli').toLowerCase() === 'api' ? callVision(filePath) : callVisionCli(filePath);
+/**
+ * SCOREBOARD_READER, read at call time:
+ *   ocr (default) - Apple Vision on this Mac for the page types that passed the gate (OCR_PASSED_PAGES), the Claude plan reader for the rest
+ *                   and for any image OCR declines or cannot start on
+ *   cli           - the Claude plan reader only (`claude -p`, no API credit)
+ *   api           - the Anthropic API (costs credit; Sean's rule since 2026-12-31: do not use; ignored unless SCOREBOARD_ALLOW_API=1)
+ */
+const callVisionOcr: VisionFn = makeOcrReader({ fallback: callVisionCli });
+export const readScoreboard: VisionFn = (filePath) => {
+  const mode = (process.env.SCOREBOARD_READER || 'ocr').toLowerCase();
+  // The paid API stays off unless someone sets SCOREBOARD_ALLOW_API=1 as well (rule of 2026-12-31: no API credits).
+  if (mode === 'api' && process.env.SCOREBOARD_ALLOW_API === '1') return callVision(filePath);
+  if (mode === 'cli') return callVisionCli(filePath);
+  return callVisionOcr(filePath);
+};
 
 // ------------------------------------------------------------ file pipeline
 

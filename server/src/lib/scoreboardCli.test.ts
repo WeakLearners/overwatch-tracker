@@ -59,7 +59,7 @@ describe('callVisionCli (stubbed process)', () => {
     const run: CliRunner = async () => ({ stdout: '', stderr: '', code: 1, timedOut: true });
     await assert.rejects(makeCallVisionCli(run, 5000)(FIXTURE), /timed out after 5s/);
   });
-  test('readScoreboard defaults to cli (api key not needed)', async () => {
+  test('readScoreboard is callable with no API key (default reader is ocr)', async () => {
     const prev = process.env.SCOREBOARD_READER; delete process.env.SCOREBOARD_READER;
     try { assert.equal(typeof readScoreboard, 'function'); } finally { if (prev !== undefined) process.env.SCOREBOARD_READER = prev; }
   });

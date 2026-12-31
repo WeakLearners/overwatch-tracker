@@ -4,7 +4,7 @@
 // the pages that follow. Only rows whose status is 'not_scoreboard' or 'error' are touched, and
 // never a matches row.
 //
-// Usage (from server/, reader set by SCOREBOARD_READER (default cli = Claude plan; api needs ANTHROPIC_API_KEY from server/.env); back up the DB first):
+// Usage (from server/, reader set by SCOREBOARD_READER (default ocr = Apple Vision with the Claude plan as fallback; cli = Claude plan only; the paid API is off); back up the DB first):
 //   tsx --experimental-sqlite src/scripts/reparseScoreboards.ts 7 13 15 16
 import path from 'path';
 import dotenv from 'dotenv';

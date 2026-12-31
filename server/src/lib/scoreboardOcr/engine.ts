@@ -1,0 +1,49 @@
+// Local OCR for scoreboard screenshots (Apple Vision, through the scoreboard-ocr helper).
+// No network, no API. The helper source and build script are in tools/scoreboard-ocr.
+import fs from 'fs';
+import path from 'path';
+import { execFile } from 'child_process';
+
+export interface OcrItem { t: string; c: number; x: number; y: number; w: number; h: number }
+export interface Rect { x: number; y: number; w: number; h: number }
+/** A crop of the game panel, upscaled by `scale` before it is read. Coordinates are panel pixels (2560x1440). */
+export interface OcrJob extends Rect { scale: number; /** 1 = keep only the near-white digits, drawn black on white. */ mode?: number }
+export interface Glyph { x: number; y: number; w: number; h: number; bits: number[] }
+export interface OcrResult {
+  panel: Rect;
+  /** Items of each job, in the order of the jobs. With no job, one entry holds the whole panel. */
+  jobs: { rect: number[]; items: OcrItem[] }[];
+  colors: number[][];
+  /** Near-white blobs (digits) of each glyph rectangle, left to right. */
+  glyphs?: Glyph[][];
+}
+/** One image, bound to its path. */
+export type OcrRun = (jobs?: OcrJob[], colors?: Rect[], glyphs?: Rect[]) => Promise<OcrResult>;
+export type OcrEngine = (image: string, jobs: OcrJob[], colors: Rect[], glyphs?: Rect[]) => Promise<OcrResult>;
+
+export const OCR_TIMEOUT_MS = 20_000;
+const HERE = __dirname;
+
+/** Where the built helper is. OCR_BIN pins it; else tools/scoreboard-ocr/bin in the repo that holds this file. */
+export function ocrBinPath(): string {
+  if (process.env.OCR_BIN) return process.env.OCR_BIN;
+  return path.resolve(HERE, '../../../../tools/scoreboard-ocr/bin/scoreboard-ocr');
+}
+export function ocrAvailable(): boolean {
+  try { fs.accessSync(ocrBinPath(), fs.constants.X_OK); return process.platform === 'darwin'; } catch { return false; }
+}
+
+export const runOcrBinary: OcrEngine = (image, jobs, colors, glyphs = []) => new Promise((resolve, reject) => {
+  const args = [image];
+  for (const j of jobs) args.push('--job', [j.x, j.y, j.w, j.h, j.scale, j.mode ?? 0].map(n => Math.round(n * 100) / 100).join(','));
+  for (const c of colors) args.push('--color', [c.x, c.y, c.w, c.h].map(Math.round).join(','));
+  for (const g of glyphs) args.push('--glyphs', [g.x, g.y, g.w, g.h].map(Math.round).join(','));
+  execFile(ocrBinPath(), args, { timeout: OCR_TIMEOUT_MS, maxBuffer: 32 * 1024 * 1024, killSignal: 'SIGKILL' }, (err, stdout, stderr) => {
+    if (err) return reject(new Error(`ocr helper failed: ${(err as any).killed ? `timed out after ${OCR_TIMEOUT_MS / 1000}s` : (stderr || err.message).trim().slice(0, 200)}`));
+    try { resolve(JSON.parse(stdout) as OcrResult); } catch { reject(new Error('ocr helper output is not JSON')); }
+  });
+});
+
+export function bindRun(image: string, engine: OcrEngine = runOcrBinary): OcrRun {
+  return (jobs = [], colors = [], glyphs = []) => engine(image, jobs, colors, glyphs);
+}

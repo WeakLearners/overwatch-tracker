@@ -1,0 +1,19 @@
+import type { OcrRun } from './engine';
+import type { Parsed } from './types';
+import { parseSummary } from './summary';
+import { parsePersonal } from './personal';
+import { parseTeams } from './teams';
+
+export type PageKind = 'summary' | 'personal' | 'teams' | 'rank';
+export const PAGE_READERS: Record<PageKind, (run: OcrRun) => Promise<Parsed<any>>> = {
+  summary: parseSummary,
+  personal: parsePersonal,
+  teams: parseTeams,
+  rank: async () => ({ ok: false, reason: 'not built' }),
+};
+
+/**
+ * Page types that read by OCR in the live reader: the ones that passed the 99% gate on the held-out boards
+ * (docs/scoreboard-ocr.md). Every other page type, and every board the parser declines, goes to the Claude plan reader.
+ */
+export const OCR_PASSED_PAGES: ReadonlySet<PageKind> = new Set<PageKind>(['summary', 'personal']);
