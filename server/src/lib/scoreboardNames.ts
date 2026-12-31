@@ -32,3 +32,10 @@ export function scrubBoardNames(db: { prepare(sql: string): { get(...a: any[]): 
   db.prepare(`UPDATE match_scoreboards SET raw_json = ? WHERE id = ?`).run(clean, boardId);
   return true;
 }
+
+/** Run `fn` as one unit that nests inside an open transaction (a savepoint): the name removal and the status change succeed or fail together. */
+export function inSavepoint<T>(db: { exec(sql: string): void }, fn: () => T): T {
+  db.exec('SAVEPOINT scrub_names');
+  try { const r = fn(); db.exec('RELEASE scrub_names'); return r; }
+  catch (e) { db.exec('ROLLBACK TO scrub_names'); db.exec('RELEASE scrub_names'); throw e; }
+}

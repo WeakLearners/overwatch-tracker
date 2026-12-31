@@ -10,7 +10,7 @@
 import fs from 'fs';
 import path from 'path';
 import { DatabaseSync } from 'node:sqlite';
-import { scrubBoardNames } from '../lib/scoreboardNames';
+import { scrubBoardNames, inSavepoint } from '../lib/scoreboardNames';
 
 const DAY_DIR = /^\d{4}-\d{2}-\d{2}$/;
 const FLAG = /^file (missing|deleted)/;
@@ -104,7 +104,7 @@ export function migrate(db: DatabaseSync, root: string, apply: boolean, log: (s:
       if (deleteSet.has(r.file_path)) continue;
       const status = r.status === 'unmatched' || r.status === 'error' ? 'dismissed' : r.status;
       const freed = path.dirname(r.file_path) === root ? path.join(root, '_deleted', `${r.id} ${path.basename(r.file_path)}`) : r.file_path;
-      if (apply) { if (status === 'dismissed') scrubBoardNames(db, r.id); flag.run(status, `file missing ${today}${r.reason ? ` | ${r.reason}` : ''}`, freed, r.id); }
+      if (apply) inSavepoint(db, () => { if (status === 'dismissed') scrubBoardNames(db, r.id); flag.run(status, `file missing ${today}${r.reason ? ` | ${r.reason}` : ''}`, freed, r.id); });
       sum.rowsFlagged++;
     }
     if (apply) db.exec('COMMIT');

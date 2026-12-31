@@ -92,7 +92,7 @@ export async function findHeroLabels(run: OcrRun, first: OcrItem[]): Promise<Par
 
 /**
  * The SR digits seen as blobs (left to right): as many as the digits read, or one more that is the rank icon. The icon is the LEFTMOST blob, about 15x24, at the
- * left edge of the crop (`left` = the crop's x; the digits start further right, a 4-digit value's first digit at 6 or more); any other extra blob (for example a digit that both reads dropped: 1133 read as 133) is a problem.
+ * left edge of the crop (`left` = the crop's x; icon at 0 px, a first digit at 3 px or more); any other extra blob (for example a digit that both reads dropped: 1133 read as 133) is a problem.
  * `fewerOk`: blobs of a low cut-off (grey heroes) can merge two digits, so fewer blobs than digits is not a problem there; more still is.
  * Returns a reason, or null when the count fits or there is no blob to count.
  */
@@ -101,7 +101,9 @@ export function srBlobProblem(blobs: Glyph[], len: number, left: number, fewerOk
   if (blobs.length === len + 1 && isIconLike(blobs[0], left)) return null;
   return `${blobs.length} blobs for ${len} digits: ${blobs.map(g => g.w + 'x' + g.h).join(' ')}`;
 }
-const isIconLike = (g: Glyph, left: number) => g.w >= 13 && g.w <= 18 && g.h >= 22 && g.h <= 25 && g.x - left <= 5;
+// Measured on all 166 read boards (white and grey heroes): the icon is always at 0 px (h 23 to 24, w 13 to 16); the first digit of a 4-digit value is at 3 to 9 px
+// (a "2" at 3 to 5 px, 16x22; a "1" at 5 to 9 px, 7x21), and of a 3-digit value at 20 px or more. The narrowest gap between the two groups is 3 px, so a blob counts as the icon only at 2 px or less.
+const isIconLike = (g: Glyph, left: number) => g.w >= 13 && g.w <= 18 && g.h >= 23 && g.h <= 25 && g.x - left <= 2;
 
 export async function parseRank(run: OcrRun): Promise<Parsed<RawRank>> {
   const first = (await run()).jobs[0].items;

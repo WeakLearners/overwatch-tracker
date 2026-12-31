@@ -4,7 +4,7 @@ import { organizeBoard } from '../lib/scoreboardOrganize';
 import { scoreboardDir, getUnreadCount, getSkippedCount, clearUnread, readNow, rescanNow, isReading } from '../lib/scoreboardWatcher';
 import { resetCurrentMatch, resetRows } from '../lib/scoreboardReset';
 import { inFlightCount } from '../lib/scoreboardStage';
-import { scrubBoardNames } from '../lib/scoreboardNames';
+import { scrubBoardNames, inSavepoint } from '../lib/scoreboardNames';
 import { REMATCH_GRACE_MIN, recheckGroup, reresolveSelfErrors } from '../lib/scoreboard';
 import { syncMatchHeroStats } from '../lib/matchHeroStats';
 import { computeStage } from '../lib/scoreboardStage';
@@ -199,8 +199,8 @@ router.post('/:id/dismiss', (req, res) => {
   const sb = db.prepare(`SELECT id, status FROM match_scoreboards WHERE id = ?`).get(id) as any;
   if (!sb) { res.status(404).json({ error: 'Scoreboard not found' }); return; }
   if (sb.status !== 'unmatched' && sb.status !== 'error') { res.status(409).json({ error: `Scoreboard is ${sb.status}, only unmatched or error can be dismissed` }); return; }
-  scrubBoardNames(db, id); // an unresolved Teams board kept its names for a re-resolve; a dismissed board is never re-resolved
-  db.prepare(`UPDATE match_scoreboards SET status = 'dismissed', reason = 'dismissed by hand' WHERE id = ?`).run(id);
+  // an unresolved Teams board kept its names for a re-resolve; a dismissed board is never re-resolved. One unit: names gone and status changed together.
+  inSavepoint(db, () => { scrubBoardNames(db, id); db.prepare(`UPDATE match_scoreboards SET status = 'dismissed', reason = 'dismissed by hand' WHERE id = ?`).run(id); });
   organize(db, id);
   res.json({ ok: true });
 });

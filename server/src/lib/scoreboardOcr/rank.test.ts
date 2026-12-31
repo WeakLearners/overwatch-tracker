@@ -4,7 +4,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import type { OcrEngine, OcrItem, OcrJob, OcrResult, Rect, Glyph } from './engine';
 import { bindRun } from './engine';
-import { parseRank } from './rank';
+import { parseRank, srBlobProblem } from './rank';
 import { normRank } from '../scoreboardPages';
 
 const it = (t: string, x: number, y: number, w = 100, h = 30): OcrItem => ({ t, c: 1, x, y, w, h });
@@ -119,5 +119,31 @@ describe('Rank parser', () => {
     const p = page(); p.items.push(it('ZZZZZZZZ SR', 2154, 990, 156, 23));
     const r = await read(p);
     assert.ok(!r.ok);
+  });
+});
+
+describe('SR blob check (srBlobProblem): shapes measured on the stored boards', () => {
+  const L = 2234; // the crop's left edge
+  const g = (dx: number, w: number, h: number) => ({ x: L + dx, y: 0, w, h, bits: [] as number[] });
+  const icon = g(0, 15, 24), greyIcon = g(0, 16, 24);
+  const d3 = [g(20, 14, 21), g(38, 14, 21), g(56, 14, 21)]; // a 3-digit value
+  test('a normal 3-digit SR passes with or without the icon, white or grey', () => {
+    assert.equal(srBlobProblem(d3, 3, L), null);
+    assert.equal(srBlobProblem([icon, ...d3], 3, L), null);
+    assert.equal(srBlobProblem([greyIcon, ...d3], 3, L, true), null);
+  });
+  test('2461 read as 461: the leading "2" (16x22 at 3 px) is not the icon, so four blobs for three digits decline', () => {
+    assert.ok(srBlobProblem([g(3, 16, 22), ...d3], 3, L));
+    assert.ok(srBlobProblem([g(5, 14, 22), ...d3], 3, L), 'a "2" at 5 px');
+  });
+  test('1133 read as 133: the leading "1" (7x21 at 6 px) declines', () => {
+    assert.ok(srBlobProblem([g(6, 7, 21), ...d3], 3, L));
+  });
+  test('3xxx, 4xxx and 5xxx: no such 4-digit value is on a stored board, so the same position rule is shown with a wide digit at 3 px', () => {
+    for (const w of [14, 15, 16]) assert.ok(srBlobProblem([g(3, w, 23), ...d3], 3, L), `w ${w}`);
+  });
+  test('an icon-sized blob that is not at the left edge, or not tall enough, is not the icon', () => {
+    assert.ok(srBlobProblem([g(3, 15, 24), ...d3], 3, L));
+    assert.ok(srBlobProblem([g(0, 15, 22), ...d3], 3, L));
   });
 });

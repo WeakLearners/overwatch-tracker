@@ -10,7 +10,7 @@
 // OUT, always: a row with a match_id or status 'matched', 'not_scoreboard' or 'dismissed'; any file in a
 // subfolder (_other/, _needs-attention/, _copies/, YYYY/MM/DD folders); any file outside the folder (old Drive boards);
 // rows of any other group.
-import { scrubBoardNames } from './scoreboardNames';
+import { scrubBoardNames, inSavepoint } from './scoreboardNames';
 import fs from 'fs';
 import path from 'path';
 import type { DatabaseSync } from 'node:sqlite';
@@ -74,8 +74,7 @@ export function resetCurrentMatch(db: DatabaseSync, dir: string, trashDir: strin
     const dest = fs.existsSync(r.file_path) ? toTrash(r.file_path) : r.file_path;
     if (dest == null) { out.failed++; continue; }
     if (dest !== r.file_path) out.moved++;
-    scrubBoardNames(db, r.id);
-    db.prepare(`UPDATE match_scoreboards SET status = 'dismissed', reason = 'reset by hand', file_path = ? WHERE id = ?`).run(dest, r.id);
+    inSavepoint(db, () => { scrubBoardNames(db, r.id); db.prepare(`UPDATE match_scoreboards SET status = 'dismissed', reason = 'reset by hand', file_path = ? WHERE id = ?`).run(dest, r.id); });
     out.rowsDismissed++;
   }
   if (gid != null && out.failed === 0) db.prepare(`UPDATE scoreboard_groups SET state = 'ambiguous' WHERE id = ?`).run(gid);

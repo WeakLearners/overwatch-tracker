@@ -6,6 +6,7 @@ import os from 'os';
 import path from 'path';
 import { getDb, closeDb } from '../db/schema';
 import { linkGroup, settleFailedPages } from './scoreboardPages';
+import { inSavepoint, scrubBoardNames } from './scoreboardNames';
 import { organizeAll, organizeGroup } from './scoreboardOrganize';
 import { resetRows } from './scoreboardReset';
 
@@ -35,6 +36,15 @@ describe('settleFailedPages + organizeGroup', () => {
     const names = (id: number) => (JSON.parse((db.prepare(`SELECT raw_json FROM match_scoreboards WHERE id = ?`).get(id) as any).raw_json).rows as any[]).map(r => r.player_name);
     assert.deepEqual(names(a), ['', ''], 'all names gone: the page is dismissed and never re-resolved');
     assert.deepEqual(names(b), ['Zzyzx', 'Quillbert'], 'another group is untouched');
+  });
+  test('the name removal and the status change are one unit: a failure undoes both', () => {
+    const g = group();
+    const raw = JSON.stringify({ is_scoreboard: true, rows: [{ team: 'us', role: 'dps', is_self: true, player_name: 'Zzyzx', e: 1, a: 1, d: 1, dmg: 1, h: 0, mit: 0 }] });
+    const a = row(file('c.png'), 'error', g, 'teams', 'self row: no row');
+    db.prepare(`UPDATE match_scoreboards SET raw_json = ? WHERE id = ?`).run(raw, a);
+    assert.throws(() => inSavepoint(db, () => { scrubBoardNames(db, a); db.prepare(`UPDATE match_scoreboards SET status = 'dismissed' WHERE id = ?`).run(a); throw new Error('boom'); }), /boom/);
+    const st = db.prepare(`SELECT status, raw_json FROM match_scoreboards WHERE id = ?`).get(a) as any;
+    assert.equal(st.status, 'error'); assert.ok(st.raw_json.includes('Zzyzx'));
   });
   test('moves only the linked group failed pages to the date folder; keeps other pending pages; never deletes', () => {
     const m = Number(db.prepare(`INSERT INTO matches (date, hero, role, map, game_type, win, account) VALUES ('2026-11-11','Mizuki','Support','Numbani','Competitive',1,'Linx')`).run().lastInsertRowid);
