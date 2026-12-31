@@ -19,7 +19,8 @@ export interface OcrResult {
 }
 /** One image, bound to its path. */
 export type OcrRun = (jobs?: OcrJob[], colors?: Rect[], glyphs?: Rect[]) => Promise<OcrResult>;
-export type OcrEngine = (image: string, jobs: OcrJob[], colors: Rect[], glyphs?: Rect[]) => Promise<OcrResult>;
+/** `timeoutMs` (optional) shortens the limit of this one call below OCR_TIMEOUT_MS. */
+export type OcrEngine = (image: string, jobs: OcrJob[], colors: Rect[], glyphs?: Rect[], timeoutMs?: number) => Promise<OcrResult>;
 
 export const OCR_TIMEOUT_MS = 15_000;
 const HERE = __dirname;
@@ -33,13 +34,13 @@ export function ocrAvailable(): boolean {
   try { fs.accessSync(ocrBinPath(), fs.constants.X_OK); return process.platform === 'darwin'; } catch { return false; }
 }
 
-export const runOcrBinary: OcrEngine = (image, jobs, colors, glyphs = []) => new Promise((resolve, reject) => {
+export const runOcrBinary: OcrEngine = (image, jobs, colors, glyphs = [], timeoutMs = OCR_TIMEOUT_MS) => new Promise((resolve, reject) => {
   const args = [image];
   for (const j of jobs) args.push('--job', [j.x, j.y, j.w, j.h, j.scale, j.mode ?? 0].map(n => Math.round(n * 100) / 100).join(','));
   for (const c of colors) args.push('--color', [c.x, c.y, c.w, c.h].map(Math.round).join(','));
   for (const g of glyphs) args.push('--glyphs', [g.x, g.y, g.w, g.h].map(Math.round).join(','));
-  execFile(ocrBinPath(), args, { timeout: OCR_TIMEOUT_MS, maxBuffer: 32 * 1024 * 1024, killSignal: 'SIGKILL' }, (err, stdout, stderr) => {
-    if (err) return reject(new Error(`ocr helper failed: ${(err as any).killed ? `timed out after ${OCR_TIMEOUT_MS / 1000}s` : (stderr || err.message).trim().slice(0, 200)}`));
+  execFile(ocrBinPath(), args, { timeout: Math.min(OCR_TIMEOUT_MS, timeoutMs), maxBuffer: 32 * 1024 * 1024, killSignal: 'SIGKILL' }, (err, stdout, stderr) => {
+    if (err) return reject(new Error(`ocr helper failed: ${(err as any).killed ? `timed out after ${Math.round(Math.min(OCR_TIMEOUT_MS, timeoutMs) / 100) / 10}s` : (stderr || err.message).trim().slice(0, 200)}`));
     try { resolve(JSON.parse(stdout) as OcrResult); } catch { reject(new Error('ocr helper output is not JSON')); }
   });
 });

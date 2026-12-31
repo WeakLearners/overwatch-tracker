@@ -7,7 +7,7 @@ Screenshots of the post-match pages are read on this Mac with Apple Vision. The 
 1. `tools/scoreboard-ocr/main.swift` is a small Swift helper (Apple Vision `VNRecognizeTextRequest`, accurate level). It finds the game picture inside the screenshot (at most 2560 px wide at the left edge, from the first non-black row) and ignores the other desktop windows. It can crop and upscale a rectangle, binarise the near-white digits, return the mean colour of a rectangle and return digit-shaped blobs.
 2. `server/src/lib/scoreboardOcr/` holds the parsers. Each parser finds values next to their label words, snaps names to the hero, map and tile-label lists, and checks arithmetic (a total against its average per 10 minutes, a hero percent against its play time, a game mode against its map). A check that fails is a decline, not a guess.
 3. `detect.ts` takes the page type from the LIT tab (colour) and the words only that page holds.
-4. `reader.ts` is the `ocr` reader. It uses OCR for page types listed in `OCR_PASSED_PAGES` (`index.ts`, the one place) and the plan reader for every other page, for any decline, for a missing helper and for a helper that fails or times out (15 s for one helper call, 30 s in all for one image: after that the image goes to the plan reader).
+4. `reader.ts` is the `ocr` reader. It uses OCR for page types listed in `OCR_PASSED_PAGES` (`index.ts`, the one place) and the plan reader for every other page, for any decline, for a missing helper and for a helper that fails or times out (15 s for one helper call and 30 s in all for one image: each helper call gets only the time that is left of the 30 s, so the worst case is 30 s, then the plan reader starts).
 
 `SCOREBOARD_READER`: `ocr` (default), `cli` (plan reader only), `api` (ignored unless `SCOREBOARD_ALLOW_API=1`).
 
@@ -24,17 +24,28 @@ A check that fails is a decline, never a guess. In particular:
 - A Summary total (elims, assists, deaths) is stored only when its AVG PER 10 MIN line is read and fits it. No average line: decline.
 - A Summary score must agree with its result word (more points for us = victory, fewer = defeat, equal = draw).
 - A Personal tile is stored only with its average line read and consistent with the value and the shared play time. Ratio tiles (`NOT_PER_TIME` in `personal.ts`) are the exception by design.
-- Some percent tiles are drawn WITHOUT an average line (seen on the images: AIRTIME PERCENTAGE, DIRECT HIT ACCURACY, the helix rocket, binding chain and sleep dart accuracies, and CRITICAL HIT ACCURACY for some heroes; list `NO_AVG_BY_DESIGN`). They are proven by a second read of the value at another scale and a 0 to 100 percent range.
+- Some percent tiles are drawn WITHOUT an average line (seen on the images: AIRTIME PERCENTAGE, DIRECT HIT ACCURACY, the helix rocket, binding chain and sleep dart accuracies, and CRITICAL HIT ACCURACY for Cassidy, Reaper, Soldier: 76 and Ashe only; list `NO_AVG_BY_DESIGN`, hero list `CRIT_NO_AVG_HEROES` from the stored readings: those four never have the line, Kiriko, Shion, Sombra and Tracer always do. Another hero, or the ALL HEROES page, with no line declines). They are proven by a second read of the value at another scale and a 0 to 100 percent range.
 - PERCENT PLAYED and PLAY TIME of the hero tile have no average line. They are read twice (two crops), must agree, must have the strict format (`NN%` from 0 to 100, `mm:ss`), and PLAY TIME must also fit every count tile (value x 600 / average). Both are returned as the first two tiles, in the stored format, and reach `match_hero_stats` (`play_time`, `percent_played`).
 
 ## Go live and rewind
 
 Every reading by the OCR reader carries `"reader":"ocr"` in `raw_json` (Claude readings carry no marker). Nothing else reads the key.
 
-1. Just before the reader turns on (before the first deploy that has `SCOREBOARD_READER` unset or `ocr`), copy the database: `.db`, `-wal` and `-shm` together, to a dated folder. This is the data rewind point.
-2. Find the rows OCR wrote: `SELECT id, page_type, status FROM match_scoreboards WHERE raw_json LIKE '%"reader":"ocr"%'`, or run `tsx --experimental-sqlite src/scripts/reparseScoreboards.ts --ocr-marked` (a dry run: it lists the ids and changes nothing).
-3. Fastest stop, no code change: set `SCOREBOARD_READER=cli` in `server/.env` and restart the server. New images then go to the plan reader. Rows already written stay.
-4. Re-read the marked rows with the plan reader: `... reparseScoreboards.ts --ocr-marked --apply`. It re-reads each marked image with the plan reader only (never OCR), in place, and re-runs matching and hero stats. It was NOT run on any database in this repo's tests beyond the row selection. Run it on a copy of the database first (`OVERWATCH_DB_PATH`), compare, then run it on the live database. Or restore the backup of step 1 (this loses every row written after it).
+Go live, in this order:
+
+1. Back up the database just before go-live, with SQLite and not a file copy (a copy of `.db`, `-wal` and `-shm` can be out of step while the server writes): `sqlite3 data/overwatch.db ".backup 'data/backups/overwatch-pre-ocr-YYYY-MM-DD.db'"`. This is the data rewind point.
+2. Build the helper in the checkout that runs the server: `tools/scoreboard-ocr/build.sh` (see "Build and deploy"). Without it every image goes to the plan reader, which is safe.
+3. Deploy, with `SCOREBOARD_READER` unset or `ocr`. No restart is needed after step 2 alone, because the helper is checked on each image.
+4. Prove OCR is live: after the next screenshot is processed, run `SELECT id, page_type, status FROM match_scoreboards WHERE raw_json LIKE '%"reader":"ocr"%' ORDER BY id DESC LIMIT 5`. The first new row with the marker shows that OCR read it. No marker on a new row means the plan reader read it (see the server log line `OCR declined` or `OCR helper not available`).
+
+Rewind:
+
+- Fastest stop, no code change: set `SCOREBOARD_READER=cli` in `server/.env` and restart the server. New images then go to the plan reader. Rows already written stay.
+- List the rows OCR wrote (read-only; it opens the file read-only and refuses a missing path): `tsx --experimental-sqlite src/scripts/reparseScoreboards.ts --ocr-marked`.
+- Re-read them with the plan reader, Personal pages only: `OVERWATCH_DB_PATH=/path/to/COPY.db tsx --experimental-sqlite src/scripts/reparseScoreboards.ts --ocr-marked --apply`. It refuses to run unless `OVERWATCH_DB_PATH` is set, so it never reaches the live database by default. Run it on a COPY of the database first and compare.
+  - Summary rows (and every other page type) are skipped, and each skipped id is printed with the reason: a Summary re-read would open a new group and leave the other pages of the match in the old one.
+  - A Personal row is re-read in its own group and match. The match's `match_hero_stats` rows are rebuilt from the new reading.
+  - It does NOT replace values that were already copied into `aim_stats` (the copy only fills empty columns). Only the backup of step 1 removes those. To undo everything OCR wrote, restore that backup (this loses every row written after it).
 
 ## Accuracy harness
 

@@ -16,6 +16,11 @@ const NOT_PER_TIME = new Set(['TRANSCENDENCE EFFICIENCY', 'ANNIHILATION EFFICIEN
  * value, so it is read twice (two scales) and must be a percent between 0 and 100. Every other tile with no average line declines.
  */
 const NO_AVG_BY_DESIGN = new Set(['AIRTIME PERCENTAGE', 'DIRECT HIT ACCURACY', 'HELIX ROCKET ACCURACY', 'BINDING CHAIN ACCURACY', 'SLEEP DART ACCURACY', 'CRITICAL HIT ACCURACY']);
+/**
+ * CRITICAL HIT ACCURACY has no average line for four heroes only (stored readings: Cassidy 25 of 25, Reaper 13 of 13, Soldier: 76 49 of 49, Ashe 1 of 1)
+ * and always has one for Kiriko (27), Shion (29), Sombra (77) and Tracer (25). For any other hero, and on the ALL HEROES page, a missing line declines.
+ */
+const CRIT_NO_AVG_HEROES = new Set(['CASSIDY', 'REAPER', 'SOLDIER: 76', 'ASHE']);
 const FLOAT_LABEL = /DAMAGE|HEALING|MITIGATED|AMPLIFIED|PROVIDED|PREVENTED|CAPPED|GRANTED|UPTIME|SELF HEAL/;
 const NUM = /^\d[\d,]*(?:\.\d+)?%?$/;
 const CLOCK = /^\d{1,2}:\d{2}$/;
@@ -164,6 +169,8 @@ export async function parsePersonal(run: OcrRun): Promise<Parsed<RawPersonal>> {
     }
     if (!h) return decline(`hero name not in the roster: "${heroName}"`);
     hero = h.toUpperCase();
+    const crit = stat.find(t => foldUp(t.label) === 'CRITICAL HIT ACCURACY' && !t.per10);
+    if (crit && !CRIT_NO_AVG_HEROES.has(hero)) return decline(`CRITICAL HIT ACCURACY: average line not read (${hero} always has one)`);
     // PLAY TIME and PERCENT PLAYED have no average line. Both must be read twice (this pass and a larger crop of the hero tile) with the same result,
     // in a strict format (PERCENT 0 to 100, PLAY TIME mm:ss up to 99:59, at least 1 s).
     const r3 = await run([{ x: COL0 + 90, y: 235, w: 560, h: 330, scale: 4 }]);
@@ -182,6 +189,8 @@ export async function parsePersonal(run: OcrRun): Promise<Parsed<RawPersonal>> {
       if (!/^(100|[1-9]?\d)%$/.test(t.value) || vals.length !== 1 || vals[0] !== t.value) return decline(`${t.label}: no average line and the two reads of the value do not agree`);
     }
   }
+
+  if (!hasHeroTile && stat.some(t => foldUp(t.label) === 'CRITICAL HIT ACCURACY' && !t.per10)) return decline('CRITICAL HIT ACCURACY: average line not read (ALL HEROES page)');
 
   // PLAY TIME is also checked against the count tiles: every value x 600 / average must allow it (consistent() below starts from heroTime).
 

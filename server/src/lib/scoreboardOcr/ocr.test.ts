@@ -154,6 +154,44 @@ describe('Personal hero tile and unproven values', () => {
   });
 });
 
+describe('tiles with no average line (double read, and CRITICAL HIT ACCURACY by hero)', () => {
+  const heroTile = (name: string) => [it(name, 758, 320), it('50%', 755, 380), it('PERCENT PLAYED', 755, 424), it('10:00', 755, 476), it('PLAY TIME', 759, 510)];
+  /** A page with one tile that has no average line. `again` is what the larger second read of that value returns. */
+  const noAvgPage = (label: string, hero: string | null, again: string[]): OcrEngine => async (_i, jobs, colors) => {
+    if (colors.length) return res([], [[200, 110, 20]]);
+    const col0 = hero ? heroTile(hero) : [];
+    if (jobs.length === 3) return res([col0, [it('10%', 1433, 700), it(label, 1429, 750)], []]);
+    if (jobs.length === 1 && jobs[0].scale === 4) return res([col0]);
+    if (jobs.length === 1 && jobs[0].scale === 5) return res([again.map((a, k) => it(a, 1433, 700 + k))]);
+    return res(jobs.map(() => []));
+  };
+  test('reads that agree are kept', async () => {
+    const r = await parsePersonal(bindRun('x.png', noAvgPage('DIRECT HIT ACCURACY', 'SOJOURN', ['10%'])));
+    assert.ok(r.ok, r.ok ? '' : r.reason);
+    if (r.ok) assert.deepEqual(r.value.tiles.find(t => t.label === 'DIRECT HIT ACCURACY'), { label: 'DIRECT HIT ACCURACY', value: '10%', per10: '', career_best: false });
+  });
+  test('reads that disagree decline', async () => {
+    const r = await parsePersonal(bindRun('x.png', noAvgPage('DIRECT HIT ACCURACY', 'SOJOURN', ['12%'])));
+    assert.ok(!r.ok && /two reads of the value do not agree/.test(r.reason), r.ok ? 'read' : r.reason);
+  });
+  test('a second read that finds nothing declines', async () => {
+    const r = await parsePersonal(bindRun('x.png', noAvgPage('DIRECT HIT ACCURACY', 'SOJOURN', [])));
+    assert.ok(!r.ok);
+  });
+  test('CRITICAL HIT ACCURACY with no average line is kept for Soldier: 76 (a hero whose page has none)', async () => {
+    const r = await parsePersonal(bindRun('x.png', noAvgPage('CRITICAL HIT ACCURACY', 'SOLDIER: 76', ['10%'])));
+    assert.ok(r.ok, r.ok ? '' : r.reason);
+  });
+  test('CRITICAL HIT ACCURACY with no average line declines for Sombra (her page always has one)', async () => {
+    const r = await parsePersonal(bindRun('x.png', noAvgPage('CRITICAL HIT ACCURACY', 'SOMBRA', ['10%'])));
+    assert.ok(!r.ok && /always has one/.test(r.reason), r.ok ? 'read' : r.reason);
+  });
+  test('CRITICAL HIT ACCURACY with no average line declines on the ALL HEROES page', async () => {
+    const r = await parsePersonal(bindRun('x.png', noAvgPage('CRITICAL HIT ACCURACY', null, ['10%'])));
+    assert.ok(!r.ok && /ALL HEROES/.test(r.reason), r.ok ? 'read' : r.reason);
+  });
+});
+
 describe('time tiles', () => {
   test('a time tile whose average lost its minutes declines', async () => {
     const eng: OcrEngine = async (_i, jobs, colors) => (colors.length ? res([], [[200, 110, 20]]) : jobs.length === 3 ? res([[it('SOJOURN', 758, 320), it('50%', 755, 380), it('PERCENT PLAYED', 755, 424), it('10:00', 755, 476), it('PLAY TIME', 759, 510)], [it('00:00', 1433, 700), it('OBJ CONTEST TIME', 1429, 750), it('AVG PER 10 MIN: 01', 1429, 790)], []]) : jobs.length === 1 ? res([[it('SOJOURN', 758, 320), it('50%', 755, 380), it('PERCENT PLAYED', 755, 424), it('10:00', 755, 476), it('PLAY TIME', 759, 510)]]) : res(jobs.map(() => [])));
@@ -298,6 +336,14 @@ describe('reader marker, fresh objects, time limit and reader choice', () => {
     assert.equal(got, FALLBACK);
     assert.ok(calls <= 4, `helper calls after the limit: ${calls}`);
     assert.ok(logs.some(l => /time limit/.test(l)));
+  });
+  test('each helper call gets only the time that is left of the 30 s budget', async () => {
+    const seen: (number | undefined)[] = [];
+    const eng: OcrEngine = async (img, jobs, colors, g, timeoutMs) => { seen.push(timeoutMs); return summaryImage(img, jobs, colors, g); };
+    await mk({ passed: new Set(['summary']), engine: eng, budgetMs: 5000 })('x.png');
+    assert.ok(seen.length > 1);
+    assert.ok(seen.every(ms => ms != null && ms <= 5000 && ms > 0), `timeouts ${seen}`);
+    assert.ok(seen[seen.length - 1]! <= seen[0]!, 'the allowance only shrinks');
   });
   test('the default passed list holds only gated page types', async () => {
     const { OCR_PASSED_PAGES } = await import('./index');
