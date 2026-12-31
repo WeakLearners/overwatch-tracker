@@ -17,6 +17,21 @@ Screenshots of the post-match pages are read on this Mac with Apple Vision. The 
 
 The prod checkout (`~/Code/overwatch-prod`, port 3001) needs its own build after a deploy: run `tools/scoreboard-ocr/build.sh` there once. Until it exists the reader logs one line (`OCR helper not available`) and uses the plan reader, so a missing binary never breaks a read. `OCR_BIN` pins another path.
 
+## Rank page (live: in `OCR_PASSED_PAGES`)
+
+`rank.ts` reads both layouts (October: RANK PROGRESS bar with chips; December: DRIVE SCORE or FAME SCORE and an n/30 PROGRESS line). Placement pages ("PREDICTED RANK") and any page without the RANK PROGRESS line decline. This page fills `player_rank`, so a wrong value is worse than a decline:
+
+- Rank name, progress, percentile, reward line, bar change chip, points total and points tag are each read twice (whole panel and a crop of their own) and must agree. The division digit in the emblem is a third read. Modifier chips are read in four passes and a chip counts only when two saw it. Chip text that is not a known chip declines.
+- The hero SR list: labels are found in three passes, every SR number needs a label, and the SR digits are counted as near-white blobs (a glare over the number declines). The change number is read by digit shape (`rankDigitTemplates.json`) and by Vision twice; the sign comes from the colour (green gain, red loss) and is checked against the arrow shape and against the result (a gain on a lost match declines).
+- The points tag names its cause ("VICTORY: +10", "NEW MAP: +10", "PROGRESS COMPLETION: +100"). A defeat has no tag: `points_change` is then empty (the stored readings invented "-100" there; the small "100" under the total is a fixed number).
+- A DEMOTION PROTECTION banner has no change chip: `change_text` is empty (the stored readings copied the progress value there).
+
+## Teams page (built, NOT live: names are below the bar)
+
+`teams.ts` finds every row by its role icon (one icon per player row; shield = tank, three bullets = damage, plus = support), so a missed name or number cannot drop a row. The role comes from the icon shape (size rule and a bitmap match against `roleTemplates.json`, which must agree), never from the row position: stored readings that assume the 1-2-2 / 2-2-2 position pattern are wrong on open-queue boards. The table has two sizes (5v5 and 6v6, found from the header words DMG, H, MIT) and its icon column is found from the icons themselves. The six numbers are read by digit shape (nearest labelled sample, `digitTemplatesLow.json`, cut-off 150) and cross-checked with Vision. The own row is the brightest row of the top team AND its name read (four reads, two must agree) is one of the known account names; the name is then written as that account name (the match to a logged match needs it exact). Other players' names are read by Vision from a crop, de-slanted first (the game font is italic).
+
+Not live because the pooled field accuracy of the raw comparison is 98.0% on the held-out part and the other players' names are about 96% right (estimated from viewed samples). `OCR_PASSED_PAGES` does not list `teams`. Re-run `trainTeams.ts` after a game update that changes the table.
+
 ## Checks that decline
 
 A check that fails is a decline, never a guess. In particular:

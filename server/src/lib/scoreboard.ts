@@ -11,6 +11,7 @@
 //    approved 2026-10-09) but never deleted or overwritten.
 //  - Rule 1: a board whose rows equal a stored board is a copy -> 'dismissed'.
 //  - Rule 2: with zero candidates in the window, link by exact stats (one hit only).
+import { getDb } from '../db/schema';
 import { syncMatchHeroStats } from './matchHeroStats';
 import { emitTrackerWrite } from './trackerEvents';
 import fs from 'fs';
@@ -580,7 +581,7 @@ export const callVisionCli: VisionFn = makeCallVisionCli();
  *   cli           - the Claude plan reader only (`claude -p`, no API credit)
  *   api           - the Anthropic API (costs credit; Sean's rule since 2026-12-31: do not use; ignored unless SCOREBOARD_ALLOW_API=1)
  */
-const callVisionOcr: VisionFn = makeOcrReader({ fallback: callVisionCli });
+const callVisionOcr: VisionFn = makeOcrReader({ fallback: callVisionCli, accounts: () => { try { return loadAccounts(getDb()); } catch { return []; } } });
 /** The reader choice, with the three readers injectable so a test can prove which one runs. */
 export function makeReadScoreboard(readers: { api: VisionFn; cli: VisionFn; ocr: VisionFn }): VisionFn {
   return (filePath) => {
