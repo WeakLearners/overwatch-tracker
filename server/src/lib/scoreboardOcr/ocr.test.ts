@@ -339,7 +339,7 @@ describe('reader marker, fresh objects, time limit and reader choice', () => {
   });
   test('each helper call gets only the time that is left of the 30 s budget', async () => {
     const seen: (number | undefined)[] = [];
-    const eng: OcrEngine = async (img, jobs, colors, g, timeoutMs) => { seen.push(timeoutMs); return summaryImage(img, jobs, colors, g); };
+    const eng: OcrEngine = async (img, jobs, colors, g, _t, timeoutMs) => { seen.push(timeoutMs); return summaryImage(img, jobs, colors, g); };
     await mk({ passed: new Set(['summary']), engine: eng, budgetMs: 5000 })('x.png');
     assert.ok(seen.length > 1);
     assert.ok(seen.every(ms => ms != null && ms <= 5000 && ms > 0), `timeouts ${seen}`);
