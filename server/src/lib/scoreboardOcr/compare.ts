@@ -1,6 +1,6 @@
 // Field-by-field comparison of an OCR reading with a stored reading. One FieldDiff per compared field.
-import type { RawSummary } from '../scoreboardPages';
-import { rosterMap, rosterHero, parseClock, normSummary } from '../scoreboardPages';
+import type { RawSummary, RawRank } from '../scoreboardPages';
+import { rosterMap, rosterHero, parseClock, normSummary, normRank } from '../scoreboardPages';
 import { tilesToRows, parseStatValue, statUnit, normStat } from '../matchHeroStats';
 import { foldUp } from './text';
 import type { PageKind } from './index';
@@ -110,9 +110,26 @@ export function compareTeams(o: any[], s: any): FieldDiff[] {
   return out;
 }
 
+/** Rank pages are compared the way the app uses them: through normRank (what storeRank writes), plus the raw modifier chips. */
+export function compareRank(o: RawRank, s: any): FieldDiff[] {
+  const st: RawRank = s.rank;
+  const a = normRank(o), b = normRank(st);
+  const out: FieldDiff[] = [];
+  for (const k of ['rankInt', 'progressPct', 'deltaPct', 'result', 'percentile', 'cpTotal', 'cpDelta', 'rewardProgress', 'rewardTotal'] as const) out.push(d(k, a[k], b[k]));
+  const mods = (m: string[]) => m.map(foldUp).sort().join('|');
+  out.push(d('modifiers', mods(o.modifiers ?? []), mods(st.modifiers ?? [])));
+  out.push(d('hero_count', a.heroes.length, b.heroes.length));
+  for (let i = 0; i < Math.max(a.heroes.length, b.heroes.length); i++) {
+    out.push(d(`hero${i}`, a.heroes[i] ? foldUp(a.heroes[i].hero ?? a.heroes[i].rawName) : null, b.heroes[i] ? foldUp(b.heroes[i].hero ?? b.heroes[i].rawName) : null));
+    out.push(d(`hero${i}_sr`, a.heroes[i]?.sr ?? null, b.heroes[i]?.sr ?? null));
+    out.push(d(`hero${i}_delta`, a.heroes[i]?.srDelta ?? null, b.heroes[i]?.srDelta ?? null));
+  }
+  return out;
+}
+
 export const COMPARERS: Record<PageKind, (o: any, s: any) => FieldDiff[]> = {
   summary: compareSummary,
   personal: comparePersonal,
   teams: compareTeams,
-  rank: () => { throw new Error('not built'); },
+  rank: compareRank,
 };

@@ -14,14 +14,14 @@ import { COMPARERS, type FieldDiff } from './compare';
 
 export const heldOut = (key: number) => (Math.imul(key, 2654435761) >>> 0) % 10 < 3;
 
-function cachedEngine(boardId: number, dir: string): OcrEngine {
+export function cachedEngine(boardId: number, dir: string): OcrEngine {
   fs.mkdirSync(path.join(dir, 'full'), { recursive: true });
-  return async (image, jobs, colors, glyphs) => {
-    const args = JSON.stringify(glyphs?.length ? ['g2', jobs, colors, glyphs] : [jobs, colors]);
-    const f = jobs.length === 0 && colors.length === 0 && !glyphs?.length ? path.join(dir, 'full', `${boardId}.json`)
+  return async (image, jobs, colors, glyphs, tints) => {
+    const args = JSON.stringify(tints?.length ? ['t3', jobs, colors, glyphs, tints] : glyphs?.length ? ['g2', jobs, colors, glyphs] : [jobs, colors]);
+    const f = jobs.length === 0 && colors.length === 0 && !glyphs?.length && !tints?.length ? path.join(dir, 'full', `${boardId}.json`)
       : path.join(dir, `${boardId}-${crypto.createHash('sha1').update(args).digest('hex').slice(0, 12)}.json`);
     if (fs.existsSync(f)) return JSON.parse(fs.readFileSync(f, 'utf8'));
-    const r = await runOcrBinary(image, jobs, colors, glyphs);
+    const r = await runOcrBinary(image, jobs, colors, glyphs, tints);
     fs.writeFileSync(f, JSON.stringify(r));
     return r;
   };

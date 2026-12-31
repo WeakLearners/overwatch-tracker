@@ -5,10 +5,10 @@ import path from 'path';
 import type { Glyph } from './engine';
 
 export interface DigitTemplates { digits: Record<string, { bits: number[]; aspect: number }> }
-let templates: DigitTemplates | null = null;
-export function loadTemplates(): DigitTemplates {
-  if (!templates) templates = JSON.parse(fs.readFileSync(path.join(__dirname, 'digitTemplates.json'), 'utf8'));
-  return templates!;
+const templateCache: Record<string, DigitTemplates> = {};
+/** The Teams-page digit shapes (default) or, with 'rankDigitTemplates.json', the smaller green and red digits of the Rank page. */
+export function loadTemplates(file = 'digitTemplates.json'): DigitTemplates {
+  return (templateCache[file] ??= JSON.parse(fs.readFileSync(path.join(__dirname, file), 'utf8')));
 }
 
 export const isDigitBlob = (g: Glyph) => g.h >= 12 && g.w >= 3;

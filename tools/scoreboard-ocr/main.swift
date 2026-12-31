@@ -5,6 +5,8 @@
 // windows to the right, which are ignored). A --job crops that rectangle, upscales it by `scale`
 // and reads it; item boxes come back in panel pixels. Without any --job the whole panel is read once.
 // --color returns the mean RGB of a rectangle.
+// --tint x,y,w,h counts bright green pixels, bright red pixels and all pixels of a rectangle (the sign colour of a gain or a loss). A job with mode 3 keeps the near-white pixels with a cut-off that follows the brightest pixel of the crop. A job with mode 2 keeps only those green and red pixels, drawn black on white.
+// --tglyphs x,y,w,h is --glyphs for the bright green and red pixels (the hero SR change on the Rank page).
 // --glyphs x,y,w,h returns the connected near-white blobs in a rectangle (the game's digits), left to right, each with its box and an 8x12 coverage bitmap.
 // Output: one JSON object on stdout.
 import Foundation
@@ -52,7 +54,13 @@ func ocr(_ cg: CGImage) -> [VNRecognizedTextObservation] {
 
 let PAD = 24
 /// mode 1: keep only near-white pixels (the game's digits) and draw them black on white, which Vision reads best.
-func binarize(_ cg: CGImage) -> CGImage? {
+/// 1 = bright green (a gain), 2 = bright red or pink (a loss), 0 = neither.
+func tintOf(_ r: Int, _ g: Int, _ b: Int) -> Int {
+  if g >= 170 && r <= 150 && b <= 150 && g - max(r, b) >= 60 { return 1 }
+  if r >= 200 && g <= 130 && r - g >= 90 && r - b >= 40 { return 2 }
+  return 0
+}
+func binarize(_ cg: CGImage, _ mode: Double = 1) -> CGImage? {
   let w = cg.width, h = cg.height
   var buf = [UInt8](repeating: 0, count: w * h * 4)
   let ok = buf.withUnsafeMutableBytes { p -> Bool in
@@ -60,7 +68,10 @@ func binarize(_ cg: CGImage) -> CGImage? {
     ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h)); return true
   }
   if !ok { return nil }
-  for i in 0..<(w * h) { let o = i * 4; let m = min(buf[o], buf[o+1], buf[o+2]); let v: UInt8 = m >= 175 ? 0 : 255; buf[o] = v; buf[o+1] = v; buf[o+2] = v; buf[o+3] = 255 }
+  // mode 3: the cut-off follows the brightest pixel of the crop (some screenshots are dimmer: the white digits peak near 170 instead of 255).
+  var cut = 175
+  if mode == 3 { var peak = 0; for i in 0..<(w * h) { let o = i * 4; peak = max(peak, Int(min(buf[o], buf[o+1], buf[o+2]))) }; cut = max(110, peak - 45) }
+  for i in 0..<(w * h) { let o = i * 4; let m = min(buf[o], buf[o+1], buf[o+2]); var v: UInt8 = Int(m) >= cut ? 0 : 255; if mode == 2 { v = tintOf(Int(buf[o]), Int(buf[o+1]), Int(buf[o+2])) != 0 ? 0 : 255 }; buf[o] = v; buf[o+1] = v; buf[o+2] = v; buf[o+3] = 255 }
   return buf.withUnsafeMutableBytes { p -> CGImage? in
     CGContext(data: p.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?.makeImage()
   }
@@ -83,21 +94,24 @@ func crop(_ x: Double, _ y: Double, _ w: Double, _ h: Double, _ scale: Double) -
 var jobs: [[Double]] = []
 var colors: [[Double]] = []
 var glyphRects: [[Double]] = []
+var tintRects: [[Double]] = []
 var i = 1
 while i < args.count {
   if args[i] == "--job", i + 1 < args.count { var v = args[i+1].split(separator: ",").compactMap { Double($0) }; if v.count == 5 { v.append(0) }; if v.count != 6 { fail("bad rect: \(args[i+1])", 64) }; jobs.append(v); i += 2 }
   else if args[i] == "--color", i + 1 < args.count { colors.append(parse(args[i+1], 4)); i += 2 }
-  else if args[i] == "--glyphs", i + 1 < args.count { glyphRects.append(parse(args[i+1], 4)); i += 2 }
+  else if args[i] == "--glyphs", i + 1 < args.count { glyphRects.append(parse(args[i+1], 4) + [0]); i += 2 }
+  else if args[i] == "--tglyphs", i + 1 < args.count { glyphRects.append(parse(args[i+1], 4) + [1]); i += 2 }
+  else if args[i] == "--tint", i + 1 < args.count { tintRects.append(parse(args[i+1], 4)); i += 2 }
   else { fail("bad argument \(args[i])", 64) }
 }
-if jobs.isEmpty && colors.isEmpty && glyphRects.isEmpty { jobs.append([0, 0, Double(panelW), Double(panelH), 1, 0]) }
+if jobs.isEmpty && colors.isEmpty && glyphRects.isEmpty && tintRects.isEmpty { jobs.append([0, 0, Double(panelW), Double(panelH), 1, 0]) }
 
 var outJobs: [[String: Any]] = []
 for j in jobs {
   var items: [[String: Any]] = []
   let pad = j[4] == 1 ? 0.0 : Double(PAD)
   if var cg = crop(j[0], j[1], j[2], j[3], j[4]) {
-    if j[5] == 1, let b = binarize(cg) { cg = b }
+    if j[5] >= 1, let b = binarize(cg, j[5]) { cg = b }
     let cw = Double(cg.width), ch = Double(cg.height)
     for o in ocr(cg) {
       guard let c = o.topCandidates(1).first else { continue }
@@ -127,7 +141,7 @@ for g in glyphRects {
   var comps: [[String: Any]] = []
   if gw > 0 && gh > 0 {
     var mask = [Bool](repeating: false, count: gw * gh)
-    for y in 0..<gh { for x in 0..<gw { let o = ((y0 + y) * W + (x0 + x)) * 4; mask[y * gw + x] = min(pix[o], pix[o+1], pix[o+2]) >= 175 } }
+    for y in 0..<gh { for x in 0..<gw { let o = ((y0 + y) * W + (x0 + x)) * 4; mask[y * gw + x] = g[4] == 1 ? tintOf(Int(pix[o]), Int(pix[o+1]), Int(pix[o+2])) != 0 : min(pix[o], pix[o+1], pix[o+2]) >= 175 } }
     var seen = [Bool](repeating: false, count: gw * gh)
     for sy in 0..<gh { for sx in 0..<gw {
       let si = sy * gw + sx
@@ -164,5 +178,15 @@ for g in glyphRects {
   }
   outGlyphs.append(comps)
 }
-let result: [String: Any] = ["w": W, "h": H, "panel": ["x": 0, "y": top, "w": panelW, "h": panelH], "jobs": outJobs, "colors": outColors, "glyphs": outGlyphs]
+var outTints: [[Int]] = []
+for c in tintRects {
+  var green = 0, red = 0, n = 0
+  let x0 = max(0, Int(c[0])), y0 = max(0, Int(c[1]) + top)
+  let x1 = min(W, x0 + Int(c[2])), y1 = min(H, y0 + Int(c[3]))
+  if x0 < x1 && y0 < y1 {
+    for y in y0..<y1 { for x in x0..<x1 { let o = (y * W + x) * 4; let t = tintOf(Int(pix[o]), Int(pix[o+1]), Int(pix[o+2])); if t == 1 { green += 1 } else if t == 2 { red += 1 }; n += 1 } }
+  }
+  outTints.append([green, red, n])
+}
+let result: [String: Any] = ["tints": outTints, "w": W, "h": H, "panel": ["x": 0, "y": top, "w": panelW, "h": panelH], "jobs": outJobs, "colors": outColors, "glyphs": outGlyphs]
 print(String(data: try! JSONSerialization.data(withJSONObject: result), encoding: .utf8)!)
