@@ -53,6 +53,8 @@ export interface ParsedRow {
 export interface ParsedScoreboard {
   is_scoreboard: boolean; rows: ParsedRow[];
   page_type?: PageType; summary?: RawSummary; personal?: RawPersonal; rank?: RawRank;
+  /** Set to "ocr" by the OCR reader. Claude readings carry no marker. Nothing reads it except the re-read script. */
+  reader?: 'ocr';
 }
 
 export interface MatchCandidate { id: number; created_at: string; account: string | null; role: string; hasScoreboard: boolean }
@@ -579,13 +581,17 @@ export const callVisionCli: VisionFn = makeCallVisionCli();
  *   api           - the Anthropic API (costs credit; Sean's rule since 2026-12-31: do not use; ignored unless SCOREBOARD_ALLOW_API=1)
  */
 const callVisionOcr: VisionFn = makeOcrReader({ fallback: callVisionCli });
-export const readScoreboard: VisionFn = (filePath) => {
-  const mode = (process.env.SCOREBOARD_READER || 'ocr').toLowerCase();
-  // The paid API stays off unless someone sets SCOREBOARD_ALLOW_API=1 as well (rule of 2026-12-31: no API credits).
-  if (mode === 'api' && process.env.SCOREBOARD_ALLOW_API === '1') return callVision(filePath);
-  if (mode === 'cli') return callVisionCli(filePath);
-  return callVisionOcr(filePath);
-};
+/** The reader choice, with the three readers injectable so a test can prove which one runs. */
+export function makeReadScoreboard(readers: { api: VisionFn; cli: VisionFn; ocr: VisionFn }): VisionFn {
+  return (filePath) => {
+    const mode = (process.env.SCOREBOARD_READER || 'ocr').toLowerCase();
+    // The paid API stays off unless someone sets SCOREBOARD_ALLOW_API=1 as well (rule of 2026-12-31: no API credits).
+    if (mode === 'api' && process.env.SCOREBOARD_ALLOW_API === '1') return readers.api(filePath);
+    if (mode === 'cli') return readers.cli(filePath);
+    return readers.ocr(filePath);
+  };
+}
+export const readScoreboard: VisionFn = makeReadScoreboard({ api: callVision, cli: callVisionCli, ocr: callVisionOcr });
 
 // ------------------------------------------------------------ file pipeline
 

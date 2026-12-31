@@ -6,22 +6,32 @@ import { bindRun, ocrAvailable, runOcrBinary, type OcrEngine } from './engine';
 import { detectPage } from './detect';
 import { PAGE_READERS, OCR_PASSED_PAGES, type PageKind } from './index';
 
-const EMPTY = {
+/** A new set of empty page objects for every call: no two readings share an array or an object. */
+const empty = () => ({
   rows: [] as ParsedScoreboard['rows'],
   summary: { map: '', result: '', score_us: 0, score_them: 0, game_mode: '', date_text: '', game_length: '', heroes: [], elims: 0, assists: 0, deaths: 0 },
   personal: { hero: '', tiles: [] },
   rank: { result: '', rank_text: '', progress_text: '', change_text: '', percentile_text: '', modifiers: [], points_total: '', points_change: '', reward_progress: '', heroes: [] },
-};
+});
 
-/** The full object the Claude schema returns, so stored raw_json looks the same whichever reader ran. */
+/**
+ * The full object the Claude schema returns, so stored raw_json looks the same whichever reader ran, plus `reader: "ocr"`.
+ * The marker lets Engineering find every row the OCR reader wrote (docs/scoreboard-ocr.md, "Go live and rewind").
+ */
 export function toParsed(page: PageKind, value: any): ParsedScoreboard {
-  const base: any = { is_scoreboard: true, page_type: page, rows: EMPTY.rows, summary: EMPTY.summary, personal: EMPTY.personal, rank: EMPTY.rank };
+  const e = empty();
+  const base: any = { is_scoreboard: true, page_type: page, rows: e.rows, summary: e.summary, personal: e.personal, rank: e.rank, reader: 'ocr' };
   if (page === 'teams') base.rows = value;
   else base[page] = value;
   return base as ParsedScoreboard;
 }
 
+/** Total time for one image. Every helper call is checked against it, so a hung helper cannot hold the watcher for minutes. */
+export const OCR_IMAGE_BUDGET_MS = 30_000;
+
 export interface OcrReaderDeps {
+  /** Test hook: the time budget of one image. */
+  budgetMs?: number;
   fallback: VisionFn;
   engine?: OcrEngine;
   passed?: ReadonlySet<PageKind>;
@@ -41,7 +51,9 @@ export function makeOcrReader(deps: OcrReaderDeps): VisionFn {
       if (!warnedMissing) { warnedMissing = true; log('[scoreboard] OCR helper not available (build it with tools/scoreboard-ocr/build.sh); reading with the Claude plan reader'); }
       return deps.fallback(filePath);
     }
-    const run = bindRun(filePath, engine);
+    const t0 = Date.now(), budget = deps.budgetMs ?? OCR_IMAGE_BUDGET_MS;
+    const timed: OcrEngine = (...a) => Date.now() - t0 > budget ? Promise.reject(new Error(`time limit of ${Math.round(budget / 1000)} s for one image`)) : engine(...a);
+    const run = bindRun(filePath, timed);
     try {
       const first = await run();
       const page = await detectPage(run, first);

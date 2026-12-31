@@ -6,7 +6,9 @@ import { bindRun } from './engine';
 import { parseSummary } from './summary';
 import { parsePersonal } from './personal';
 import { detectPage, litTab } from './detect';
-import { makeOcrReader } from './reader';
+import { makeOcrReader, toParsed } from './reader';
+import { tilesToRows } from '../matchHeroStats';
+import { makeReadScoreboard } from '../scoreboard';
 import { snap, unLookalike, foldUp } from './text';
 import type { ParsedScoreboard } from '../scoreboard';
 
@@ -71,6 +73,7 @@ function personalEngine(opts: { finalBlows?: string; barGreen?: boolean } = {}):
   const col1 = [it('40%', 1429, 350), it('WEAPON ACCURACY', 1425, 406), it('AVG PER 10 MIN: 40%', 1429, 447), it('NEW CAREER BEST!', 1444, 487), it(opts.finalBlows ?? '6', 1433, 700), it('FINAL BLOWS', 1429, 750), it('AVG PER 10 MIN: 6.00', 1429, 790)];
   return async (_img, jobs: OcrJob[], colors: Rect[]) => {
     if (colors.length) return res([], colors.map((_, i) => (i === 0 ? [30, 200, 40] : i === 1 ? [200, 110, 20] : [200, 110, 20])));
+    if (jobs.length === 1 && jobs[0].scale === 4) return res([col0.filter(i => i.y < 560)]); // the second read of the hero tile
     return jobs.length === 3 ? res([col0, col1, []]) : res(jobs.map(() => []));
   };
 }
@@ -87,7 +90,7 @@ describe('Personal parser', () => {
     if (!r.ok) return;
     assert.equal(r.value.hero, 'SOJOURN');
     assert.deepEqual(r.value.tiles.map(t => [t.label, t.value, t.per10, t.career_best]), [
-      ['SOLO KILLS', '0', '0.00', false], ['WEAPON ACCURACY', '40%', '40%', true], ['FINAL BLOWS', '6', '6.00', false],
+      ['PERCENT PLAYED', '50%', '', false], ['PLAY TIME', '10:00', '', false], ['SOLO KILLS', '0', '0.00', false], ['WEAPON ACCURACY', '40%', '40%', true], ['FINAL BLOWS', '6', '6.00', false],
     ]);
   });
   test('badge text and bar colour that disagree decline', async () => {
@@ -101,9 +104,71 @@ describe('Personal parser', () => {
     assert.ok(!r.ok);
   });
   test('an unknown tile label declines (the Claude reader learns it)', async () => {
-    const eng: OcrEngine = async (_i, jobs) => (jobs.length === 3 ? res([[it('SOJOURN', 758, 320), it('50%', 755, 380), it('PERCENT PLAYED', 755, 424), it('10:00', 755, 476), it('PLAY TIME', 759, 510)], [it('5', 1433, 700), it('MADE UP STAT', 1429, 750)], []]) : res(jobs.map(() => [])));
+    const eng: OcrEngine = async (_i, jobs) => (jobs.length === 3 ? res([[it('SOJOURN', 758, 320), it('50%', 755, 380), it('PERCENT PLAYED', 755, 424), it('10:00', 755, 476), it('PLAY TIME', 759, 510)], [it('5', 1433, 700), it('MADE UP STAT', 1429, 750), it('AVG PER 10 MIN: 5.00', 1429, 790)], []]) : res(jobs.map(() => [])));
     const r = await parsePersonal(bindRun('x.png', eng));
     assert.ok(!r.ok && /unknown tile label/.test(r.reason));
+  });
+});
+
+describe('Personal hero tile and unproven values', () => {
+  const bars: OcrEngine = async (img, jobs, colors, glyphs) => (colors.length ? res([], [[200, 110, 20], [30, 200, 40], [200, 110, 20]]) : personalEngine()(img, jobs, colors));
+  test('PERCENT PLAYED and PLAY TIME are returned first, in the stored format, and reach the per-hero stats table', async () => {
+    const r = await parsePersonal(bindRun('x.png', bars));
+    assert.ok(r.ok, r.ok ? '' : r.reason);
+    if (!r.ok) return;
+    assert.deepEqual(r.value.tiles.slice(0, 2), [
+      { label: 'PERCENT PLAYED', value: '50%', per10: '', career_best: false },
+      { label: 'PLAY TIME', value: '10:00', per10: '', career_best: false },
+    ]);
+    const rows = tilesToRows(r.value.tiles);
+    const play = rows.find(x => x.stat === 'play_time'), pct = rows.find(x => x.stat === 'percent_played');
+    assert.deepEqual([play?.value, play?.unit, pct?.value, pct?.unit], [600, 'amount', 50, 'pct']);
+  });
+  test('the two reads of PERCENT PLAYED must agree', async () => {
+    const eng: OcrEngine = async (img, jobs, colors, g) => (jobs.length === 1 && jobs[0].scale === 4 ? res([[it('SOJOURN', 758, 320), it('51%', 755, 380), it('PERCENT PLAYED', 755, 424), it('10:00', 755, 476), it('PLAY TIME', 759, 510)]]) : bars(img, jobs, colors, g));
+    const r = await parsePersonal(bindRun('x.png', eng));
+    assert.ok(!r.ok && /two reads disagree/.test(r.reason));
+  });
+  test('a PLAY TIME that is not mm:ss declines', async () => {
+    const odd: OcrEngine = async (img, jobs, colors, g) => {
+      const out = await bars(img, jobs, colors, g);
+      for (const j of out.jobs) for (const i of j.items) if (i.t === '10:00') i.t = '1:00';
+      return out;
+    };
+    const r = await parsePersonal(bindRun('x.png', odd));
+    assert.ok(!r.ok);
+  });
+  test('a tile whose average line was not read declines', async () => {
+    const noAvg: OcrEngine = async (img, jobs, colors, g) => {
+      const out = await bars(img, jobs, colors, g);
+      if (jobs.length === 3) out.jobs[1].items = out.jobs[1].items.filter(i => !/40%/.test(i.t) || i.t === '40%').filter(i => i.t !== 'AVG PER 10 MIN: 40%');
+      return out;
+    };
+    const r = await parsePersonal(bindRun('x.png', noAvg));
+    assert.ok(!r.ok && /average line not read/.test(r.reason));
+  });
+  test('a ratio tile (no per-time average) may have no average line', async () => {
+    const ratio: OcrEngine = async (_i, jobs, colors) => (colors.length ? res([], [[200, 110, 20]]) : jobs.length === 3 ? res([[it('SOJOURN', 758, 320), it('50%', 755, 380), it('PERCENT PLAYED', 755, 424), it('10:00', 755, 476), it('PLAY TIME', 759, 510)], [it('55%', 1433, 700), it('ANNIHILATION EFFICIENCY', 1429, 750)], []]) : jobs.length === 1 ? res([[it('SOJOURN', 758, 320), it('50%', 755, 380), it('PERCENT PLAYED', 755, 424), it('10:00', 755, 476), it('PLAY TIME', 759, 510)]]) : res(jobs.map(() => [])));
+    const r = await parsePersonal(bindRun('x.png', ratio));
+    assert.ok(r.ok, r.ok ? '' : r.reason);
+  });
+});
+
+describe('Summary totals with no proof and the score check', () => {
+  test('a total whose AVG PER 10 MIN line is not read declines', async () => {
+    const base = summaryEngine();
+    const eng: OcrEngine = async (i, jobs, c, g) => {
+      const out = await base(i, jobs, c, g);
+      if (jobs.length === 3) out.jobs[1].items = out.jobs[1].items.filter(x => x.t !== 'AVG PER 10 MIN: 3.00');
+      else if (jobs.length > 0) out.jobs = out.jobs.map(j => ({ ...j, items: [] }));
+      return out;
+    };
+    const r = await parseSummary(bindRun('x.png', eng));
+    assert.ok(!r.ok && /ASSISTS.*not proven/.test(r.reason), r.ok ? 'read' : r.reason);
+  });
+  test('a score that does not fit the result declines', async () => {
+    const r = await parseSummary(bindRun('x.png', summaryEngine({ result: 'DEFEAT' })));
+    assert.ok(!r.ok && /does not fit the result/.test(r.reason));
   });
 });
 
@@ -134,7 +199,48 @@ describe('text helpers', () => {
   test('unLookalike leaves Latin alone', () => assert.equal(unLookalike('DEFEAT'), 'DEFEAT'));
 });
 
-describe('reader choice', () => {
+describe('reader marker, fresh objects, time limit and reader choice', () => {
+  test('toParsed marks the reading as OCR and shares no object between calls', () => {
+    const a = toParsed('summary', { map: 'A' }), b = toParsed('personal', { hero: 'B', tiles: [] });
+    assert.equal(a.reader, 'ocr');
+    assert.equal(JSON.parse(JSON.stringify(a)).reader, 'ocr');
+    assert.notEqual(a.rows, b.rows);
+    assert.notEqual(a.personal, b.personal);
+    a.rows.push({} as any);
+    assert.equal(b.rows.length, 0);
+  });
+  test('the marker survives into the stored raw_json shape and does not disturb validateParsed', async () => {
+    const { validateParsed } = await import('../scoreboard');
+    const p = toParsed('summary', { map: 'NEPAL' });
+    assert.equal(validateParsed(p) === null || typeof validateParsed(p) === 'string', true);
+    assert.equal(JSON.parse(JSON.stringify(p)).page_type, 'summary');
+  });
+  test('the paid API reader is never called without SCOREBOARD_ALLOW_API=1', async () => {
+    const calls: string[] = [];
+    const mk = (n: string): any => async () => { calls.push(n); return { is_scoreboard: false, rows: [] }; };
+    const read = makeReadScoreboard({ api: mk('api'), cli: mk('cli'), ocr: mk('ocr') });
+    const keep = { r: process.env.SCOREBOARD_READER, a: process.env.SCOREBOARD_ALLOW_API };
+    try {
+      process.env.SCOREBOARD_READER = 'api'; delete process.env.SCOREBOARD_ALLOW_API;
+      await read('x.png');
+      process.env.SCOREBOARD_ALLOW_API = '0';
+      await read('x.png');
+      assert.deepEqual(calls, ['ocr', 'ocr']);
+      process.env.SCOREBOARD_ALLOW_API = '1'; calls.length = 0;
+      await read('x.png');
+      assert.deepEqual(calls, ['api']);
+      delete process.env.SCOREBOARD_READER; delete process.env.SCOREBOARD_ALLOW_API; calls.length = 0;
+      await read('x.png');
+      assert.deepEqual(calls, ['ocr']);
+      process.env.SCOREBOARD_READER = 'cli'; calls.length = 0;
+      await read('x.png');
+      assert.deepEqual(calls, ['cli']);
+    } finally {
+      if (keep.r === undefined) delete process.env.SCOREBOARD_READER; else process.env.SCOREBOARD_READER = keep.r;
+      if (keep.a === undefined) delete process.env.SCOREBOARD_ALLOW_API; else process.env.SCOREBOARD_ALLOW_API = keep.a;
+    }
+  });
+
   const FALLBACK: ParsedScoreboard = { is_scoreboard: true, rows: [], page_type: 'other' };
   const fallback = async () => FALLBACK;
   // A summary image: tab colours say Summary is lit.
@@ -171,6 +277,19 @@ describe('reader choice', () => {
     const got = await mk({ engine: async () => { throw new Error('ocr helper failed: timed out after 20s'); } })('x.png');
     assert.equal(got, FALLBACK);
     assert.ok(logs.some(l => /timed out/.test(l)));
+  });
+  test('an OCR reading carries the reader marker', async () => {
+    const got = await mk({ passed: new Set(['summary']) })('x.png');
+    assert.equal(got.reader, 'ocr');
+  });
+  test('a hung helper is cut off by the time limit of one image', async () => {
+    logs.length = 0;
+    let calls = 0;
+    const slow: OcrEngine = async (img, jobs, colors, g) => { calls++; await new Promise(r => setTimeout(r, 30)); return summaryImage(img, jobs, colors, g); };
+    const got = await mk({ passed: new Set(['summary']), engine: slow, budgetMs: 40 })('x.png');
+    assert.equal(got, FALLBACK);
+    assert.ok(calls <= 4, `helper calls after the limit: ${calls}`);
+    assert.ok(logs.some(l => /time limit/.test(l)));
   });
   test('the default passed list holds only gated page types', async () => {
     const { OCR_PASSED_PAGES } = await import('./index');

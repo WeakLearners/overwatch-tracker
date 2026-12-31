@@ -10,6 +10,12 @@ const COL0 = 528, COL_PITCH = 648;
 const HEROES = () => Object.values(HEROES_BY_ROLE).flat();
 /** Tiles whose average is not value x 600 / play time (a ratio stat, or a value shown rounded from a fraction). */
 const NOT_PER_TIME = new Set(['TRANSCENDENCE EFFICIENCY', 'ANNIHILATION EFFICIENCY', 'HEALING AMPLIFIED']);
+/**
+ * Percent tiles the game draws WITHOUT an AVG PER 10 MIN line (seen on the images: AIRTIME PERCENTAGE and DIRECT HIT ACCURACY on Pharah, the
+ * helix rocket, binding chain and sleep dart accuracies; CRITICAL HIT ACCURACY has the line for some heroes only). No average can prove such a
+ * value, so it is read twice (two scales) and must be a percent between 0 and 100. Every other tile with no average line declines.
+ */
+const NO_AVG_BY_DESIGN = new Set(['AIRTIME PERCENTAGE', 'DIRECT HIT ACCURACY', 'HELIX ROCKET ACCURACY', 'BINDING CHAIN ACCURACY', 'SLEEP DART ACCURACY', 'CRITICAL HIT ACCURACY']);
 const FLOAT_LABEL = /DAMAGE|HEALING|MITIGATED|AMPLIFIED|PROVIDED|PREVENTED|CAPPED|GRANTED|UPTIME|SELF HEAL/;
 const NUM = /^\d[\d,]*(?:\.\d+)?%?$/;
 const CLOCK = /^\d{1,2}:\d{2}$/;
@@ -38,11 +44,20 @@ function withNumber(key: string, value: string): string {
   return key.split(' ').map(w => (SING.has(w) && !one ? PLUR[w] : w)).join(' ');
 }
 
+/** PERCENT PLAYED ("94%") and PLAY TIME ("03:32"): the two values above the label lines of the hero tile, in the stored format. */
+function heroValues(items: OcrItem[]): { percent: string | null; clock: string | null } {
+  const t = items.map(i => cleanNumber(i.t));
+  return { percent: t.filter(x => PERCENT.test(x)).pop() ?? null, clock: t.filter(x => CLOCK.test(x)).pop() ?? null };
+}
+const PERCENT = /^(100|[1-9]?\d)%$/;
+const CLOCK_STRICT = /^\d{2}:[0-5]\d$/;
+
 export async function parsePersonal(run: OcrRun): Promise<Parsed<RawPersonal>> {
   const cols = [0, 1, 2].map(k => ({ x: COL0 + COL_PITCH * k + 90, y: 235, w: 560, h: 1060, scale: 2 }));
   const res = await run(cols);
   const drafts: Draft[] = [];
   let heroName: string | null = null, hasHeroTile = false, heroTime: number | null = null;
+  let heroClock: string | null = null, heroPercent: string | null = null;
 
   for (let k = 0; k < 3; k++) {
     let items = [...res.jobs[k].items].sort((a, b) => cy(a) - cy(b));
@@ -52,8 +67,9 @@ export async function parsePersonal(run: OcrRun): Promise<Parsed<RawPersonal>> {
       if (pp >= 0 && pt >= 0) {
         hasHeroTile = true;
         heroName = items.find(i => /[A-Z]{3}/.test(foldUp(i.t)) && foldUp(i.t) !== 'PERCENT PLAYED')?.t.trim() ?? null;
-        const clock = items.slice(0, pt).map(i => cleanNumber(i.t)).filter(t => CLOCK.test(t)).pop();
-        if (clock) { const [m, s] = clock.split(':').map(Number); heroTime = m * 60 + s; }
+        const hv = heroValues(items.slice(0, pt));
+        heroClock = hv.clock; heroPercent = hv.percent;
+        if (heroClock) { const [m, s] = heroClock.split(':').map(Number); heroTime = m * 60 + s; }
         items = items.slice(pt + 1);
       }
     }
@@ -118,6 +134,8 @@ export async function parsePersonal(run: OcrRun): Promise<Parsed<RawPersonal>> {
   const tiles: Tile[] = [];
   for (const d of drafts) {
     if (d.value == null) return decline(`${d.label}: value not read`);
+    // Every tile except the ratio tiles has an average line, and that line is what proves the value. No average read: the plan reader reads the page.
+    if (d.per10 == null && !NOT_PER_TIME.has(foldUp(d.label)) && !NO_AVG_BY_DESIGN.has(foldUp(d.label))) return decline(`${d.label}: average line not read`);
     tiles.push({ label: d.label, value: d.value, per10: d.per10 ?? '', career_best: d.career_best, x: d.x, y: d.y, col: d.col });
   }
   if (!tiles.length && !hasHeroTile) return decline('no tiles read');
@@ -144,7 +162,26 @@ export async function parsePersonal(run: OcrRun): Promise<Parsed<RawPersonal>> {
     }
     if (!h) return decline(`hero name not in the roster: "${heroName}"`);
     hero = h.toUpperCase();
+    // PLAY TIME and PERCENT PLAYED have no average line. Both must be read twice (this pass and a larger crop of the hero tile) with the same result,
+    // in a strict format (PERCENT 0 to 100, PLAY TIME mm:ss up to 99:59, at least 1 s).
+    const r3 = await run([{ x: COL0 + 90, y: 235, w: 560, h: 330, scale: 4 }]);
+    const again = heroValues([...r3.jobs[0].items].sort((a, b) => cy(a) - cy(b)).filter(i => !/PERCENT PLAYED|PLAY TIME/.test(foldUp(i.t))));
+    if (!heroPercent || !heroClock || !CLOCK_STRICT.test(heroClock) || !heroTime || heroTime < 1) return decline('hero PERCENT PLAYED or PLAY TIME not read in the strict format');
+    if (again.percent !== heroPercent || again.clock !== heroClock) return decline('hero PERCENT PLAYED or PLAY TIME: the two reads disagree');
   }
+
+  // A tile with no average line by design is proven by a second read of its value (a larger crop) and a 0 to 100 percent range.
+  const noAvg = stat.filter(t => !t.per10 && NO_AVG_BY_DESIGN.has(foldUp(t.label.replace(/^(.*)$/, '$1'))));
+  if (noAvg.length) {
+    const r4 = await run(noAvg.map(t => ({ x: t.x - 25, y: t.y - 105, w: 480, h: 150, scale: 5 })));
+    for (let i = 0; i < noAvg.length; i++) {
+      const t = noAvg[i];
+      const vals = r4.jobs[i].items.map(it => cleanNumber(it.t)).filter(n => /^(100|[1-9]?\d)%$/.test(n));
+      if (!/^(100|[1-9]?\d)%$/.test(t.value) || vals.length !== 1 || vals[0] !== t.value) return decline(`${t.label}: no average line and the two reads of the value do not agree`);
+    }
+  }
+
+  // PLAY TIME is also checked against the count tiles: every value x 600 / average must allow it (consistent() below starts from heroTime).
 
   // value vs average: for a count tile, average = value x 600 / play time. Every count tile of one page
   // shares one play time, so the intervals they allow must overlap (and hold the hero time when it is shown).
@@ -186,5 +223,8 @@ export async function parsePersonal(run: OcrRun): Promise<Parsed<RawPersonal>> {
       if (green !== stat[i].career_best) return decline(`${stat[i].label}: career best badge and bar colour disagree`);
     }
   }
-  return ok({ hero, tiles: stat.map(({ label, value, per10, career_best }) => ({ label, value, per10, career_best })) });
+  const out = stat.map(({ label, value, per10, career_best }) => ({ label, value, per10, career_best }));
+  // The hero tile comes first, as the stored readings have it: PERCENT PLAYED, then PLAY TIME, in the stored format.
+  if (hasHeroTile) out.unshift({ label: 'PERCENT PLAYED', value: heroPercent!, per10: '', career_best: false }, { label: 'PLAY TIME', value: heroClock!, per10: '', career_best: false });
+  return ok({ hero, tiles: out });
 }

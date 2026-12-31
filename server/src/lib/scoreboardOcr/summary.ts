@@ -130,13 +130,18 @@ export async function parseSummary(run: OcrRun): Promise<Parsed<RawSummary>> {
       if (dv == null && ints.length === 1) { totals.push(ints[0]); continue; }
       return decline(`${LABELS[k]} ${dv} does not fit AVG PER 10 MIN ${av} (hero time ${sumS}s)`);
     }
-    if (dv == null) return decline(`${LABELS[k]} not read`);
-    totals.push(dv);
+    // No AVG PER 10 MIN line read, or no hero time to check it with: nothing proves the total, so the plan reader reads the page.
+    return decline(`${LABELS[k]}: AVG PER 10 MIN line not read, total not proven`);
   }
   const [elims, assists, deaths] = totals;
 
+  // the score and the result word must agree (a victory has more points for us)
+  const su = Number(toDigits(sc.m[1])), st = Number(toDigits(sc.m[2]));
+  const scoreSays = su > st ? 'VICTORY' : su < st ? 'DEFEAT' : 'DRAW';
+  if (scoreSays !== resItem.w) return decline(`score ${su}-${st} does not fit the result ${resItem.w}`);
+
   return ok({
-    map: map.toUpperCase(), result: resItem.w.toLowerCase(), score_us: Number(toDigits(sc.m[1])), score_them: Number(toDigits(sc.m[2])),
+    map: map.toUpperCase(), result: resItem.w.toLowerCase(), score_us: su, score_them: st,
     game_mode: mode, date_text, game_length: gl.m[1], heroes, elims, assists, deaths,
   });
 }

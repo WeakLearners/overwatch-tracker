@@ -21,7 +21,7 @@ export interface OcrResult {
 export type OcrRun = (jobs?: OcrJob[], colors?: Rect[], glyphs?: Rect[]) => Promise<OcrResult>;
 export type OcrEngine = (image: string, jobs: OcrJob[], colors: Rect[], glyphs?: Rect[]) => Promise<OcrResult>;
 
-export const OCR_TIMEOUT_MS = 20_000;
+export const OCR_TIMEOUT_MS = 15_000;
 const HERE = __dirname;
 
 /** Where the built helper is. OCR_BIN pins it; else tools/scoreboard-ocr/bin in the repo that holds this file. */
