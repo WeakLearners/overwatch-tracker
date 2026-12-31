@@ -6,7 +6,8 @@ import { parseTeams } from './teams';
 import { parseRank } from './rank';
 
 export type PageKind = 'summary' | 'personal' | 'teams' | 'rank';
-export const PAGE_READERS: Record<PageKind, (run: OcrRun) => Promise<Parsed<any>>> = {
+/** `ctx.accounts`: the player's known account names (the Teams parser needs them to name its own row). */
+export const PAGE_READERS: Record<PageKind, (run: OcrRun, ctx?: { accounts?: string[] }) => Promise<Parsed<any>>> = {
   summary: parseSummary,
   personal: parsePersonal,
   teams: parseTeams,

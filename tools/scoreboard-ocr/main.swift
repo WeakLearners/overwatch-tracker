@@ -6,6 +6,7 @@
 // and reads it; item boxes come back in panel pixels. Without any --job the whole panel is read once.
 // --color returns the mean RGB of a rectangle.
 // --tint x,y,w,h counts bright green pixels, bright red pixels and all pixels of a rectangle (the sign colour of a gain or a loss). A job with mode 3 keeps the near-white pixels with a cut-off that follows the brightest pixel of the crop. A job with mode 2 keeps only those green and red pixels, drawn black on white.
+// --lglyphs x,y,w,h[,cut] is --glyphs with the cut-off at `cut` (default 125) instead of 175 (the dim zeros of the Teams page reach only about 180 in their thinnest strokes).
 // --tglyphs x,y,w,h is --glyphs for the bright green and red pixels (the hero SR change on the Rank page).
 // --glyphs x,y,w,h returns the connected near-white blobs in a rectangle (the game's digits), left to right, each with its box and an 8x12 coverage bitmap.
 // Output: one JSON object on stdout.
@@ -77,6 +78,17 @@ func binarize(_ cg: CGImage, _ mode: Double = 1) -> CGImage? {
   }
 }
 
+func deslant(_ cg: CGImage, _ k: Double) -> CGImage? {
+  let w = cg.width, h = cg.height
+  let ow = w + Int(k * Double(h)) + 1
+  guard let ctx = CGContext(data: nil, width: ow, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+  ctx.setFillColor(CGColor(red: 0.1, green: 0.1, blue: 0.1, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: ow, height: h))
+  ctx.interpolationQuality = .high
+  ctx.concatenate(CGAffineTransform(a: 1, b: 0, c: CGFloat(-k), d: 1, tx: CGFloat(k * Double(h)), ty: 0))
+  ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+  return ctx.makeImage()
+}
+
 func crop(_ x: Double, _ y: Double, _ w: Double, _ h: Double, _ scale: Double) -> CGImage? {
   let rx = max(0, Int(x)), ry = max(0, Int(y) + top)
   let rw = min(Int(w), W - rx), rh = min(Int(h), H - ry)
@@ -99,8 +111,9 @@ var i = 1
 while i < args.count {
   if args[i] == "--job", i + 1 < args.count { var v = args[i+1].split(separator: ",").compactMap { Double($0) }; if v.count == 5 { v.append(0) }; if v.count != 6 { fail("bad rect: \(args[i+1])", 64) }; jobs.append(v); i += 2 }
   else if args[i] == "--color", i + 1 < args.count { colors.append(parse(args[i+1], 4)); i += 2 }
-  else if args[i] == "--glyphs", i + 1 < args.count { glyphRects.append(parse(args[i+1], 4) + [0]); i += 2 }
-  else if args[i] == "--tglyphs", i + 1 < args.count { glyphRects.append(parse(args[i+1], 4) + [1]); i += 2 }
+  else if args[i] == "--glyphs", i + 1 < args.count { glyphRects.append(parse(args[i+1], 4) + [0, 175]); i += 2 }
+  else if args[i] == "--tglyphs", i + 1 < args.count { glyphRects.append(parse(args[i+1], 4) + [1, 175]); i += 2 }
+  else if args[i] == "--lglyphs", i + 1 < args.count { var v = args[i+1].split(separator: ",").compactMap { Double($0) }; if v.count == 4 { v.append(125) }; if v.count != 5 { fail("bad rect: \(args[i+1])", 64) }; glyphRects.append([v[0], v[1], v[2], v[3], 2, v[4]]); i += 2 }
   else if args[i] == "--tint", i + 1 < args.count { tintRects.append(parse(args[i+1], 4)); i += 2 }
   else { fail("bad argument \(args[i])", 64) }
 }
@@ -111,7 +124,9 @@ for j in jobs {
   var items: [[String: Any]] = []
   let pad = j[4] == 1 ? 0.0 : Double(PAD)
   if var cg = crop(j[0], j[1], j[2], j[3], j[4]) {
-    if j[5] >= 1, let b = binarize(cg, j[5]) { cg = b }
+    if j[5] >= 1 && j[5] <= 3, let b = binarize(cg, j[5]) { cg = b }
+    // mode 5, 6, 7: de-slant the italic game font before reading (shear 0.15, 0.20, 0.25 to the left at the top)
+    if j[5] >= 5 && j[5] <= 7, let b = deslant(cg, [0.15, 0.20, 0.25][Int(j[5]) - 5]) { cg = b }
     let cw = Double(cg.width), ch = Double(cg.height)
     for o in ocr(cg) {
       guard let c = o.topCandidates(1).first else { continue }
@@ -141,7 +156,7 @@ for g in glyphRects {
   var comps: [[String: Any]] = []
   if gw > 0 && gh > 0 {
     var mask = [Bool](repeating: false, count: gw * gh)
-    for y in 0..<gh { for x in 0..<gw { let o = ((y0 + y) * W + (x0 + x)) * 4; mask[y * gw + x] = g[4] == 1 ? tintOf(Int(pix[o]), Int(pix[o+1]), Int(pix[o+2])) != 0 : min(pix[o], pix[o+1], pix[o+2]) >= 175 } }
+    for y in 0..<gh { for x in 0..<gw { let o = ((y0 + y) * W + (x0 + x)) * 4; mask[y * gw + x] = g[4] == 1 ? tintOf(Int(pix[o]), Int(pix[o+1]), Int(pix[o+2])) != 0 : Int(min(pix[o], pix[o+1], pix[o+2])) >= (g[4] == 2 ? Int(g[5]) : 175) } }
     var seen = [Bool](repeating: false, count: gw * gh)
     for sy in 0..<gh { for sx in 0..<gw {
       let si = sy * gw + sx
@@ -160,19 +175,36 @@ for g in glyphRects {
           if mask[ni] && !seen[ni] { seen[ni] = true; stack.append(ni) }
         }
       }
-      let bw = maxx - minx + 1, bh = maxy - miny + 1
-      if bw < 2 || bh < 4 || pts.count < 8 { continue }
-      // 8x12 coverage bitmap of the blob inside its own box: each cell averages the source pixels it covers (at least one).
-      var inBlob = Set<Int>(); for p in pts { inBlob.insert((p / gw - miny) * bw + (p % gw - minx)) }
-      var bits = [Double](repeating: 0, count: 96)
-      for by in 0..<12 { for bx in 0..<8 {
-        let sx0 = bx * bw / 8, sx1 = max(sx0 + 1, (bx + 1) * bw / 8)
-        let sy0 = by * bh / 12, sy1 = max(sy0 + 1, (by + 1) * bh / 12)
-        var on = 0, tot = 0
-        for yy in sy0..<min(sy1, bh) { for xx in sx0..<min(sx1, bw) { tot += 1; if inBlob.contains(yy * bw + xx) { on += 1 } } }
-        bits[by * 8 + bx] = tot > 0 ? (Double(on) / Double(tot) * 255).rounded() : 0
-      } }
-      comps.append(["x": Double(x0 + minx), "y": Double(y0 - top + miny), "w": bw, "h": bh, "bits": bits])
+      // Digits are about 0.75 as wide as tall. At the low cut-off two touching digits can merge into one blob; split such a blob at the weakest column of its middle third.
+      func pieces(_ p: [Int]) -> [[Int]] {
+        var mnx = Int.max, mxx = 0, mny = Int.max, mxy = 0
+        for q in p { let cx = q % gw, cy = q / gw; mnx = min(mnx, cx); mxx = max(mxx, cx); mny = min(mny, cy); mxy = max(mxy, cy) }
+        let w = mxx - mnx + 1, h = mxy - mny + 1
+        if g[4] != 2 || w * 10 <= h * 12 || w < 12 { return [p] }
+        var col = [Int](repeating: 0, count: w)
+        for q in p { col[q % gw - mnx] += 1 }
+        var cut = w / 2, best = Int.max
+        for c in (w * 3 / 10)...(w * 7 / 10) { if col[c] < best { best = col[c]; cut = c } }
+        let left = p.filter { $0 % gw - mnx < cut }, right = p.filter { $0 % gw - mnx >= cut }
+        if left.isEmpty || right.isEmpty { return [p] }
+        return pieces(left) + pieces(right)
+      }
+      for piece in pieces(pts) {
+        var minx = Int.max, maxx = 0, miny = Int.max, maxy = 0
+        for q in piece { let cx = q % gw, cy = q / gw; minx = min(minx, cx); maxx = max(maxx, cx); miny = min(miny, cy); maxy = max(maxy, cy) }
+        let bw = maxx - minx + 1, bh = maxy - miny + 1
+        if bw < 2 || bh < 4 || piece.count < 8 { continue }
+        var inBlob = Set<Int>(); for p in piece { inBlob.insert((p / gw - miny) * bw + (p % gw - minx)) }
+        var bits = [Double](repeating: 0, count: 96)
+        for by in 0..<12 { for bx in 0..<8 {
+          let sx0 = bx * bw / 8, sx1 = max(sx0 + 1, (bx + 1) * bw / 8)
+          let sy0 = by * bh / 12, sy1 = max(sy0 + 1, (by + 1) * bh / 12)
+          var on = 0, tot = 0
+          for yy in sy0..<min(sy1, bh) { for xx in sx0..<min(sx1, bw) { tot += 1; if inBlob.contains(yy * bw + xx) { on += 1 } } }
+          bits[by * 8 + bx] = tot > 0 ? (Double(on) / Double(tot) * 255).rounded() : 0
+        } }
+        comps.append(["x": Double(x0 + minx), "y": Double(y0 - top + miny), "w": bw, "h": bh, "bits": bits])
+      }
     } }
     comps.sort { ($0["x"] as! Double) < ($1["x"] as! Double) }
   }

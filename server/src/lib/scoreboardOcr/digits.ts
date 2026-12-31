@@ -4,10 +4,10 @@ import fs from 'fs';
 import path from 'path';
 import type { Glyph } from './engine';
 
-export interface DigitTemplates { digits: Record<string, { bits: number[]; aspect: number }> }
+export interface DigitTemplates { digits: Record<string, { bits: number[]; aspect: number }>; /** Nearest-sample reading (Teams page): a spread of labelled blobs of every digit. */ samples?: { d: string; bits: number[]; aspect: number }[] }
 const templateCache: Record<string, DigitTemplates> = {};
-/** The Teams-page digit shapes (default) or, with 'rankDigitTemplates.json', the smaller green and red digits of the Rank page. */
-export function loadTemplates(file = 'digitTemplates.json'): DigitTemplates {
+/** The Teams-page digit shapes (default, at the 125 cut-off) or, with 'rankDigitTemplates.json', the smaller green and red digits of the Rank page. */
+export function loadTemplates(file = 'digitTemplatesLow.json'): DigitTemplates {
   return (templateCache[file] ??= JSON.parse(fs.readFileSync(path.join(__dirname, file), 'utf8')));
 }
 
@@ -17,6 +17,12 @@ const dist = (a: number[], b: number[]) => { let s = 0; for (let i = 0; i < a.le
 /** The digit a blob looks like, or null when no template is clearly closest. */
 export function classifyGlyph(g: Glyph, t: DigitTemplates = loadTemplates()): string | null {
   const aspect = Math.log(g.w / g.h);
+  if (t.samples?.length) {
+    // 1-nearest-sample: the nearest sample must be close, and the nearest sample of ANY OTHER digit clearly farther
+    let best = 9, bd = '', second = 9;
+    for (const s of t.samples) { const dd = dist(g.bits, s.bits) + 0.35 * Math.abs(aspect - s.aspect); if (dd < best) { if (s.d !== bd) second = best; best = dd; bd = s.d; } else if (s.d !== bd && dd < second) second = dd; }
+    return best > 0.5 || second < best * 1.12 ? null : bd;
+  }
   const scored = Object.entries(t.digits).map(([d, tpl]) => ({ d, s: dist(g.bits, tpl.bits) + 0.35 * Math.abs(aspect - tpl.aspect) })).sort((a, b) => a.s - b.s);
   if (scored[0].s > 0.45) return null;
   if (scored[1] && scored[1].s < scored[0].s * 1.25) return null;

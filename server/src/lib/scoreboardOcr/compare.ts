@@ -5,7 +5,7 @@ import { tilesToRows, parseStatValue, statUnit, normStat } from '../matchHeroSta
 import { foldUp } from './text';
 import type { PageKind } from './index';
 
-export interface FieldDiff { field: string; ok: boolean; ocr: unknown; stored: unknown }
+export interface FieldDiff { field: string; ok: boolean; ocr: unknown; stored: unknown; /** Teams only: the row of the field (not part of the field name) */ row?: number }
 const d = (field: string, ocr: unknown, stored: unknown, eq: (a: any, b: any) => boolean = (a, b) => a === b): FieldDiff => ({ field, ok: eq(ocr, stored), ocr, stored });
 
 /**
@@ -94,19 +94,22 @@ export function comparePersonal(o: { hero: string; tiles: { label: string; value
   return out;
 }
 
+/**
+ * Teams, row by row in the on-screen order (us, then them). Nothing is skipped: team, role, is_self, the name (own row and other players
+ * apart, because the app needs them differently), and the six numbers.
+ */
 export function compareTeams(o: any[], s: any): FieldDiff[] {
   const out: FieldDiff[] = [];
-  const key = (r: any) => (r.team === 'us' ? 0 : 1);
-  const so = [...(s.rows ?? [])]; // stored order: us then them, on-screen order
+  const so = [...(s.rows ?? [])];
   out.push(d('row_count', o.length, so.length));
   for (let i = 0; i < Math.min(o.length, so.length); i++) {
     const a = o[i], b = so[i];
     out.push(d('team', a.team, b.team));
-    out.push(d('name', foldUp(a.player_name), foldUp(b.player_name)));
+    out.push({ ...d(b.is_self || a.is_self ? 'name_self' : 'name_other', foldUp(a.player_name), foldUp(b.player_name)), row: i });
     out.push(d('role', a.role, b.role));
+    out.push(d('is_self', !!a.is_self, !!b.is_self));
     for (const k of ['e', 'a', 'd', 'dmg', 'h', 'mit']) out.push(d(k, a[k], b[k]));
   }
-  void key;
   return out;
 }
 

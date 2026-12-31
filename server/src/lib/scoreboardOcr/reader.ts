@@ -33,6 +33,8 @@ export interface OcrReaderDeps {
   /** Test hook: the time budget of one image. */
   budgetMs?: number;
   fallback: VisionFn;
+  /** The player's known account names (matches.account); the Teams parser matches its own row against them. */
+  accounts?: () => string[];
   engine?: OcrEngine;
   passed?: ReadonlySet<PageKind>;
   /** Test hook. Default: the helper binary exists and this is macOS. */
@@ -62,7 +64,7 @@ export function makeOcrReader(deps: OcrReaderDeps): VisionFn {
       const first = await run();
       const page = await detectPage(run, first);
       if (page === 'other' || !passed.has(page)) return deps.fallback(filePath);
-      const res = await PAGE_READERS[page](run);
+      const res = await PAGE_READERS[page](run, { accounts: deps.accounts?.() ?? [] });
       if (!res.ok) { log(`[scoreboard] OCR declined a ${page} page (${res.reason}); reading with the Claude plan reader`); return deps.fallback(filePath); }
       return toParsed(page, res.value);
     } catch (err) {

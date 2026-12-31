@@ -37,7 +37,8 @@ async function main() {
   const db = new DatabaseSync(dbPath, { readOnly: true });
   const boards = db.prepare(`SELECT id, group_id, file_path, raw_json FROM match_scoreboards WHERE page_type = ? AND raw_json IS NOT NULL AND status IN ('matched','unmatched','dismissed') ORDER BY id`).all(kind) as any[];
   const sel = boards.filter(b => fs.existsSync(b.file_path) && (part === 'all' || (part === 'held') === heldOut(b.group_id ?? b.id)));
-  const read = PAGE_READERS[kind], compare = COMPARERS[kind];
+  const accounts = (db.prepare(`SELECT DISTINCT account FROM matches WHERE account IS NOT NULL AND TRIM(account) <> ''`).all() as { account: string }[]).map(r => r.account);
+  const read = (run: any) => PAGE_READERS[kind](run, { accounts }), compare = COMPARERS[kind];
   const stats = { boards: sel.length, read: 0, declined: 0, fieldsRead: 0, fieldsOk: 0, boardsExact: 0, ms: 0 };
   const declines: Record<string, number> = {};
   const wrong: any[] = [];
@@ -52,7 +53,13 @@ async function main() {
       stats.ms += Date.now() - t0;
       if (!res.ok) { stats.declined++; const k = res.reason.replace(/"[^"]*"|\d+/g, '#'); declines[k] = (declines[k] ?? 0) + 1; declineList.push({ id: b.id, file: b.file_path, reason: res.reason }); continue; }
       stats.read++;
-      const diffs: FieldDiff[] = compare(res.value, JSON.parse(b.raw_json));
+      const stored = JSON.parse(b.raw_json);
+      if (kind === 'teams') {
+        // raw_json holds the model's own highlight guess; the app's is_self is the row whose name matches an account (scoreboard_rows, set by resolveSelf)
+        const sr = db.prepare(`SELECT is_self FROM scoreboard_rows WHERE scoreboard_id = ? ORDER BY team DESC, slot`).all(b.id) as { is_self: number }[];
+        if (sr.length === stored.rows.length) stored.rows.forEach((r: any, i: number) => { r.is_self = !!sr[i].is_self; });
+      }
+      const diffs: FieldDiff[] = compare(res.value, stored);
       stats.fieldsRead += diffs.length;
       const bad = diffs.filter(d => !d.ok);
       stats.fieldsOk += diffs.length - bad.length;
